@@ -1,9 +1,11 @@
-// „Vlna“ při klepnutí na tlačítko nebo odkaz (převzato z PillGaze).
-// Posloucháme klepnutí na celé stránce a do tlačítka vložíme kroužek, který se
+// „Vlna“ při klepnutí (převzato z PillGaze) – na všem, na co jde klepnout:
+// tlačítka, odkazy, rozbalovací hlavičky (<summary>) a popisky zaškrtávátek.
+// Posloucháme klepnutí na celé stránce a do prvku vložíme kroužek, který se
 // z místa klepnutí rozšíří a zmizí. Vzhled je v app.css (hledejte „Vlna“).
 // Prvek s třídou "no-ripple" (nebo uvnitř něj) vlnu nedostane.
+// Do <input>/<select>/<textarea> vložit kroužek nejde, ty vlnu nemají.
 
-const SELECTOR = 'button, a[href], [role="button"]';
+const SELECTOR = 'button, a[href], summary, [role="button"], [role="radio"], label:has(input[type="checkbox"], input[type="radio"])';
 
 document.addEventListener('pointerdown', (event) => {
   const target = event.target.closest(SELECTOR);

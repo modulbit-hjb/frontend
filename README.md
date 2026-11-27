@@ -26,7 +26,19 @@ Stejně jako PillGaze přes `vite-plugin-pwa` (nastavení ve `vite.config.js`):
 
 Při `npm run dev` je service worker vypnutý. Vyzkoušet: `npm run build && npm run preview`. Na serveru musí appka běžet přes **HTTPS** (výjimka je jen `localhost`) a `sw.js` se nesmí cachovat (řeší `nginx.conf`).
 
-## Stránky (dole navigace)
+## Sestra (`/sestra`)
+
+Seznam pacientů z backendu a vpravo nahoře modré **Přidat pacienta** (`/sestra#/novy`):
+
+1. sestra nahraje JSON kartu pacienta (vybrat soubor nebo přetáhnout, např. `../backend/sample-patients/*.json`), nebo dá „Vyplnit ručně“,
+2. karta předvyplní formulář: pacient, hospitalizace, ordinace, události (s historií stavů), výsledky, pomůcky,
+3. sestra zkontroluje / doplní a dá **Uložit pacienta** → `POST /api/karty`. Chyby z backendu (`chyby`) se ukážou nahoře.
+
+Pole formuláře jsou v `src/sestra/schema.js` podle formátu karty v backendu (`internal/karta/model.go`). Co ve formuláři není (např. hodnoty laboratoře), odejde beze změny. Stejné ID karty jako u stávajícího pacienta přidá novou verzi karty.
+
+Potřebuje běžící backend (`../backend/FRONTEND.md`); `npm run dev` přeposílá `/api` na `127.0.0.1:8080`. Texty sestry jsou zatím jen česky, bez `t()`.
+
+## Stránky pacienta (dole navigace)
 
 - **Domů** (`#/`): logo, jméno a pokoj → **Další vás čeká** (čas a popis) → rozbalovací **Plán stravy** (dieta + kdy smí jíst), **Léky** (podle času, odškrtávání), **Pití** → velké **Je mi špatně** (jde odvolat).
 - **Celý plán** (`#/plan`): všechno podle času, po dnech, se značkou smí / nesmí.

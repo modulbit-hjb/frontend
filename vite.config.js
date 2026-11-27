@@ -3,6 +3,10 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // /api → backend běžící u sebe (viz ../backend/FRONTEND.md). 127.0.0.1, ne localhost:
+  // Node by ho mohl přeložit na IPv6 a backend poslouchá jen na IPv4.
+  server: { proxy: { '/api': 'http://127.0.0.1:8080' } },
+  preview: { proxy: { '/api': 'http://127.0.0.1:8080' } },
   plugins: [
     react(),
 

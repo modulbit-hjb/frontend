@@ -38,6 +38,11 @@ p, h1 { margin: 0; }
 .hlavicka img { display: block; width: auto; }
 
 .nadpis { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); }
+.podnadpis { color: var(--text-muted); margin-top: 4px; }
+
+/* Velikost písma z Nastavení (src/pismo.js) – zvětší celou stránku, ne navigaci */
+html[data-font='large'] .app { zoom: 1.15; }
+html[data-font='xlarge'] .app { zoom: 1.3; }
 
 /* Další vás čeká – ranní modrá plocha s měkkým tvarem v rohu (jako bannery v design repu) */
 .dalsi {
@@ -345,6 +350,86 @@ p, h1 { margin: 0; }
 @keyframes ripple {
   to { transform: scale(1); opacity: 0; }
 }
+
+/* Celý plán: dny a časová osa */
+.den {
+  background: var(--surface);
+  border: 1px solid var(--krem-200);
+  border-radius: var(--radius-sm);
+  padding: 20px 24px;
+}
+.den-nadpis { margin: 0 0 8px; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); }
+.den-body { list-style: none; margin: 0; padding: 0; }
+.bod {
+  display: grid;
+  grid-template-columns: 5.5em auto 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--krem-200);
+}
+.bod:first-child { border-top: 0; }
+.bod-cas {
+  font-family: var(--font-brand);
+  font-weight: 800;
+  font-size: var(--fs-lead);
+  line-height: 1.1;
+  color: var(--rano-700);
+}
+.bod-cas span { display: block; font-family: var(--font-body); font-weight: 400; font-size: var(--fs-small); color: var(--text-muted); }
+.bod-typ { color: var(--text-muted); font-size: var(--fs-small); font-weight: 700; }
+.bod-text.ne { color: var(--lacneni-text); font-weight: 700; }
+.bod .znacka { margin-top: 2px; }
+.bod-tecka { width: 32px; height: 32px; display: grid; place-items: center; }
+.bod-tecka::after { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--rano-700); }
+.bod.ted { background: var(--rano-50); border-radius: var(--radius-sm); margin: 0 -12px; padding: 14px 12px; }
+
+/* Nastavení: přepínače (jako PillGaze) */
+.prepinac { display: grid; gap: 10px; }
+.prepinac-label { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); }
+.prepinac-font { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.prepinac-jazyk { display: grid; gap: 10px; }
+.volba {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 88px;
+  padding: 8px;
+  border: 2px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-brand);
+  font-weight: 700;
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+.volba:hover:not(:disabled) { border-color: var(--rano-700); }
+.volba:disabled { cursor: not-allowed; opacity: 0.6; }
+/* Vybraná volba: modrý rámeček, podbarvení a podtržení (ne jen barva) */
+.volba.on { border-color: var(--rano-700); background: var(--rano-50); }
+.volba.on .volba-nazev { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.volba-vzorek { line-height: 1; font-weight: 800; }
+.vzorek-0 { font-size: 22px; }
+.vzorek-1 { font-size: 28px; }
+.vzorek-2 { font-size: 36px; }
+.volba-jazyk { flex-direction: row; justify-content: flex-start; gap: 14px; min-height: var(--tap-min); padding: 8px 18px; }
+.volba-jazyk .pozn { margin-left: auto; }
+.fajfka {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 20px;
+  line-height: 1;
+}
+.volba.on .fajfka { border-color: var(--rano-700); background: var(--rano-700); color: var(--white); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

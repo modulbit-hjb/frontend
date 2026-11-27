@@ -42,6 +42,26 @@ export const pacient = {
     zdroj: ['O01'],
   },
 
+  // Celý plán: všechno podle času, rozdělené na dny. typ = lek | jidlo | piti | operace,
+  // ano = smí / má udělat (true), nesmí (false), null = jen informace.
+  celyPlan: [
+    {
+      den: 'Dnes, pondělí 23. 11.',
+      body: [{ cas: 'Teď', kdy: 'do 22:00', typ: 'lek', text: 'Zolpidem 10 mg na spaní, jen když nemůžete spát.', ano: true, zdroj: ['O09'] }],
+    },
+    {
+      den: 'Zítra, úterý 24. 11.',
+      body: [
+        { cas: '0:00', typ: 'jidlo', text: 'Od půlnoci už nic nejezte.', ano: false, zdroj: ['O05'] },
+        { cas: '5:00', typ: 'piti', text: 'Od 5:00 nepijte nic, ani vodu. Jen doušek vody k ranním tabletám.', ano: false, zdroj: ['O07'] },
+        { cas: '6:00', typ: 'lek', text: 'Metoprolol 50 mg s douškem vody.', ano: true, zdroj: ['O04'] },
+        { cas: '6:00', typ: 'lek', text: 'Ramipril 5 mg neberte. Sestra vám změří tlak.', ano: false, zdroj: ['O06'] },
+        { cas: '6:30', typ: 'lek', text: 'Midazolam 7,5 mg s douškem vody, na zklidnění před operací.', ano: true, zdroj: ['O08'] },
+        { cas: '7:30', typ: 'operace', text: 'Odvoz na operaci tříselné kýly. Jste první na řadě na sále 3.', ano: null, zdroj: ['U06'] },
+      ],
+    },
+  ],
+
   // Léky seřazené podle času. První skupina (ted: true) platí teď.
   leky: [
     {

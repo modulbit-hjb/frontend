@@ -1,6 +1,6 @@
 # planno · frontend
 
-Denní plán pacienta (Hack Jak Brno 2026, výzva FN Brno). Zatím jedna obrazovka pro tablet pacienta.
+Denní plán pacienta (Hack Jak Brno 2026, výzva FN Brno). Aplikace pro tablet pacienta.
 
 ```bash
 npm install
@@ -15,23 +15,41 @@ docker compose up --build    # http://localhost:8080
 
 `Dockerfile` postaví Vite build v Node a servíruje ho přes nginx (bez roota, port 8080), stejně jako PillGaze. Nastavení nginx je v `nginx.conf`, blok `/api/` pro budoucí backend je tam zakomentovaný.
 
-## Co je na obrazovce
+### PWA (přidat na plochu, funguje bez internetu)
 
-1. malé logo planno, jméno a pokoj
-2. **Další vás čeká**: čas a popis nejbližší události
-3. rozbalovací menu **Plán stravy**, **Léky** (vezměte si / neberte) a **Smím jíst a pít?**
-4. velké červené tlačítko **Je mi špatně** (jde odvolat, kdyby se pacient uklikl)
-5. dole navigace: **Domů**, **Celý plán**, vpravo **Nastavení** (Celý plán a Nastavení jsou zatím prázdné stránky, přepínají se přes `#/plan`, `#/nastaveni`)
+Stejně jako PillGaze přes `vite-plugin-pwa` (nastavení ve `vite.config.js`):
 
-Ukázkový pacient je Petr Dvořák ze zadání (karta 002), večer před operací. Data jsou v `src/pacient.js` a u každé položky je `zdroj` = id údaje v kartě.
+- service worker si při první návštěvě uloží celou appku (HTML, JS, CSS, písma, ikony), takže se otevře i bez signálu,
+- manifest s ikonami z repa design → v prohlížeči tabletu „Přidat na plochu“, appka pak běží přes celou obrazovku,
+- nová verze se stáhne sama a stránka se načte znovu,
+- volání `/api/...` se nikdy neukládají – plán (hlavně lačnění) musí být vždy aktuální.
+
+Při `npm run dev` je service worker vypnutý. Vyzkoušet: `npm run build && npm run preview`. Na serveru musí appka běžet přes **HTTPS** (výjimka je jen `localhost`) a `sw.js` se nesmí cachovat (řeší `nginx.conf`).
+
+## Stránky (dole navigace)
+
+- **Domů** (`#/`): logo, jméno a pokoj → **Další vás čeká** (čas a popis) → rozbalovací **Plán stravy** (dieta + kdy smí jíst), **Léky** (podle času, odškrtávání), **Pití** → velké **Je mi špatně** (jde odvolat).
+- **Celý plán** (`#/plan`): všechno podle času, po dnech, se značkou smí / nesmí.
+- **Nastavení** (`#/nastaveni`): velikost písma (Normální / Velké / Extra velké) a jazyk, jako v PillGaze.
+
+Ukázkový pacient je Petr Dvořák ze zadání (karta 002), pondělí 23. 11. ve 21:00, večer před operací. Data jsou v `src/pacient.js` a u každé položky je `zdroj` = id údaje v kartě.
+
+## Jazyky
+
+Všechny texty UI jsou v `src/i18n/cs.js` a používají se přes `t('klic')`. Angličtina (`en.js`) a ukrajinština (`uk.js`) jsou zatím prázdné, v Nastavení mají „připravujeme“. Přeložit = doplnit stejné klíče do `en.js` / `uk.js` a v `src/i18n/index.js` nastavit `hotovo: true`. Data pacienta se nepřekládají.
 
 ## Soubory
 
 ```text
+src/App.jsx           hlavička, stránka podle #hash, navigace
+src/pages/            Domu, CelyPlan, Nastaveni
+src/components.jsx    menu, značka smí/nesmí, řádky, lék s odškrtnutím
 src/pacient.js        data pacienta (z karty, nic domyšlené)
-src/App.jsx           obrazovka
+src/i18n/             texty UI (cs hotová, en a uk připravené)
+src/pismo.js          velikost písma
+src/ripple.js         vlna po klepnutí
 src/styles/tokens.css barvy a písmo z repa design (neměnit tady)
 src/styles/app.css    styly
 ```
 
-Zatím chybí: napojení na backend (tlačítko „Je mi špatně“ nic neodesílá), hlas, schválení sestrou.
+Zatím chybí: napojení na backend („Je mi špatně“ a odškrtnuté léky se nikam neposílají), hlas, schválení sestrou.

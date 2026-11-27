@@ -1,0 +1,21 @@
+# Spuštění: docker compose up --build  →  http://localhost:8080
+services:
+  frontend:
+    build: .
+    image: planno-frontend
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # Backend sem přidá @smoliicek, např.:
+  # backend:
+  #   build: ../backend
+  #   image: planno-backend
+  #   expose:
+  #     - "8080"
+  # a v nginx.conf odkomentuje blok /api/.

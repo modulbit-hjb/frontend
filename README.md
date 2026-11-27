@@ -7,6 +7,14 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
+### Docker
+
+```bash
+docker compose up --build    # http://localhost:8080
+```
+
+`Dockerfile` postaví Vite build v Node a servíruje ho přes nginx (bez roota, port 8080), stejně jako PillGaze. Nastavení nginx je v `nginx.conf`, blok `/api/` pro budoucí backend je tam zakomentovaný.
+
 ## Co je na obrazovce
 
 1. malé logo planno, jméno a pokoj

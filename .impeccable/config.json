@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-11-27T19:28:15.681Z",
+        "reason": "brand font: ../design/README.md prescribes Plus Jakarta Sans for brand, headings and buttons (shared with PillGaze)"
+      }
+    ]
+  }
+}

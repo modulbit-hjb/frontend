@@ -12,9 +12,18 @@ Tohle (`frontend`) je **hlavní produkční repo**. Vedle něj ve workspace `Hac
 | --- | --- |
 | `frontend/` (toto repo) | hlavní produkční repo aplikace |
 | `../.github/` | README na profilu organizace (`profile/README.md`) |
-| `../.plan/` | podklady: zadání, prezentace, pacienti, poznámky (jen čtení, neměnit) |
+| `../.plan/` | podklady: zadání, prezentace, pacienti, poznámky, `postup.md` (průchod aplikací), `schema.sql` (jen čtení, neměnit) |
+| `../design/` | logo, barvy (`colors/tokens.css`), písma, favicony. Barvy měnit jen tam, do frontendu kopírovat. |
 
-Stack ještě není rozhodnutý, nevymýšlej ho. Než něco založíš, zeptej se.
+## Frontend
+
+React 18 + Vite, react-router-dom, obyčejné CSS (`src/styles/app.css` + `tokens.css` z design repa), stejně jako náš projekt PillGaze. Žádný UI framework.
+
+- `npm install`, `VITE_MOCK_API=true npm run dev` (bez backendu), `npm test`, `npm run build`
+- `/sestra` (desktop) a `/pacient` (tablet); průchod podle `../.plan/postup.md`
+- kontrakt s backendem: `docs/API.md`. Mock backendu: `src/mock/server.js`, plánovač (karta + čas → věty): `src/mock/planner.js`. Plánovač je referenční implementace pro backend; když se mění pravidla, změň ho i s testy v `test/`.
+- karty plánu (`src/components/plan/`) jsou sdílené: náhled sestry musí vypadat přesně jako tablet. Karty jsou v `em`, náhled se zmenšuje přes `.tablet-ram`.
+- texty v UI česky, lidsky, pacientovi vykat. Barvy jen přes proměnné z tokenů; barva nikdy nenese význam sama (vždy ikona + slovo).
 
 ## Tým a kdo co vlastní
 

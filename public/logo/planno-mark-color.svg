@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="planno"><title>planno</title><g transform="translate(8 -24)"><path d="M 192 92 H 304 A 132 132 0 0 1 436 224 V 272 A 132 132 0 0 1 304 404 H 214 L 110 462 C 98 469 86 460 90 447 L 108 372 C 78 342 60 302 60 272 V 224 A 132 132 0 0 1 192 92 Z" fill="#2E5BE6"/>
+<circle cx="248" cy="248" r="112" fill="#FFF7EC"/>
+<circle cx="248.0" cy="156.0" r="7" fill="#8FB0FF"/>
+<circle cx="340.0" cy="248.0" r="7" fill="#8FB0FF"/>
+<circle cx="248.0" cy="340.0" r="7" fill="#8FB0FF"/>
+<circle cx="156.0" cy="248.0" r="7" fill="#8FB0FF"/>
+<path d="M 192.8 245.3 L 242.0 276.0 L 316.9 192.8" fill="none" stroke="#14123F" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/></g></svg>

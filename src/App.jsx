@@ -35,9 +35,9 @@ const Stav = ({ ano, children }) => (
   </span>
 );
 
-// Řádek seznamu podbarvený podle toho, jestli pacient smí.
-const Polozka = ({ ano, nazev, stav, children }) => (
-  <li className={`polozka ${ano ? 'ano' : 'ne'}`}>
+// Řádek seznamu podle toho, jestli pacient smí (plain = bez podbarvení).
+const Polozka = ({ ano, nazev, stav, plain, children }) => (
+  <li className={`polozka ${ano ? 'ano' : 'ne'} ${plain ? 'plain' : ''}`}>
     <Znacka ano={ano} />
     <div className="polozka-text">
       <p className="radek-hlava">
@@ -47,6 +47,84 @@ const Polozka = ({ ano, nazev, stav, children }) => (
       {children}
     </div>
   </li>
+);
+
+// Odškrtnuté léky (id údaje z karty). Pamatuje si je jen tento tablet.
+// TODO backend: posílat, že si pacient lék vzal.
+const VZATO_KEY = 'planno-vzato';
+
+function useVzato() {
+  const [vzato, setVzato] = useState(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(VZATO_KEY) || '[]'));
+    } catch {
+      return new Set();
+    }
+  });
+  const prepnout = (id) =>
+    setVzato((stare) => {
+      const nove = new Set(stare);
+      nove.has(id) ? nove.delete(id) : nove.add(id);
+      try {
+        localStorage.setItem(VZATO_KEY, JSON.stringify([...nove]));
+      } catch {
+        // bez localStorage platí odškrtnutí jen do zavření
+      }
+      return nove;
+    });
+  return [vzato, prepnout];
+}
+
+// Lék: kolečko k odškrtnutí (jen u léků, které si má vzít), název, stav, detail.
+function Lek({ lek, vzato, onPrepnout }) {
+  const hotovo = lek.vzit && vzato;
+  return (
+    <li className={`polozka plain lek ${lek.vzit ? 'ano' : 'ne'} ${hotovo ? 'hotovo' : ''}`}>
+      {lek.vzit ? (
+        <button
+          type="button"
+          className="odskrtnout"
+          aria-pressed={hotovo}
+          aria-label={`${lek.nazev}: ${hotovo ? 'vzato, zrušit odškrtnutí' : 'odškrtnout, že jsem si vzal(a)'}`}
+          onClick={onPrepnout}
+        >
+          {hotovo ? <Znacka ano /> : <span className="kolecko" aria-hidden="true" />}
+        </button>
+      ) : (
+        <Znacka ano={false} />
+      )}
+      <div className="polozka-text">
+        <p className="radek-hlava">
+          <span className="radek-nazev">
+            {lek.nazev}
+            {lek.novy && <span className="pozn"> · nový lék</span>}
+          </span>
+          <span className={lek.vzit ? 'stav-ano' : 'stav-ne'}>{hotovo ? 'Vzato' : lek.vzit ? 'Vezměte si' : 'Neberte'}</span>
+        </p>
+        <p>{lek.jak}</p>
+        <p className="pozn">Na co: {lek.naCo}</p>
+        {lek.proc && <p className="pozn">Proč: {lek.proc}</p>}
+      </div>
+    </li>
+  );
+}
+
+// Jídlo nebo pití: velký stav „teď“ a pod ním časy.
+const Skupina = ({ nadpis, sloveso, data }) => (
+  <section className="skupina">
+    {nadpis && <h3 className="skupina-nadpis">{nadpis}</h3>}
+    <p className={`skupina-ted ${data.ted ? 'ano' : 'ne'}`}>
+      <Znacka ano={data.ted} />
+      Teď {data.ted ? 'smíte' : 'nesmíte'} {sloveso}
+    </p>
+    <ul className="seznam">
+      {data.pravidla.map((p) => (
+        <Polozka key={p.cas} ano={p.smi} nazev={p.cas} stav={p.smi ? 'Smíte' : 'Nesmíte'}>
+          <p>{p.text}</p>
+        </Polozka>
+      ))}
+    </ul>
+  </section>
 );
 
 // Je noc (20:00–6:00 podle hodin tabletu)? Pro ukázku jde vynutit ?noc=1 nebo ?noc=0.
@@ -69,6 +147,7 @@ function useNoc() {
 function Domu() {
   const { dalsi, jidlo, strava, leky } = pacient;
   const [zavolano, setZavolano] = useState(false);
+  const [vzato, prepnout] = useVzato();
   const noc = useNoc();
 
   return (
@@ -87,41 +166,36 @@ function Domu() {
       </section>
 
       <div className="menus">
-        <Menu nadpis="Plán stravy">
-          <p className="radek-nazev">{strava.dieta}</p>
-          <p>{strava.text}</p>
+        <Menu nadpis="Plán stravy" stav={<Stav ano={jidlo.jist.ted}>Jíst</Stav>}>
+          <div className="dieta">
+            <p className="radek-nazev">{strava.dieta}</p>
+            <p>{strava.text}</p>
+          </div>
+          <Skupina sloveso="jíst" data={jidlo.jist} />
+          <p className="pozn">
+            Proč: {jidlo.proc} Když si nejste jistí, zeptejte se sestry.
+          </p>
         </Menu>
 
         <Menu nadpis="Léky">
-          <ul className="seznam">
-            {leky.map((l) => (
-              <Polozka
-                key={l.zdroj[0]}
-                ano={l.vzit}
-                stav={l.vzit ? 'Vezměte si' : 'Neberte'}
-                nazev={
-                  <>
-                    {l.nazev}
-                    {l.novy && <span className="pozn"> · nový lék</span>}
-                  </>
-                }
-              >
-                <p>{l.kdy}</p>
-                <p className="pozn">Na co: {l.naCo}</p>
-                {l.proc && <p className="pozn">Proč: {l.proc}</p>}
-              </Polozka>
+          <ol className="osa">
+            {leky.map((skupina) => (
+              <li key={skupina.cas} className={`osa-bod ${skupina.ted ? 'ted' : ''}`}>
+                <p className="osa-cas">
+                  {skupina.cas} <span>{skupina.kdy}</span>
+                </p>
+                <ul className="seznam">
+                  {skupina.polozky.map((l) => (
+                    <Lek key={l.zdroj[0]} lek={l} vzato={vzato.has(l.zdroj[0])} onPrepnout={() => prepnout(l.zdroj[0])} />
+                  ))}
+                </ul>
+              </li>
             ))}
-          </ul>
+          </ol>
         </Menu>
 
-        <Menu nadpis="Smím jíst a pít?" stav={<Stav ano={jidlo.ted.smi}>{jidlo.ted.smi ? 'Teď ano' : 'Teď ne'}</Stav>}>
-          <ul className="seznam">
-            {jidlo.pravidla.map((p) => (
-              <Polozka key={p.cas} ano={p.smi} nazev={p.cas} stav={p.smi ? 'Smíte' : 'Nesmíte'}>
-                <p>{p.text}</p>
-              </Polozka>
-            ))}
-          </ul>
+        <Menu nadpis="Pití" stav={<Stav ano={jidlo.pit.ted}>Pít</Stav>}>
+          <Skupina sloveso="pít" data={jidlo.pit} />
           <p className="pozn">
             Proč: {jidlo.proc} Když si nejste jistí, zeptejte se sestry.
           </p>

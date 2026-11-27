@@ -1,5 +1,5 @@
 // Ukázkový pacient ze zadání: Petr Dvořák (FIKT-002), večer před plánovanou operací kýly
-// (pondělí 23. 11., po vyšetření anesteziologem). Všechno je z jeho karty
+// (pondělí 23. 11. ve 21:00, po vyšetření anesteziologem). Všechno je z jeho karty
 // (.plan/…/02_Pacienti/pacient_002_petr_dvorak.json), `zdroj` = id údaje v kartě.
 // Nic se nedomýšlí: co v kartě není, tu není.
 
@@ -18,13 +18,20 @@ export const pacient = {
 
   // Smíte jíst a pít? (bezpečnostní údaj – vždy vidět i v zavřeném menu)
   jidlo: {
-    ted: { smi: true, text: 'Teď můžete jíst i pít.' },
-    pravidla: [
-      { cas: 'Do půlnoci', text: 'Můžete jíst běžné jídlo. Poslední jídlo nejpozději do půlnoci.', smi: true, zdroj: ['O01'] },
-      { cas: 'Od půlnoci', text: 'Už nic nejezte.', smi: false, zdroj: ['O05'] },
-      { cas: 'Do 5:00', text: 'Pít smíte jen čiré tekutiny: vodu nebo čaj bez mléka.', smi: true, zdroj: ['O07'] },
-      { cas: 'Od 5:00', text: 'Nepijte nic, ani vodu. Jen doušek vody k ranním tabletám.', smi: false, zdroj: ['O07'] },
-    ],
+    jist: {
+      ted: true,
+      pravidla: [
+        { cas: 'Do půlnoci', text: 'Běžné jídlo. Poslední jídlo nejpozději do půlnoci.', smi: true, zdroj: ['O01'] },
+        { cas: 'Od půlnoci', text: 'Už nic nejezte.', smi: false, zdroj: ['O05'] },
+      ],
+    },
+    pit: {
+      ted: true,
+      pravidla: [
+        { cas: 'Do 5:00', text: 'Jen čiré tekutiny: voda nebo čaj bez mléka.', smi: true, zdroj: ['O05', 'O07'] },
+        { cas: 'Od 5:00', text: 'Nic, ani vodu. Jen doušek vody k ranním tabletám.', smi: false, zdroj: ['O07'] },
+      ],
+    },
     proc: 'Operace bude v celkové anestezii.',
   },
 
@@ -35,18 +42,37 @@ export const pacient = {
     zdroj: ['O01'],
   },
 
-  // Léky
+  // Léky seřazené podle času. První skupina (ted: true) platí teď.
   leky: [
-    { nazev: 'Metoprolol 50 mg', kdy: 'Zítra ráno v 6:00, s douškem vody', naCo: 'krevní tlak a srdce', vzit: true, zdroj: ['O04'] },
-    { nazev: 'Midazolam 7,5 mg', kdy: 'Zítra v 6:30, s douškem vody', naCo: 'zklidnění před operací', vzit: true, novy: true, zdroj: ['O08'] },
-    { nazev: 'Zolpidem 10 mg', kdy: 'Dnes večer, jen když nemůžete spát, nejpozději ve 22:00', naCo: 'spánek', vzit: true, novy: true, zdroj: ['O09'] },
     {
-      nazev: 'Ramipril 5 mg',
-      kdy: 'Zítra ráno ho neberte',
-      naCo: 'krevní tlak',
-      vzit: false,
-      proc: 'Sestra vám ráno změří tlak. Dostanete ho, jen pokud bude tlak vysoký.',
-      zdroj: ['O06'],
+      ted: true,
+      cas: 'Teď',
+      kdy: 'do 22:00',
+      polozky: [
+        { nazev: 'Zolpidem 10 mg', jak: 'Jen když nemůžete spát.', naCo: 'spánek', vzit: true, novy: true, zdroj: ['O09'] },
+      ],
+    },
+    {
+      cas: '6:00',
+      kdy: 'zítra ráno',
+      polozky: [
+        { nazev: 'Metoprolol 50 mg', jak: 'S douškem vody.', naCo: 'krevní tlak a srdce', vzit: true, zdroj: ['O04'] },
+        {
+          nazev: 'Ramipril 5 mg',
+          jak: 'Tento lék ráno neberte.',
+          naCo: 'krevní tlak',
+          vzit: false,
+          proc: 'Sestra vám ráno změří tlak. Dostanete ho, jen pokud bude tlak vysoký.',
+          zdroj: ['O06'],
+        },
+      ],
+    },
+    {
+      cas: '6:30',
+      kdy: 'zítra ráno',
+      polozky: [
+        { nazev: 'Midazolam 7,5 mg', jak: 'S douškem vody.', naCo: 'zklidnění před operací', vzit: true, novy: true, zdroj: ['O08'] },
+      ],
     },
   ],
 };

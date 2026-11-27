@@ -164,6 +164,82 @@ p, h1 { margin: 0; }
 .znacka.ne circle { fill: var(--lacneni-border); }
 .znacka path { fill: none; stroke: var(--white); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
+/* Plán stravy: dieta nahoře, pod čarou jídlo */
+.dieta { display: grid; gap: 2px; padding-bottom: 16px; border-bottom: 1px solid var(--krem-200); }
+
+/* Jídlo / pití: velký stav teď + časy */
+.skupina { display: grid; gap: 10px; }
+
+/* Léky jako časová osa: velký čas, pod ním léky bez podbarvení */
+.osa { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.osa-bod { padding: 12px 0 4px; border-top: 1px solid var(--krem-200); }
+.osa-bod:first-child { border-top: 0; padding-top: 0; }
+.osa-cas {
+  font-family: var(--font-brand);
+  font-weight: 800;
+  font-size: var(--fs-h2);
+  line-height: 1.1;
+  color: var(--rano-700);
+}
+.osa-cas span {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: var(--fs-body);
+  color: var(--text-muted);
+  margin-left: 8px;
+}
+/* „Teď“ je výraznější: celý blok na světle modrém podkladu */
+.osa-bod.ted {
+  background: var(--rano-50);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px 6px;
+  margin: 0 -16px 8px;
+  border-top: 0;
+}
+.osa-bod.ted + .osa-bod { border-top: 0; }
+.polozka.plain { background: none; padding: 10px 0; }
+
+/* Odškrtávání léků: velké kolečko vlevo (tlačítko ≥ 48 px) */
+.odskrtnout {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: -8px -8px 0;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.odskrtnout:focus-visible { outline: 3px solid var(--focus-ring); }
+.odskrtnout .znacka { margin-top: 0; }
+.kolecko {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid var(--ok-border);
+  background: var(--surface);
+  transition: background-color 150ms ease;
+}
+.odskrtnout:hover .kolecko { background: var(--ok-bg); }
+/* Vzatý lék: zešedne, ať je vidět, co ještě zbývá */
+.lek.hotovo .polozka-text { opacity: 0.55; }
+.lek.hotovo .radek-nazev { text-decoration: line-through; text-decoration-thickness: 2px; }
+.skupina-nadpis { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-body); color: var(--text-muted); }
+.skupina-ted {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-brand);
+  font-weight: 800;
+  font-size: var(--fs-lead);
+  line-height: 1.2;
+}
+.skupina-ted.ano { color: var(--ok-text); }
+.skupina-ted.ne { color: var(--lacneni-text); }
+.skupina-ted .znacka { width: 36px; height: 36px; margin-top: 0; }
+
 .stav-ano, .stav-ne { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
 .stav-ano { color: var(--ok-text); }
 .stav-ne { color: var(--lacneni-text); }

@@ -69,14 +69,12 @@ function Seznam({ zprava, archiv }) {
       <div className="s-hlava">
         <h1>{archiv ? 'Archiv pacientů' : 'Pacienti'}</h1>
         <div className="s-hlava-akce">
-          <nav className="s-prepinac" aria-label="Zobrazit">
-            <a href="#/" aria-current={archiv ? undefined : 'page'}>
-              Aktivní
-            </a>
-            <a href="#/archiv" aria-current={archiv ? 'page' : undefined}>
-              Archiv
-            </a>
-          </nav>
+          <a href="#/" className={`s-btn${archiv ? '' : ' s-btn-primary'}`}>
+            Aktivní
+          </a>
+          <a href="#/archiv" className={`s-btn${archiv ? ' s-btn-primary' : ''}`}>
+            Archiv
+          </a>
           {!archiv && (
             <a href="#/novy" className="s-btn s-btn-primary">
               <span aria-hidden="true">+</span> Přidat pacienta
@@ -124,9 +122,7 @@ function Seznam({ zprava, archiv }) {
                   <th>Simulovaný čas</th>
                 </>
               )}
-              <th>
-                <span className="s-skryte">Akce</span>
-              </th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -156,9 +152,7 @@ function Seznam({ zprava, archiv }) {
                           {up.zavolat_sestru > 0 && <span className="s-stitek pozor">Volá sestru</span>}
                           {nerozumi && (
                             <span className="s-stitek pozor">
-                              <span className="s-ikona" aria-hidden="true">
-                                ?
-                              </span>{' '}
+                              <span aria-hidden="true">⚠</span>
                               Nerozumí ({up.nerozumi})
                             </span>
                           )}
@@ -180,7 +174,7 @@ function Seznam({ zprava, archiv }) {
                         Obnovit
                       </button>
                     ) : potvrdit === p.id ? (
-                      <div className="s-potvrdit" role="group" aria-label={`Archivovat ${p.jmeno}?`}>
+                      <div className="s-hlava-akce">
                         <span>Odpojí se i tablet. Archivovat?</span>
                         <button
                           type="button"

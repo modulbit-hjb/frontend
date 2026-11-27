@@ -38,6 +38,10 @@ Pole formuláře jsou v `src/sestra/schema.js` podle formátu karty v backendu (
 
 Potřebuje běžící backend (`../backend/FRONTEND.md`); `npm run dev` přeposílá `/api` na `127.0.0.1:8080`. Texty sestry jsou zatím jen česky, bez `t()`.
 
+## Ovládání simulace (`/simulace.html`)
+
+Pro porotu a tým. Čisté HTML + CSS + malý skript v jednom souboru `public/simulace.html` (bez Reactu). Výběr pacienta, krokování po událostech (◀ ▶), posuvník a přesný čas. Čas se ukládá na serveru u pacienta (`PUT /api/pacienti/{id}/sim-cas`), takže tablet pacienta ho hned dožene. Vybraný pacient je v URL (`?p=…`). Potřebuje běžící backend.
+
 ## Stránky pacienta (dole navigace)
 
 - **Domů** (`#/`): logo, jméno a pokoj → **Další vás čeká** (čas a popis) → rozbalovací **Plán stravy** (dieta + kdy smí jíst), **Léky** (podle času, odškrtávání), **Pití** → velké **Je mi špatně** (jde odvolat).

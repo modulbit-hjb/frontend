@@ -28,7 +28,7 @@ Při `npm run dev` je service worker vypnutý. Vyzkoušet: `npm run build && npm
 
 ## Sestra (`/sestra`)
 
-Seznam pacientů z backendu (pokoj, jméno, stav plánu, upozornění). Pacient s nevyřízeným „Nerozumím“ má řádek podbarvený oranžově a ve štítku ikonku „?“.
+Seznam pacientů z backendu (pokoj, jméno, stav plánu, upozornění). Pacient s nevyřízeným „Nerozumím“ má řádek podbarvený oranžově a ve štítku ikonku ⚠.
 
 - **Archivovat** na konci řádku (s potvrzením, protože odpojí i tablet) → `POST /api/pacienti/{id}/archivovat`.
 - Přepínač **Aktivní / Archiv** vpravo nahoře; archiv je `/sestra#/archiv` (`GET /api/pacienti?archiv=1`), tam je **Obnovit** → `POST /api/pacienti/{id}/obnovit`. Obnovený pacient má tablet odpárovaný.

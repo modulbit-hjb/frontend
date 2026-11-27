@@ -21,8 +21,16 @@ async function api(cesta, { metoda = 'GET', telo } = {}) {
   return data;
 }
 
-/** Aktivní pacienti → [{ id, karta_id, jmeno, pokoj, sim_cas, verze_karty, stav_planu, upozorneni, … }] */
-export const seznamPacientu = () => api('/pacienti').then((d) => d.pacienti ?? []);
+/** Aktivní pacienti, s archiv=true archivovaní
+ *  → [{ id, karta_id, jmeno, pokoj, sim_cas, verze_karty, stav_planu, upozorneni, archivovan_at, … }] */
+export const seznamPacientu = (archiv = false) =>
+  api('/pacienti' + (archiv ? '?archiv=1' : '')).then((d) => d.pacienti ?? []);
+
+/** Archivace zruší i párování tabletu a nepoužité kódy. Už archivovaný → 409. */
+export const archivovat = (id) => api(`/pacienti/${id}/archivovat`, { metoda: 'POST', telo: {} });
+
+/** Vrátí pacienta mezi aktivní. Tablet zůstane odpárovaný. */
+export const obnovit = (id) => api(`/pacienti/${id}/obnovit`, { metoda: 'POST', telo: {} });
 
 /** Nahraje celou JSON kartu. Nový karta_id založí pacienta, existující přidá verzi.
  *  → { pacient_id, karta_id, verze, varovani, prepocet } ; chyba 400 má err.chyby */

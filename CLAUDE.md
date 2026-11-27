@@ -17,13 +17,13 @@ Tohle (`frontend`) je **hlavní produkční repo**. Vedle něj ve workspace `Hac
 
 ## Frontend
 
-React 18 + Vite, react-router-dom, obyčejné CSS (`src/styles/app.css` + `tokens.css` z design repa), stejně jako náš projekt PillGaze. Žádný UI framework.
+React 18 + Vite, obyčejné CSS (`src/styles/app.css` + `tokens.css` z design repa). Žádný UI framework, žádný router.
 
-- `npm install`, `VITE_MOCK_API=true npm run dev` (bez backendu), `npm test`, `npm run build`
-- `/sestra` (desktop) a `/pacient` (tablet); průchod podle `../.plan/postup.md`
-- kontrakt s backendem: `docs/API.md`. Mock backendu: `src/mock/server.js`, plánovač (karta + čas → věty): `src/mock/planner.js`. Plánovač je referenční implementace pro backend; když se mění pravidla, změň ho i s testy v `test/`.
-- karty plánu (`src/components/plan/`) jsou sdílené: náhled sestry musí vypadat přesně jako tablet. Karty jsou v `em`, náhled se zmenšuje přes `.tablet-ram`.
-- texty v UI česky, lidsky, pacientovi vykat. Barvy jen přes proměnné z tokenů; barva nikdy nenese význam sama (vždy ikona + slovo).
+**Drž to malé a přehledné.** Teď je to jedna obrazovka pro tablet pacienta (`src/App.jsx`) s daty jednoho pacienta ze zadání (`src/pacient.js`, Petr Dvořák, karta 002). Pořadí shora: malé logo → „Další vás čeká“ (čas + popis) → rozbalovací menu Plán stravy, Léky, Smím jíst a pít? → velké červené „Je mi špatně“. Nové věci přidávej, jen když o ně uživatel požádá; žádné simulace času, sestra ani mock server, dokud to neřekne.
+
+- `npm install`, `npm run dev`, `npm run build`
+- data v `src/pacient.js` jen z karty pacienta, u každé položky `zdroj` (id údaje v kartě). Nic nedomýšlet.
+- texty v UI česky, lidsky, pacientovi vykat. Barvy jen přes proměnné z tokenů; barva nikdy nenese význam sama (vždy i slovo nebo ikona).
 
 ## Tým a kdo co vlastní
 

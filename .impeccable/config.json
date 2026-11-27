@@ -8,6 +8,15 @@
         "value": "plus jakarta sans",
         "createdAt": "2026-11-27T19:28:15.681Z",
         "reason": "brand font: ../design/README.md prescribes Plus Jakarta Sans for brand, headings and buttons (shared with PillGaze)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/styles/app.css"
+        ],
+        "createdAt": "2026-11-27T19:40:28.530Z",
+        "reason": "false positive: .menu-sipka uses border-right/bottom rotated 45deg as a chevron arrow, not a side accent on a card"
       }
     ]
   }

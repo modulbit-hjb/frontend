@@ -4,12 +4,13 @@ import { useSyncExternalStore } from 'react';
 
 const KEY = 'planno-nastaveni';
 export const DRZET_VOLBY = [1, 2, 3]; // vteřiny podržení „Je mi špatně“
+export const HLAS_VOLBY = [1, 0.85]; // rychlost čtení nahlas: normálně / pomaleji
 const VYCHOZI = {
   karty: 'zavrene', // Celý plán: karty oblastí 'zavrene' / 'otevrene'
   drzet: 2,
   kontrast: false, // vysoký kontrast: tmavší text a rámečky
   klid: false, // méně pohybu: bez animací (jako prefers-reduced-motion)
-  hlas: 1, // rychlost čtení nahlas (1 = normální), volbu v Nastavení přidá #22
+  hlas: 1, // rychlost čtení nahlas, jedna z HLAS_VOLBY; výchozí může přijít z karty (automatika.js)
 };
 
 function nacti() {
@@ -17,6 +18,7 @@ function nacti() {
     const ulozene = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     const s = { ...VYCHOZI, ...ulozene };
     if (!DRZET_VOLBY.includes(s.drzet)) s.drzet = VYCHOZI.drzet;
+    if (!HLAS_VOLBY.includes(s.hlas)) s.hlas = VYCHOZI.hlas;
     return s;
   } catch {
     return { ...VYCHOZI };

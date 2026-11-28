@@ -5,6 +5,7 @@
 //   - /?demo=1 → ukázková data bez backendu (src/demo.js).
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Nesparovano, ja as apiJa, plan as apiPlan, sparuj } from './api.js';
+import { pouzijVychozi } from './automatika.js';
 import { demoJa, demoPlan } from './demo.js';
 import { t } from './i18n/index.js';
 
@@ -34,6 +35,7 @@ export function useTabletStav() {
     try {
       const [j, p] = await Promise.all([apiJa(), apiPlan()]);
       if (ted !== posledni.current) return; // mezitím přišlo novější načtení
+      pouzijVychozi(j); // písmo, kontrast, hlas podle karty (#43)
       setJa(j);
       setPlan(p);
       setStav('sparovano');
@@ -90,6 +92,7 @@ export function useTabletStav() {
   }, [demo, stav, obnov]);
 
   const sparovano = (data) => {
+    pouzijVychozi(data);
     setJa(data);
     setChybaKodu(null);
     obnov();

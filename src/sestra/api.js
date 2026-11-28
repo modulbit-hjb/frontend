@@ -63,3 +63,5 @@ export const posunoutCas = (id, simCas) => api(`/pacienti/${id}/sim-cas`, { meto
 
 /** Schválí koncept plánu → pacient ho uvidí (i s větami „co se změnilo“). */
 export const schvalit = (planId) => api(`/plany/${planId}/schvalit`, { metoda: 'POST', telo: { schvalil: 'sestra' } });
+
+export const doplnit = (pacientId, udaj) => api(`/pacienti/${pacientId}/doplneny`, {metoda:'POST', telo: udaj});

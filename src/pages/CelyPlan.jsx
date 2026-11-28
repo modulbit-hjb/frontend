@@ -33,6 +33,23 @@ const Ikona = ({ d, className }) => (
  *  poslední. null = věta žádnou nemá. */
 const varianta = (v, n) => (n > 0 && v.jednodussi?.length ? v.jednodussi[Math.min(n, v.jednodussi.length) - 1] : null);
 
+/**
+ * Štítek „značka + slovo“ nad větou. Jen tam, kde `stav` odpovídá na otázku ano/ne:
+ * u události `ano` znamená i „hotovo“ nebo „právě probíhá“, to řekne text věty sám.
+ * null = bez štítku.
+ */
+const OTAZKA = new Set(['jidlo_piti', 'mobilita']); // smíte / nesmíte
+const UDALOSTI = new Set(['operace', 'priprava', 'konzilia', 'odbery', 'ct_uzv']); // ne = nebude
+function stitek(v) {
+  if (v.stav === 'nevime') return { ano: null, text: t('stitek.nevime') };
+  if (v.stav === 'zeptat_se') return { ano: null, text: t('lek.zeptejteSe') };
+  if (v.lek) return v.stav === 'ano' ? { ano: true, text: t('lek.vezmete') } : v.stav === 'ne' ? { ano: false, text: t('lek.neberte') } : null;
+  if (v.oblast === 'jidlo_piti' && v.stav === 'ano') return { ano: true, text: t('smi.ano') };
+  if (OTAZKA.has(v.oblast) && v.stav === 'ne') return { ano: false, text: t('smi.ne') };
+  if (UDALOSTI.has(v.oblast) && v.stav === 'ne') return { ano: false, text: t('stitek.nebude') };
+  return null;
+}
+
 /** Po jak dlouhé době jde sestru zavolat znovu (když nepřišla). */
 const ZNOVU_ZAVOLAT_MS = 5 * 60 * 1000;
 
@@ -198,17 +215,27 @@ export default function CelyPlan() {
               {vety.map((v) => {
                 const k = kdy(v);
                 const ano = smi(v.stav);
+                const s = stitek(v);
                 return (
                   <li key={v.id ?? v.text} className={`bod ${v.reakce === 'rozumim' ? 'rozumi' : v.reakce === 'nerozumim' ? 'nerozumi' : ''}`}>
-                    <Znacka ano={ano} />
                     <div className="bod-obsah">
-                      {/* Čas jako štítek nad textem → věta má vždy celou šířku, i když čas není. */}
-                      {k && (
-                        <p className="bod-kdy">
-                          <Ikona className="bod-kdy-ikona" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" />
-                          {k.cas}
-                          {k.den && <span>· {k.den}</span>}
-                        </p>
+                      {/* Čas a stav jako štítky nad textem → věta má vždy celou šířku. */}
+                      {(k || s) && (
+                        <div className="bod-stitky">
+                          {k && (
+                            <p className="bod-kdy">
+                              <Ikona className="bod-kdy-ikona" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" />
+                              {k.cas}
+                              {k.den && <span>· {k.den}</span>}
+                            </p>
+                          )}
+                          {s && (
+                            <p className={`bod-stav ${s.ano === true ? 'ano' : s.ano === false ? 'ne' : 'nevim'}`}>
+                              <Znacka ano={s.ano} male />
+                              {s.text}
+                            </p>
+                          )}
+                        </div>
                       )}
                       {/* Text věty na 2 řádky (začátek nese to hlavní), zbytek pod „Zobrazit více“. */}
                       <Vice className={ano === false ? 'bod-text ne' : 'bod-text'}>{v.text}</Vice>

@@ -77,6 +77,8 @@ export default {
   'plan.title': 'Celý plán',
   'plan.subtitle': 'Všechno, co vás čeká.',
   'plan.pokrok': 'Rozumíte {n} z {celkem}',
+  'stitek.nevime': 'Ještě nevíme',
+  'stitek.nebude': 'Nebude',
   'oblast.jidlo_piti': 'Jídlo a pití',
   'oblast.dieta': 'Dieta',
   'oblast.mobilita': 'Pohyb',

@@ -7,9 +7,10 @@
 // 3. Když selže i to: `chyba` = id přehrávače, ten ukáže „Tento tablet neumí číst nahlas“.
 import { useSyncExternalStore } from 'react';
 import { localeOf } from './i18n/index.js';
-import { nastaveni } from './nastaveni.js';
+import { HLAS_VOLBY, nastav, nastaveni } from './nastaveni.js';
+import { rucne } from './automatika.js';
 
-/** Kolikrát pomaleji čte tlačítko „Pomaleji“ v prohlížeči (server má vlastní `rychlost=pomaleji`). */
+/** Kolikrát pomaleji čte prohlížeč při „Pomaleji“ (server má vlastní `rychlost=pomaleji`). */
 export const POMALEJI = 0.7;
 
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
@@ -20,7 +21,8 @@ export const umiCist = () => Boolean(synth && typeof window.SpeechSynthesisUtter
 // kdo = id přehrávače, který hraje (null = ticho), polozky = [{ text, veta? }], index = čtená položka
 // (-1 u serverového hlasu, ten je jeden soubor), nacita = čeká se na zvuk ze serveru,
 // chyba = id přehrávače, kterému nešel ani jeden hlas.
-let stav = { kdo: null, polozky: [], index: -1, pomalu: false, nacita: false, chyba: null };
+// Rychlost se bere z nastavení (nastaveni.js, `hlas`), ne ze stavu přehrávače.
+let stav = { kdo: null, polozky: [], index: -1, nacita: false, chyba: null };
 // Každé spuštění dostane nové číslo. Události staré promluvy / starého audia se tak ignorují.
 let beh = 0;
 let audio = null; // právě hrající serverový zvuk
@@ -47,7 +49,8 @@ export function useHlas() {
 }
 
 const TICHO = { kdo: null, polozky: [], index: -1, nacita: false };
-const rychlostNastaveni = () => Number(nastaveni().hlas) || 1;
+/** Čte se pomaleji? Podle nastavení (Nastavení → Rychlost čtení nahlas, nebo výchozí z karty). */
+export const pomalu = () => nastaveni().hlas < 1;
 
 function nejde(cislo) {
   if (cislo !== beh) return;
@@ -59,9 +62,9 @@ function nejde(cislo) {
 // --- 1. serverový hlas ---
 
 function hrajServer(cislo, pozice = 0) {
-  const a = new Audio(stav.pomalu ? `${url}${url.includes('?') ? '&' : '?'}rychlost=pomaleji` : url);
+  // Pomalá verze je namluvená zvlášť na backendu, zní líp než zpomalené přehrávání.
+  const a = new Audio(pomalu() ? `${url}${url.includes('?') ? '&' : '?'}rychlost=pomaleji` : url);
   audio = a;
-  a.defaultPlaybackRate = a.playbackRate = rychlostNastaveni();
   const selhal = () => {
     if (cislo !== beh || audio !== a) return;
     audio = null;
@@ -101,7 +104,7 @@ function rekni(i, cislo) {
   u.lang = locale;
   const hlas = hlasPro(locale);
   if (hlas) u.voice = hlas;
-  u.rate = rychlostNastaveni() * (stav.pomalu ? POMALEJI : 1);
+  u.rate = pomalu() ? POMALEJI : 1;
   u.onend = () => rekni(i + 1, cislo);
   u.onerror = () => nejde(cislo); // např. synthesis-failed, když zařízení nemá žádný hlas
   synth.speak(u);
@@ -134,9 +137,14 @@ export function zastav() {
   zmen(TICHO);
 }
 
-/** Zapne / vypne pomalejší čtení. Když se zrovna čte, pokračuje od stejného místa novou rychlostí. */
+/**
+ * Přepne nastavení rychlosti (tlačítko „Pomaleji“ na Domů, stejné jako v Nastavení).
+ * Když se zrovna čte, pokračuje od stejného místa novou rychlostí.
+ */
 export function prepniPomalu() {
-  zmen({ pomalu: !stav.pomalu });
+  nastav({ hlas: pomalu() ? HLAS_VOLBY[0] : HLAS_VOLBY[1] });
+  rucne('hlas');
+  zmen({}); // překreslit přehrávač (tlačítko .on)
   if (stav.kdo === null) return;
   const cislo = ++beh;
   if (audio) {

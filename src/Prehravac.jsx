@@ -1,8 +1,10 @@
-// Přehrávač hlasu (issue #4): Přehrát / Zastavit, Znovu, Pomaleji a pod tím věta, která se právě čte.
+// Přehrávač hlasu (issue #4): Přehrát / Zastavit, Znovu, (Pomaleji) a pod tím věta, která se právě čte.
+// Rychlost se řídí nastavením (#22). Tlačítko Pomaleji je jen tam, kde ho stránka chce (Domů).
 // Čte `text` vět tak, jak přišly z backendu (schválené sestrou), nic nepřidává. Logika je v src/hlas.js.
 import { useEffect } from 'react';
 import { t } from './i18n/index.js';
 import { useTablet } from './tablet.jsx';
+import { useNastaveni } from './nastaveni.js';
 import { prehraj, prepniPomalu, stavHlasu, umiCist, useHlas, zastav } from './hlas.js';
 
 const Ikona = ({ d }) => (
@@ -21,11 +23,13 @@ const IKONY = {
  * id: jednoznačné jméno přehrávače (např. 'plan', 'karta-leky'),
  * polozky: [{ text, veta? }] – co přečíst, `veta` = id věty (pro zvýraznění v seznamu),
  * oblast: co chtít od serverového hlasu (GET /api/pacient/hlas?oblast=…), bez ní celý plán,
- * nazev: co se čte (pro čtečku obrazovky), upozornit: ukázat hlášku, když zařízení číst neumí.
+ * nazev: co se čte (pro čtečku obrazovky), upozornit: ukázat hlášku, když zařízení číst neumí,
+ * pomaleji: ukázat tlačítko Pomaleji (přepíná nastavení rychlosti).
  */
-export default function Prehravac({ id, polozky, nazev, oblast, upozornit = false }) {
+export default function Prehravac({ id, polozky, nazev, oblast, upozornit = false, pomaleji = false }) {
   const { demo } = useTablet();
   const h = useHlas();
+  const pomalu = useNastaveni().hlas < 1;
   const hraje = h.kdo === id;
   const cte = hraje ? h.polozky[h.index] : null;
   const obsah = polozky.map((p) => p.text).join('\n');
@@ -46,7 +50,7 @@ export default function Prehravac({ id, polozky, nazev, oblast, upozornit = fals
 
   return (
     <div className="prehravac">
-      <div className="prehravac-tlacitka">
+      <div className={`prehravac-tlacitka ${pomaleji ? '' : 'dve'}`}>
         <button
           type="button"
           className={`prehravac-btn hlavni ${hraje ? 'on' : ''}`}
@@ -60,10 +64,12 @@ export default function Prehravac({ id, polozky, nazev, oblast, upozornit = fals
           <Ikona d={IKONY.znovu} />
           {t('hlas.znovu')}
         </button>
-        <button type="button" className={`prehravac-btn ${h.pomalu ? 'on' : ''}`} aria-pressed={h.pomalu} onClick={prepniPomalu}>
-          <Ikona d={IKONY.pomaleji} />
-          {t('hlas.pomaleji')}
-        </button>
+        {pomaleji && (
+          <button type="button" className={`prehravac-btn ${pomalu ? 'on' : ''}`} aria-pressed={pomalu} onClick={prepniPomalu}>
+            <Ikona d={IKONY.pomaleji} />
+            {t('hlas.pomaleji')}
+          </button>
+        )}
       </div>
       {hraje && h.nacita && (
         <p className="prehravac-cte" role="status">

@@ -136,7 +136,7 @@ export default function Domu() {
           <p id="poslech-nadpis" className="poslech-nadpis">
             {t('domu.poslechnout')}
           </p>
-          <Prehravac id="domu" nazev={t('domu.poslechnout')} polozky={nahlas} />
+          <Prehravac id="domu" nazev={t('domu.poslechnout')} polozky={nahlas} pomaleji />
         </section>
       )}
 

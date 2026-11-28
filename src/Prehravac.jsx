@@ -1,8 +1,10 @@
 // Přehrávač hlasu (issue #4): Přehrát / Zastavit, Znovu, Pomaleji a pod tím věta, která se právě čte.
-// Čte `text` vět tak, jak přišly z backendu (schválené sestrou), nic nepřidává. Logika je v src/hlas.js.
+// Čte `text` vět tak, jak přišly z backendu (schválené sestrou), nic nepřidává. Logika je v src/hlas.js
+// (hlas ze serveru, když ho nemá, hlas prohlížeče).
 import { useEffect } from 'react';
 import { t } from './i18n/index.js';
 import { prehraj, prepniPomalu, stavHlasu, umiCist, useHlas, zastav } from './hlas.js';
+import { useTablet } from './tablet.jsx';
 
 const Ikona = ({ d }) => (
   <svg className="prehravac-ikona" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -23,6 +25,8 @@ const IKONY = {
  */
 export default function Prehravac({ id, polozky, nazev, upozornit = false }) {
   const h = useHlas();
+  const { demo } = useTablet();
+  const pust = () => prehraj(id, polozky, { server: !demo }); // demo nemá backend → hlas prohlížeče
   const hraje = h.kdo === id;
   const cte = hraje ? h.polozky[h.index] : null;
   const obsah = polozky.map((p) => p.text).join('\n');
@@ -45,12 +49,12 @@ export default function Prehravac({ id, polozky, nazev, upozornit = false }) {
           type="button"
           className={`prehravac-btn hlavni ${hraje ? 'on' : ''}`}
           aria-label={`${t(hraje ? 'hlas.zastavit' : 'hlas.prehrat')}: ${nazev}`}
-          onClick={() => (hraje ? zastav() : prehraj(id, polozky))}
+          onClick={() => (hraje ? zastav() : pust())}
         >
           <Ikona d={IKONY[hraje ? 'zastavit' : 'prehrat']} />
           {t(hraje ? 'hlas.zastavit' : 'hlas.prehrat')}
         </button>
-        <button type="button" className="prehravac-btn" aria-label={`${t('hlas.znovu')}: ${nazev}`} onClick={() => prehraj(id, polozky)}>
+        <button type="button" className="prehravac-btn" aria-label={`${t('hlas.znovu')}: ${nazev}`} onClick={pust}>
           <Ikona d={IKONY.znovu} />
           {t('hlas.znovu')}
         </button>
@@ -59,6 +63,11 @@ export default function Prehravac({ id, polozky, nazev, upozornit = false }) {
           {t('hlas.pomaleji')}
         </button>
       </div>
+      {h.chyba === id && (
+        <p className="pozn" role="status">
+          {t('hlas.chyba')}
+        </p>
+      )}
       {cte && (
         <p className="prehravac-cte">
           <span>{t('hlas.cteSe')}</span>

@@ -102,6 +102,19 @@ export const odeslatDoNis = (id) => api(`/pacienti/${id}/iris/odeslat`, { metoda
 /** Backend běží bez IRIS (503), nebo je starší a cestu nezná (404) → o nemocničním systému nic neukazovat. */
 export const bezNis = (e) => e?.status === 503 || (e?.status === 404 && !e.odBackendu);
 
+/** Auditní stopa, od nejnovějšího. Filtry: pacient (UUID, neznámý → 404), akce ('schvaleni,uprava_vety'),
+ *  limit (výchozí 50, nejvýš 500), pred (= `dalsi` z předchozí odpovědi).
+ *  → { zaznamy: [{ id, pacient_id, karta_id, jmeno, kdo, akce, data, cas }], dalsi } ; dalsi null = starší nejsou */
+export function audit({ pacient, akce, limit, pred } = {}) {
+  const q = new URLSearchParams();
+  if (pacient) q.set('pacient', pacient);
+  if (akce) q.set('akce', akce);
+  if (limit) q.set('limit', limit);
+  if (pred) q.set('pred', pred);
+  const s = q.toString();
+  return api(`/audit${s ? `?${s}` : ''}`);
+}
+
 /** Otevřená upozornění od pacientů („je mi zle“ první) →
  *  [{ id, pacient_id, jmeno, pokoj, typ: 'je_mi_zle'|'zavolat_sestru'|'nerozumi', veta_text, vytvoreno_at }] */
 export const otevrenaUpozorneni = () => api('/upozorneni').then((d) => d.upozorneni ?? []);

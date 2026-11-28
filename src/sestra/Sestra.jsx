@@ -7,6 +7,7 @@
 //   #/udaj/{id}     nový údaj (živá změna od garanta)
 //   #/leky/{id}     léky: sestra odškrtává, že si je pacient vzal (tablet jen ukazuje)
 //   #/nahled/{id}   náhled změn → Poslat pacientovi (až pak je pacient uvidí); /novy = pak kód
+//   #/historie/{id} historie změn (auditní stopa): kdo co kdy, u opravy věty text před a po
 //
 // Archivovaného pacienta jde přidat znovu (stejná karta): vznikne nový pacient s verzí 1
 // a archivovaný zůstane v archivu. Obnovit ho pak nejde, dokud je aktivní ten nový.
@@ -20,6 +21,7 @@ import NovyUdaj from './NovyUdaj.jsx';
 import Nacitani, { Hodiny } from './Nacitani.jsx';
 import Nahled from './Nahled.jsx';
 import Leky from './Leky.jsx';
+import Historie from './Historie.jsx';
 import { StavNis } from './Nis.jsx';
 import { rozdilKarty } from './rozdilKarty.js';
 
@@ -409,6 +411,9 @@ function Pacienti({ zprava, odeslano }) {
               <a href={`#/udaj/${p.id}`} className="s-btn s-btn-sm">
                 Nový údaj
               </a>
+              <a href={`#/historie/${p.id}`} className="s-btn s-btn-sm">
+                Historie
+              </a>
               <button type="button" className="s-btn s-btn-sm" onClick={() => setArchivovany(p)}>
                 Archivovat
               </button>
@@ -488,9 +493,14 @@ function Archiv() {
           archiv
           pacienti={pacienti}
           akce={(p) => (
-            <button type="button" className="s-btn s-btn-sm" disabled={busy === p.id} onClick={() => obnov(p)}>
-              {busy === p.id ? <><Hodiny /> Obnovuji…</> : 'Obnovit'}
-            </button>
+            <>
+              <button type="button" className="s-btn s-btn-sm" disabled={busy === p.id} onClick={() => obnov(p)}>
+                {busy === p.id ? <><Hodiny /> Obnovuji…</> : 'Obnovit'}
+              </button>
+              <a href={`#/historie/${p.id}`} className="s-btn s-btn-sm">
+                Historie
+              </a>
+            </>
           )}
         />
       )}
@@ -631,6 +641,8 @@ export default function Sestra() {
     );
   } else if (stranka === 'leky' && id) {
     obsah = <Leky key={id} id={id} />;
+  } else if (stranka === 'historie' && id) {
+    obsah = <Historie key={id} id={id} />;
   } else if (stranka === 'archiv') {
     obsah = <Archiv />;
   } else if (stranka === 'udaj' && id) {

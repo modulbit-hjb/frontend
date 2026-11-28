@@ -764,3 +764,31 @@ button.s-ikona:focus-visible { outline: 3px solid var(--focus-ring); outline-off
 .s-papir-radek { margin: 4px 0 0; }
 .s-papir-cas { font-weight: 700; margin-right: 4px; }
 .s-papir mark { background: transparent; color: inherit; text-decoration: underline wavy var(--pozor-text); text-underline-offset: 3px; }
+
+/* --- historie změn / auditní stopa (Historie.jsx) --- */
+.s-historie-filtr { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-historie-den h2::first-letter { text-transform: uppercase; }
+.s-historie { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.s-historie-zaznam {
+  display: grid;
+  grid-template-columns: 4.5em 1fr;
+  gap: 4px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--ink-400);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.s-historie-plan { border-left-color: var(--ok-border); }
+.s-historie-upozorneni { border-left-color: var(--lacneni-border); }
+.s-historie-cas { font-family: var(--font-brand); font-weight: 800; font-variant-numeric: tabular-nums; }
+.s-historie-telo { display: grid; gap: 4px; min-width: 0; }
+.s-historie-telo p { margin: 0; }
+.s-historie-radek { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.s-historie-detail { color: var(--ink-700); }
+.s-historie-kdo { font-size: 0.9rem; }
+.s-historie-veta { display: grid; gap: 4px; padding: 8px 12px; border-radius: 8px; background: var(--ink-50); overflow-wrap: anywhere; }
+.s-historie-veta del { color: var(--text-muted); }
+.s-historie-veta ins { text-decoration: none; font-weight: 600; }
+.s-historie-popisek { display: inline-block; min-width: 2.5em; font-family: var(--font-brand); font-weight: 700; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; }
+@media (max-width: 640px) { .s-historie-zaznam { grid-template-columns: 1fr; } }

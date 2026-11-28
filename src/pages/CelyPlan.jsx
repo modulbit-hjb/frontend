@@ -3,6 +3,7 @@
 //   Rozumím → zeleně (u sestry se zavře upozornění „nerozumí“),
 //   Nerozumím → oranžově + jednodušší vysvětlení, sestra vidí ikonu,
 //   po 3. pokusu (nebo když varianty dojdou) → „Zavolat sestru“, znovu jde zavolat po 5 minutách.
+// Přehrávač hlasu (src/Prehravac.jsx) nahoře čte celý plán, v každé kartě jen tu oblast.
 import { useEffect, useState } from 'react';
 import { t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
@@ -10,6 +11,8 @@ import { OBLASTI, cas, den, rozdel } from '../plan.js';
 import { Stav, Vice, Zmeny, Znacka, smi } from '../components.jsx';
 import { reaguj, upozorni } from '../api.js';
 import { nastaveni } from '../nastaveni.js';
+import Prehravac from '../Prehravac.jsx';
+import { useHlas } from '../hlas.js';
 
 // Ikony oblastí (čárové, 24×24). Jen ozdoba vedle nadpisu, význam nese text.
 const IKONY_OBLASTI = {
@@ -181,7 +184,10 @@ function Karta({ o, vety, stav, children }) {
         </button>
       </h2>
       <div className="den-telo" inert={open ? undefined : ''}>
-        <div className="den-obsah">{children}</div>
+        <div className="den-obsah">
+          <Prehravac id={`karta-${o}`} nazev={t(`oblast.${o}`)} polozky={vety.map((v) => ({ text: v.text, veta: v.id }))} />
+          {children}
+        </div>
       </div>
     </section>
   );
@@ -191,6 +197,18 @@ export default function CelyPlan() {
   const { plan, ja } = useTablet();
   const ted = plan?.sim_cas ?? ja?.sim_cas;
   const p = rozdel(plan);
+  const hlas = useHlas();
+  const cteSe = hlas.polozky[hlas.index]?.veta; // id věty, která se právě čte
+
+  // Celý plán nahlas: upozornění, co se změnilo, pak oblasti v pořadí (název oblasti, její věty).
+  const nahlas = [
+    ...(p.upozorneni ? [{ text: p.upozorneni }] : []),
+    ...(p.zmeny.length ? [{ text: t('zmeny.nadpis') }, ...p.zmeny.map((v) => ({ text: v.text }))] : []),
+    ...OBLASTI.flatMap((o) => {
+      const vety = p.vse.filter((v) => v.oblast === o);
+      return vety.length ? [{ text: t(`oblast.${o}`) }, ...vety.map((v) => ({ text: v.text, veta: v.id }))] : [];
+    }),
+  ];
 
   const sReakci = p.vse.filter((v) => v.id);
   const celkem = sReakci.length;
@@ -225,6 +243,8 @@ export default function CelyPlan() {
         )}
       </div>
 
+      <Prehravac id="plan" nazev={t('plan.title')} polozky={nahlas} upozornit />
+
       <RozumimVsemu vety={p.vse} />
 
       {p.upozorneni && (
@@ -245,7 +265,7 @@ export default function CelyPlan() {
                 const ano = smi(v.stav);
                 const s = stitek(v);
                 return (
-                  <li key={v.id ?? v.text} className={`bod ${v.reakce === 'rozumim' ? 'rozumi' : v.reakce === 'nerozumim' ? 'nerozumi' : ''}`}>
+                  <li key={v.id ?? v.text} className={`bod ${v.reakce === 'rozumim' ? 'rozumi' : v.reakce === 'nerozumim' ? 'nerozumi' : ''} ${v.id && v.id === cteSe ? 'cte-se' : ''}`}>
                     <div className="bod-obsah">
                       {/* Čas a stav jako štítky nad textem → věta má vždy celou šířku. */}
                       {(k || s) && (

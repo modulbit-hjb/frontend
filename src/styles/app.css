@@ -988,3 +988,58 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
   .spatne-plovouci { bottom: calc(57px + 8px + env(safe-area-inset-bottom)); }
   .app { padding-bottom: calc(57px + 8px + env(safe-area-inset-bottom) + var(--spatne-vyska, 60px) + 16px); }
 }
+
+/* Přehrávač hlasu (src/Prehravac.jsx): Přehrát / Znovu / Pomaleji a věta, která se právě čte */
+.prehravac { display: grid; gap: 10px; container-type: inline-size; }
+.den-obsah > .prehravac { padding-bottom: 8px; }
+.prehravac-tlacitka { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 560px; }
+@container (max-width: 380px) {
+  .prehravac-tlacitka { grid-template-columns: minmax(0, 1fr); }
+}
+.prehravac-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 2px solid var(--control-border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-brand);
+  font-weight: 700;
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+.prehravac-btn:active { transform: scale(0.97); }
+.prehravac-btn:hover:not(.on) { border-color: var(--primary); background: var(--rano-50); }
+.prehravac-btn.hlavni { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.prehravac-btn.hlavni:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--on-primary); }
+.prehravac-btn.on { background: var(--rano-100); border-color: var(--primary); color: var(--rano-800); }
+.prehravac-btn.hlavni.on { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--on-primary); }
+.prehravac-ikona { width: 22px; height: 22px; flex: none; }
+.prehravac-cte {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--info-border);
+  border-radius: 0 10px 10px 0;
+  background: var(--info-bg);
+  color: var(--info-text);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.prehravac-cte span { font-family: var(--font-brand); font-size: var(--fs-small); }
+/* Věta, která se právě čte: pruh vlevo a podbarvení (k tomu text v přehrávači) */
+.bod.cte-se {
+  margin: 4px -12px;
+  padding: 16px 12px 16px 16px;
+  border-radius: 14px;
+  border-top-color: transparent;
+  background: var(--info-bg);
+  box-shadow: inset 4px 0 0 var(--info-border);
+}
+html[data-kontrast='vysoky'] .prehravac-btn { border-width: 3px; }

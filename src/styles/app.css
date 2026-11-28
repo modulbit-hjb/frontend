@@ -1085,12 +1085,13 @@ button.rozumim-vsemu:hover { background: var(--ok-border); color: var(--white); 
   .app { padding-bottom: calc(57px + 8px + env(safe-area-inset-bottom) + var(--spatne-vyska, 60px) + 16px); }
 }
 
-/* Přehrávač hlasu (src/Prehravac.jsx): Přehrát / Znovu / Pomaleji a věta, která se právě čte */
+/* Přehrávač hlasu (src/Prehravac.jsx): Přehrát / Znovu / (Pomaleji jen na Domů) a věta, která se právě čte */
 .prehravac { display: grid; gap: 10px; container-type: inline-size; }
 .den-obsah > .prehravac { padding-bottom: 8px; }
 .prehravac-tlacitka { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 560px; }
+.prehravac-tlacitka.dve { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 376px; }
 @container (max-width: 380px) {
-  .prehravac-tlacitka { grid-template-columns: minmax(0, 1fr); }
+  .prehravac-tlacitka, .prehravac-tlacitka.dve { grid-template-columns: minmax(0, 1fr); }
 }
 .prehravac-btn {
   display: inline-flex;

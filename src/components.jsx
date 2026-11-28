@@ -242,7 +242,7 @@ export function oblastiPlanu(p) {
 /** Celý plán nahlas: upozornění, co se změnilo, pak oblasti v pořadí (název oblasti, její věty). */
 export const nahlasPlanu = (p, oblasti) => [
   ...(p.upozorneni ? [{ text: p.upozorneni }] : []),
-  ...(p.zmeny.length ? [{ text: t('zmeny.nadpis') }, ...p.zmeny.map((v) => ({ text: v.text }))] : []),
+  ...(p.zmeny.length ? [{ text: t('zmeny.nadpis') }, ...p.zmeny.map((v) => ({ text: v.text, veta: v.id }))] : []),
   ...oblasti.flatMap(({ o, vety }) => [{ text: t(`oblast.${o}`) }, ...vety.map((v) => ({ text: v.text, veta: v.id }))]),
 ];
 

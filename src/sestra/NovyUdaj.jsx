@@ -1,7 +1,7 @@
 // Nový údaj (živá změna od garanta): POST /api/pacienti/{id}/doplneny.
 import { useEffect, useState } from 'react';
 import CasVyber, { CasPacientaContext } from './CasVyber.jsx';
-import { doplnit, nacistKartu, seznamPacientu } from './api.js';
+import { doplnit, kdo, nacistKartu, seznamPacientu } from './api.js';
 import { STAVY_UDALOSTI_SEZNAM, TYPY_ORDINACI, TYPY_UDALOSTI } from './schema.js';
 import { Hodiny } from './Nacitani.jsx';
 
@@ -49,7 +49,7 @@ export default function NovyUdaj({ id, onHotovo }) {
         data,
         znamo_od: znamoOd,
         sdeleni,
-        zadal: 'sestra',
+        zadal: kdo(),
       });
       onHotovo(r);
     } catch (err) {

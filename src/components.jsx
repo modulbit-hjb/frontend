@@ -1,4 +1,4 @@
-// Sdílené kousky UI: rozbalovací menu, značka smí/nesmí, řádky seznamů, lék.
+// Sdílené kousky UI tabletu: rozbalovací menu, značka smí/nesmí, řádky seznamů, lék.
 import { useState } from 'react';
 import { t } from './i18n/index.js';
 
@@ -19,17 +19,23 @@ export function Menu({ nadpis, stav, children }) {
   );
 }
 
-// Značka smí / nesmí: fajfka nebo křížek v kruhu.
+/** Stav věty z backendu → true (ano), false (ne), null (nevíme / zeptejte se sestry). */
+export const smi = (stav) => (stav === 'ano' ? true : stav === 'ne' ? false : null);
+
+// Značka: fajfka (ano), křížek (ne), otazník (nevíme / zeptejte se sestry).
+const ZNACKY = { true: 'M7 12.5l3.2 3.2L17 9', false: 'M8 8l8 8M16 8l-8 8', null: 'M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 17h.01' };
 export const Znacka = ({ ano, male }) => (
-  <svg className={`znacka ${ano ? 'ano' : 'ne'} ${male ? 'male' : ''}`} viewBox="0 0 24 24" aria-hidden="true">
+  <svg className={`znacka ${ano === true ? 'ano' : ano === false ? 'ne' : 'nevim'} ${male ? 'male' : ''}`} viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="12" r="12" />
-    <path d={ano ? 'M7 12.5l3.2 3.2L17 9' : 'M8 8l8 8M16 8l-8 8'} />
+    <path d={ZNACKY[ano]} />
   </svg>
 );
 
+const tridaStavu = (ano) => (ano === true ? 'stav-ano' : ano === false ? 'stav-ne' : 'stav-nevim');
+
 // Stav značkou, slovem a barvou (barva nikdy sama).
 export const Stav = ({ ano, children }) => (
-  <span className={ano ? 'stav-ano' : 'stav-ne'}>
+  <span className={tridaStavu(ano)}>
     <Znacka ano={ano} male />
     {children}
   </span>
@@ -37,90 +43,60 @@ export const Stav = ({ ano, children }) => (
 
 // Řádek seznamu podle toho, jestli pacient smí (plain = bez podbarvení).
 export const Polozka = ({ ano, nazev, stav, plain, children }) => (
-  <li className={`polozka ${ano ? 'ano' : 'ne'} ${plain ? 'plain' : ''}`}>
+  <li className={`polozka ${ano === true ? 'ano' : ano === false ? 'ne' : 'nevim'} ${plain ? 'plain' : ''}`}>
     <Znacka ano={ano} />
     <div className="polozka-text">
       <p className="radek-hlava">
         <span className="radek-nazev">{nazev}</span>
-        <span className={ano ? 'stav-ano' : 'stav-ne'}>{stav}</span>
+        <span className={tridaStavu(ano)}>{stav}</span>
       </p>
       {children}
     </div>
   </li>
 );
 
-// Jídlo nebo pití: velký stav „teď“ a pod ním časy.
-export const Skupina = ({ sloveso, data }) => (
-  <section className="skupina">
-    <p className={`skupina-ted ${data.ted ? 'ano' : 'ne'}`}>
-      <Znacka ano={data.ted} />
-      {t(data.ted ? 'skupina.tedSmite' : 'skupina.tedNesmite', { co: sloveso })}
-    </p>
-    <ul className="seznam">
-      {data.pravidla.map((p) => (
-        <Polozka key={p.cas} ano={p.smi} nazev={p.cas} stav={t(p.smi ? 'smi.ano' : 'smi.ne')}>
-          <p>{p.text}</p>
-        </Polozka>
-      ))}
-    </ul>
-  </section>
-);
-
-// Odškrtnuté léky (id údaje z karty). Pamatuje si je jen tento tablet.
-// TODO backend: posílat, že si pacient lék vzal.
-const VZATO_KEY = 'planno-vzato';
-
-export function useVzato() {
-  const [vzato, setVzato] = useState(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(VZATO_KEY) || '[]'));
-    } catch {
-      return new Set();
-    }
-  });
-  const prepnout = (id) =>
-    setVzato((stare) => {
-      const nove = new Set(stare);
-      nove.has(id) ? nove.delete(id) : nove.add(id);
-      try {
-        localStorage.setItem(VZATO_KEY, JSON.stringify([...nove]));
-      } catch {
-        // bez localStorage platí odškrtnutí jen do zavření
-      }
-      return nove;
-    });
-  return [vzato, prepnout];
-}
-
-// Lék: kolečko k odškrtnutí (jen u léků, které si má vzít), název, stav, detail.
-export function Lek({ lek, vzato, onPrepnout }) {
-  const hotovo = lek.vzit && vzato;
+/**
+ * Lék z plánu (věta `leky`, nebo premedikace v `priprava`). Struktura je v `veta.lek`
+ * (z karty), odškrtnout jde jen věta s `vzato !== null`.
+ */
+export function Lek({ veta, onVzato }) {
+  const ano = smi(veta.stav);
+  const lzeOdskrtnout = veta.vzato !== null && veta.vzato !== undefined;
+  const hotovo = lzeOdskrtnout && veta.vzato;
+  const nazev = veta.nazev ?? veta.text;
+  const stavText = hotovo ? t('lek.vzato') : ano === true ? t('lek.vezmete') : ano === false ? t('lek.neberte') : t('lek.zeptejteSe');
   return (
-    <li className={`polozka plain lek ${lek.vzit ? 'ano' : 'ne'} ${hotovo ? 'hotovo' : ''}`}>
-      {lek.vzit ? (
+    <li className={`polozka plain lek ${ano === true ? 'ano' : ano === false ? 'ne' : 'nevim'} ${hotovo ? 'hotovo' : ''}`}>
+      {lzeOdskrtnout ? (
         <button
           type="button"
           className="odskrtnout"
           aria-pressed={hotovo}
-          aria-label={t(hotovo ? 'lek.zrusit' : 'lek.odskrtnout', { nazev: lek.nazev })}
-          onClick={onPrepnout}
+          aria-label={t(hotovo ? 'lek.zrusit' : 'lek.odskrtnout', { nazev })}
+          onClick={() => onVzato(veta, !hotovo)}
         >
           {hotovo ? <Znacka ano /> : <span className="kolecko" aria-hidden="true" />}
         </button>
       ) : (
-        <Znacka ano={false} />
+        <Znacka ano={ano} />
       )}
       <div className="polozka-text">
         <p className="radek-hlava">
           <span className="radek-nazev">
-            {lek.nazev}
-            {lek.novy && <span className="pozn"> · {t('lek.novy')}</span>}
+            {nazev}
+            {veta.lek?.novy && <span className="pozn"> · {t('lek.novy')}</span>}
           </span>
-          <span className={lek.vzit ? 'stav-ano' : 'stav-ne'}>{t(hotovo ? 'lek.vzato' : lek.vzit ? 'lek.vezmete' : 'lek.neberte')}</span>
+          <span className={tridaStavu(hotovo ? true : ano)}>{stavText}</span>
         </p>
-        <p>{lek.jak}</p>
-        <p className="pozn">{t('lek.naCo', { text: lek.naCo })}</p>
-        {lek.proc && <p className="pozn">{t('proc', { text: lek.proc })}</p>}
+        {veta.lek ? (
+          <>
+            {veta.lek.davkovani && <p>{veta.lek.davkovani}</p>}
+            {veta.lek.ucel && <p className="pozn">{t('lek.naCo', { text: veta.lek.ucel })}</p>}
+            {veta.lek.duvod_stavu && <p className="pozn">{veta.lek.duvod_stavu}</p>}
+          </>
+        ) : (
+          veta.nazev && <p>{veta.text}</p>
+        )}
       </div>
     </li>
   );

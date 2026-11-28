@@ -41,6 +41,9 @@
 .s-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .s-btn-primary { background: var(--rano-700); border-color: var(--rano-700); color: var(--white); }
 .s-btn-primary:hover { background: var(--rano-800); border-color: var(--rano-800); }
+.s-btn-sm { min-height: 36px; padding: 4px 12px; font-size: 0.9rem; }
+.s-btn-danger { background: var(--lacneni-border); border-color: var(--lacneni-border); color: var(--white); }
+.s-btn-danger:hover { background: var(--lacneni-text); border-color: var(--lacneni-text); }
 .s-btn-text { border: 0; background: none; padding: 4px 0; min-height: 0; text-decoration: underline; text-underline-offset: 3px; }
 .s-btn-text.chyba { color: var(--lacneni-text); }
 
@@ -146,3 +149,128 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
+
+/* Akce u pacienta v seznamu */
+.s-akce { white-space: nowrap; text-align: right; }
+.s-akce .s-btn { margin-left: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Kód pro tablet */
+.s-kod {
+  justify-self: start;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 24px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.s-kod-kdo { margin: 0; }
+.s-kod-cislo {
+  margin: 0;
+  font-family: var(--font-brand);
+  font-weight: 800;
+  font-size: 4rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--rano-700);
+}
+.s-kod-cislo.propadly { color: var(--ink-400); text-decoration: line-through; }
+.s-kod .s-pozn { margin: 0; }
+
+/* Potvrzovací dialog */
+.s-dialog-pozadi { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgb(20 18 63 / 0.5); }
+.s-dialog { width: min(460px, 100%); display: grid; gap: 12px; padding: 24px; background: var(--surface); border-radius: var(--radius-sm); }
+.s-dialog h2 { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: 1.3rem; }
+.s-dialog p { margin: 0; }
+.s-dialog-akce { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+/* Navigace v hlavičce: Pacienti / Archiv */
+.s-nav { display: flex; gap: 4px; margin-left: 16px; }
+.s-nav a {
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  text-decoration: none;
+  font-family: var(--font-brand);
+  font-weight: 700;
+}
+.s-nav a:hover { background: var(--ink-50); color: var(--text); }
+.s-nav a[aria-current='page'] { background: var(--rano-50); color: var(--rano-700); }
+
+/* Řádek pacienta, kterému je zle */
+.s-radek-zle td { background: var(--lacneni-bg); }
+.s-radek-zle td:first-child { box-shadow: inset 6px 0 0 var(--lacneni-border); }
+
+/* POPLACH „Je mi špatně“ přes celou obrazovku (Poplach.jsx) */
+.poplach {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--lacneni-border);
+  color: var(--white);
+  animation: poplach-pulz 1.2s ease-in-out infinite alternate;
+}
+.poplach.vola { background: var(--pozor-border); }
+@keyframes poplach-pulz { to { background-color: var(--lacneni-text); } }
+.poplach.vola { animation-name: poplach-pulz-vola; }
+@keyframes poplach-pulz-vola { to { background-color: var(--pozor-text); } }
+.poplach-obsah { display: grid; justify-items: center; gap: 14px; text-align: center; max-width: 720px; }
+.poplach-ikona {
+  width: 96px;
+  height: 96px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: poplach-zvonek 0.6s ease-in-out infinite alternate;
+  transform-origin: 50% 10%;
+}
+@keyframes poplach-zvonek { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+.poplach h2 { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: clamp(2.5rem, 7vw, 5rem); line-height: 1; text-transform: none; }
+.poplach-kdo { margin: 0; display: grid; gap: 4px; font-family: var(--font-brand); font-weight: 700; font-size: clamp(1.5rem, 4vw, 2.5rem); }
+.poplach-pokoj { font-size: clamp(2rem, 6vw, 4rem); font-weight: 800; }
+.poplach-cas, .poplach-veta, .poplach-dalsi { margin: 0; font-size: 1.2rem; opacity: 0.9; }
+.poplach-btn {
+  margin-top: 12px;
+  min-width: 260px;
+  min-height: 80px;
+  padding: 0 40px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--lacneni-text);
+  font-family: var(--font-brand);
+  font-weight: 800;
+  font-size: 2rem;
+  cursor: pointer;
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.25);
+}
+.poplach.vola .poplach-btn { color: var(--pozor-text); }
+.poplach-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); }
+.poplach-btn:focus-visible { outline: 4px solid var(--slunce-400); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .poplach, .poplach-ikona { animation: none; }
+}
+
+/* Formulář: rychlé přidání, souhrn položky, pokročilá pole, kroky průběhu */
+.s-box.info { margin: 0; border-color: var(--rano-100); background: var(--rano-50); color: var(--info-text); }
+.s-rychle { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-polozka summary { flex-wrap: wrap; }
+.s-polozka-kdy { margin-left: auto; }
+.s-pokrocile { justify-self: stretch; border-top: 1px dashed var(--border); padding-top: 10px; }
+.s-pokrocile summary { cursor: pointer; color: var(--text-muted); font-family: var(--font-brand); font-weight: 700; font-size: 0.9rem; margin-bottom: 10px; }
+.s-krok { margin: 0; font-family: var(--font-brand); font-weight: 700; font-size: 0.9rem; color: var(--text-muted); }
+.s-sekce-hlava .s-pozn { margin: 2px 0 0; }
+.s-cas { display: grid; gap: 10px; }
+.s-cas p { margin: 0; }
+.s-cas-posun { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.s-cas-posun label { display: flex; align-items: center; gap: 8px; font-family: var(--font-brand); font-weight: 700; font-size: 0.9rem; }
+.s-cas-posun input { padding: 6px 8px; border: 2px solid var(--control-border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.s-cas-ok { color: var(--ok-text); font-weight: 700; }
+.s-cas-chyba { color: var(--lacneni-text); font-weight: 700; }

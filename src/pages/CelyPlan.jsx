@@ -1,9 +1,22 @@
-// Celý plán: všechno, co pacienta čeká, podle času a po dnech.
-import { pacient } from '../pacient.js';
+// Celý plán: všechny věty plánu po oblastech v pevném pořadí, nahoře co se změnilo.
 import { t } from '../i18n/index.js';
-import { Znacka } from '../components.jsx';
+import { useTablet } from '../tablet.jsx';
+import { OBLASTI, cas, den, rozdel } from '../plan.js';
+import { Znacka, smi } from '../components.jsx';
 
 export default function CelyPlan() {
+  const { plan, ja } = useTablet();
+  const ted = plan?.sim_cas ?? ja?.sim_cas;
+  const p = rozdel(plan);
+
+  // Čas u věty: kdy událost proběhne (cas), nebo odkdy pokyn platí (od).
+  const kdy = (v) => {
+    const iso = v.cas ?? v.od;
+    if (!iso) return null;
+    const d = den(iso, ted);
+    return { cas: cas(iso), den: d === 'dnes' ? null : d === 'zitra' ? t('den.zitra') : d };
+  };
+
   return (
     <>
       <div>
@@ -11,26 +24,48 @@ export default function CelyPlan() {
         <p className="podnadpis">{t('plan.subtitle')}</p>
       </div>
 
-      {pacient.celyPlan.map((den) => (
-        <section key={den.den} className="den" aria-label={den.den}>
-          <h2 className="den-nadpis">{den.den}</h2>
-          <ol className="den-body">
-            {den.body.map((b) => (
-              <li key={`${b.cas}-${b.zdroj[0]}`} className={`bod ${b.cas === 'Teď' ? 'ted' : ''}`}>
-                <p className="bod-cas">
-                  {b.cas}
-                  {b.kdy && <span>{b.kdy}</span>}
-                </p>
-                {b.ano === null ? <span className="bod-tecka" aria-hidden="true" /> : <Znacka ano={b.ano} />}
-                <div>
-                  <p className="bod-typ">{t(`plan.typ.${b.typ}`)}</p>
-                  <p className={b.ano === false ? 'bod-text ne' : 'bod-text'}>{b.text}</p>
-                </div>
-              </li>
+      {p.upozorneni && (
+        <p className="plan-upozorneni" role="status">
+          {p.upozorneni}
+        </p>
+      )}
+
+      {p.zmeny.length > 0 && (
+        <section className="zmeny" aria-labelledby="zmeny-plan">
+          <h2 id="zmeny-plan">{t('zmeny.nadpis')}</h2>
+          <ul>
+            {p.zmeny.map((z) => (
+              <li key={z.id ?? z.text}>{z.text}</li>
             ))}
-          </ol>
+          </ul>
         </section>
-      ))}
+      )}
+
+      {OBLASTI.map((o) => {
+        const vety = p.vse.filter((v) => v.oblast === o);
+        if (!vety.length) return null;
+        return (
+          <section key={o} className="den" aria-label={t(`oblast.${o}`)}>
+            <h2 className="den-nadpis">{t(`oblast.${o}`)}</h2>
+            <ol className="den-body">
+              {vety.map((v) => {
+                const k = kdy(v);
+                const ano = smi(v.stav);
+                return (
+                  <li key={v.id ?? v.text} className="bod">
+                    <p className="bod-cas">
+                      {k?.cas ?? ''}
+                      {k?.den && <span>{k.den}</span>}
+                    </p>
+                    <Znacka ano={ano} />
+                    <p className={ano === false ? 'bod-text ne' : 'bod-text'}>{v.text}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
     </>
   );
 }

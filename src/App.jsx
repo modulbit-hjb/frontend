@@ -1,8 +1,9 @@
 // Aplikace pacienta: hlavička, stránka podle #hash, dole navigace.
 // Stránky jsou v src/pages/, sdílené kousky v src/components.jsx, texty v src/i18n/.
 import { useEffect, useState } from 'react';
-import { pacient } from './pacient.js';
 import { t, useLang } from './i18n/index.js';
+import { TabletProvider, useTabletStav } from './tablet.jsx';
+import Parovani from './pages/Parovani.jsx';
 import Domu from './pages/Domu.jsx';
 import CelyPlan from './pages/CelyPlan.jsx';
 import Nastaveni from './pages/Nastaveni.jsx';
@@ -36,15 +37,34 @@ function useHash() {
 export default function App() {
   const hash = useHash();
   useLang(); // po změně jazyka se překreslí celá appka
+  const parovani = useTabletStav();
   const { Stranka } = STRANKY[hash];
 
+  if (parovani.stav === 'nacitam') return <p className="nacitam">{t('parovani.nacitam')}</p>;
+  if (parovani.stav === 'nesparovano') return <Parovani onSparovano={parovani.sparovano} chybaNaZacatku={parovani.chybaKodu} />;
+  if (parovani.stav === 'chyba') {
+    return (
+      <main className="parovani">
+        <p className="parovani-chyba" role="alert">
+          {t('parovani.chybaSpojeni')}
+        </p>
+        <button type="button" className="parovani-btn" onClick={parovani.obnov}>
+          {t('parovani.znovu')}
+        </button>
+      </main>
+    );
+  }
+
+  const kdo = parovani.ja ?? {};
+
   return (
-    <>
+    <TabletProvider value={parovani}>
       <div className="app">
         <header className="hlavicka">
           <img src="/logo/planno.svg" alt="planno" height="32" />
           <span>
-            {pacient.jmeno}, {t('hlavicka.pokoj', { cislo: pacient.pokoj })}
+            {kdo.jmeno}
+            {kdo.pokoj && <>, {t('hlavicka.pokoj', { cislo: kdo.pokoj })}</>}
           </span>
         </header>
         <main className="obsah">
@@ -64,6 +84,6 @@ export default function App() {
           ))}
         </div>
       </nav>
-    </>
+    </TabletProvider>
   );
 }

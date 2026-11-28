@@ -19,10 +19,10 @@ Tohle (`frontend`) je **hlavní produkční repo**. Vedle něj ve workspace `Hac
 
 React 18 + Vite, obyčejné CSS (`src/styles/app.css` + `tokens.css` z design repa). Žádný UI framework, žádný router.
 
-**Drž to malé a přehledné.** Teď je to jedna obrazovka pro tablet pacienta (`src/App.jsx`) s daty jednoho pacienta ze zadání (`src/pacient.js`, Petr Dvořák, karta 002). Pořadí shora: malé logo → „Další vás čeká“ (čas + popis) → rozbalovací menu Plán stravy, Léky, Smím jíst a pít? → velké červené „Je mi špatně“. Nové věci přidávej, jen když o ně uživatel požádá; žádné simulace času, sestra ani mock server, dokud to neřekne.
+**Drž to malé a přehledné.** Tablet pacienta (`/`, `src/App.jsx` + `src/pages/`) ukazuje skutečný plán z backendu (`src/tablet.jsx`, `src/plan.js`); `?demo=1` = ukázkový plán z `src/demo.js`. Sestra je na `/sestra` (`src/sestra/`). Pořadí na Domů: malé logo → Co se změnilo → „Další vás čeká“ → rozbalovací Plán stravy, Léky → velké červené „Je mi špatně“. Nové věci přidávej, jen když o ně uživatel požádá.
 
 - `npm install`, `npm run dev`, `npm run build`
-- data v `src/pacient.js` jen z karty pacienta, u každé položky `zdroj` (id údaje v kartě). Nic nedomýšlet.
+- tablet zobrazuje `text` vět z backendu tak, jak je (schválený sestrou), barví podle `stav`, řadí podle `cas`/`od`. Nic nedomýšlet. Kontrakt: `../backend/API.md`, `../backend/FRONTEND.md`.
 - texty v UI česky, lidsky, pacientovi vykat. Barvy jen přes proměnné z tokenů; barva nikdy nenese význam sama (vždy i slovo nebo ikona).
 
 ## Tým a kdo co vlastní

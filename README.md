@@ -26,6 +26,20 @@ Stejně jako PillGaze přes `vite-plugin-pwa` (nastavení ve `vite.config.js`):
 
 Při `npm run dev` je service worker vypnutý. Vyzkoušet: `npm run build && npm run preview`. Na serveru musí appka běžet přes **HTTPS** (výjimka je jen `localhost`) a `sw.js` se nesmí cachovat (řeší `nginx.conf`).
 
+## Vzorové karty s aktuálními daty (`karty/`)
+
+Karty pacientů 001–005 ze zadání, posunuté tak, aby pobyt začínal **dnes** (vzory v `../backend/sample-patients` začínají 23. 11. 2026 a čtou je testy backendu, proto se nemění). Posunuté jsou všechny časy, data v textech („do 29. 11.“) i dny v týdnu. Na jiný den (např. den prezentace):
+
+```bash
+python3 scripts/posun_karty.py 2026-11-29
+```
+
+Nahrát přes sestru (Přidat pacienta → Vybrat soubor `karty/…json`), nebo všechny najednou do běžícího backendu:
+
+```bash
+for f in karty/pacient_*.json; do curl -fsS -X POST -H 'Content-Type: application/json' --data-binary "@$f" http://127.0.0.1:8080/api/karty; echo; done
+```
+
 ## Sestra (`/sestra`)
 
 Seznam pacientů z backendu a vpravo nahoře modré **Přidat pacienta** (`/sestra#/novy`):
@@ -33,6 +47,21 @@ Seznam pacientů z backendu a vpravo nahoře modré **Přidat pacienta** (`/sest
 1. sestra nahraje JSON kartu pacienta (vybrat soubor nebo přetáhnout, např. `../backend/sample-patients/*.json`), nebo dá „Vyplnit ručně“,
 2. karta předvyplní formulář: pacient, hospitalizace, ordinace, události (s historií stavů), výsledky, pomůcky,
 3. sestra zkontroluje / doplní a dá **Uložit pacienta** → `POST /api/karty`. Chyby z backendu (`chyby`) se ukážou nahoře.
+4. u nového pacienta se hned ukáže **kód pro tablet**: 6 číslic, platí 30 minut, jen jednou, tlačítko **Vygenerovat nový kód** (starý tím přestane platit).
+
+U každého pacienta v seznamu:
+
+- **Kód pro tablet** (`#/kod/{id}`): nový párovací kód kdykoli,
+- **Upravit** (`#/upravit/{id}`): načte poslední kartu (`GET /api/pacienti/{id}/karta`) do stejného formuláře, uloží se jako nová verze karty; ID karty nejde změnit,
+- **Archivovat**: po potvrzení (`POST /api/pacienti/{id}/archivovat`) zmizí ze seznamu, tablet se odpojí, data zůstanou.
+
+Sekce **Archiv** (`#/archiv`, nahoře v hlavičce): archivovaní pacienti a **Obnovit** – vrátí se se všemi verzemi karty, jak byly. Když kartu archivovaného pacienta nahrajete znovu přes Přidat pacienta, vznikne nový pacient s **verzí 1** a archivovaný zůstane v archivu (obnovit ho pak jde, až toho nového archivujete).
+
+**Čas pacienta:** pacient vidí jen to, co se do jeho („simulovaného“) času stalo. Nový pacient začíná v čase `pacient.znamo_od` z karty, tedy na začátku pobytu, kdy toho v plánu moc není. V úpravě pacienta je **Posunout čas pacienta na…** (`PUT /api/pacienti/{id}/sim-cas`), backend plán přepočítá a frontend ho schválí. Nové položky ve formuláři se předvyplní na čas pacienta. U každé položky je vidět, kdy ji pacient uvidí (šedě), nebo proč ji neuvidí nikdy či co vypadá jako chyba v datu (žlutě).
+
+**Formulář:** položky se přidávají tlačítky podle typu (+ Lék, + Lačnění, + Vyšetření, + Operace…). Technická pole (ID, kdy se to nemocnice dozvěděla…) jsou schovaná v „Pokročilé“. Vyšetření a události mají **Průběh** po krocích (objednáno → připravuje se → hotovo), nová událost dostane první krok sama.
+
+**Uložení = schválení:** po uložení (nový pacient i úprava) frontend nový plán rovnou schválí (`POST /api/plany/{id}/schvalit`), takže ho tablet hned ukáže i s „Co se změnilo“. Náhled a úprava vět před schválením zatím nejsou.
 
 Pole formuláře jsou v `src/sestra/schema.js` podle formátu karty v backendu (`internal/karta/model.go`). Co ve formuláři není (např. hodnoty laboratoře), odejde beze změny. Stejné ID karty jako u stávajícího pacienta přidá novou verzi karty.
 
@@ -40,11 +69,13 @@ Potřebuje běžící backend (`../backend/FRONTEND.md`); `npm run dev` přepos�
 
 ## Stránky pacienta (dole navigace)
 
-- **Domů** (`#/`): logo, jméno a pokoj → **Další vás čeká** (čas a popis) → rozbalovací **Plán stravy** (dieta + kdy smí jíst), **Léky** (podle času, odškrtávání), **Pití** → velké **Je mi špatně** (jde odvolat).
+**Párování:** při prvním otevření (a když sestra tablet odebere) tablet ukáže jen „Zadejte kód od sestry“. Kód pošle na `POST /api/pacient/parovani`, backend nastaví cookie a tablet si to pamatuje. Kód jde poslat i v adrese `/?kod=123456`. Jméno a pokoj v hlavičce jsou z backendu. **`/?demo=1`** párování přeskočí (vývoj UI bez backendu).
+
+- **Domů** (`#/`): logo, jméno a pokoj → případně „Váš plán se mění…“ → **Co se změnilo** (po schválení nového plánu, zmizí po „Rozumím“) → **Další vás čeká** (čas a popis) → rozbalovací **Plán stravy** (jídlo a pití teď + pokyny podle času + dieta), **Léky** (podle času, odškrtávání `PUT …/vzato`) → velké **Je mi špatně** (`POST /api/pacient/upozorneni`, jde odvolat).
 - **Celý plán** (`#/plan`): všechno podle času, po dnech, se značkou smí / nesmí.
 - **Nastavení** (`#/nastaveni`): velikost písma (Normální / Velké / Extra velké) a jazyk, jako v PillGaze.
 
-Ukázkový pacient je Petr Dvořák ze zadání (karta 002), pondělí 23. 11. ve 21:00, večer před operací. Data jsou v `src/pacient.js` a u každé položky je `zdroj` = id údaje v kartě.
+Všechno je ze skutečného plánu `GET /api/pacient/plan` (texty vět schválené sestrou, tablet nic nedomýšlí), obnovuje se přes SSE `/api/pacient/udalosti` a pro jistotu každých 30 s. Rozdělení na obrazovky je v `src/plan.js`, stav tabletu v `src/tablet.jsx`. Pití zvlášť od jídla backend schválně nevrací (v kartě je jen ve volném textu), proto je obojí v Plánu stravy. `?demo=1` ukáže ukázkový plán z `src/demo.js` (Petr Dvořák, 23. 11. ve 21:00).
 
 ## Jazyky
 
@@ -55,8 +86,11 @@ Všechny texty UI jsou v `src/i18n/cs.js` a používají se přes `t('klic')`. A
 ```text
 src/App.jsx           hlavička, stránka podle #hash, navigace
 src/pages/            Domu, CelyPlan, Nastaveni
-src/components.jsx    menu, značka smí/nesmí, řádky, lék s odškrtnutím
-src/pacient.js        data pacienta (z karty, nic domyšlené)
+src/components.jsx    menu, značka smí/nesmí/nevíme, řádky, lék s odškrtnutím
+src/tablet.jsx        stav tabletu: spárování, plán, SSE
+src/plan.js           plán z backendu → obrazovky (další, jídlo, léky, změny)
+src/api.js            volání backendu z tabletu
+src/demo.js           ukázkový plán pro ?demo=1
 src/i18n/             texty UI (cs hotová, en a uk připravené)
 src/pismo.js          velikost písma
 src/ripple.js         vlna po klepnutí
@@ -64,4 +98,4 @@ src/styles/tokens.css barvy a písmo z repa design (neměnit tady)
 src/styles/app.css    styly
 ```
 
-Zatím chybí: napojení na backend („Je mi špatně“ a odškrtnuté léky se nikam neposílají), hlas, schválení sestrou.
+Zatím chybí: hlas, Rozumím / Nerozumím, náhled plánu pro sestru před schválením.

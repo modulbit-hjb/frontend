@@ -1,10 +1,10 @@
 // Přidat pacienta: sestra nahraje JSON kartu (např. ../backend/sample-patients/*.json),
 // ta předvyplní formulář, sestra ho zkontroluje / doplní a uloží → POST /api/karty.
 // Pole formuláře jsou popsaná v schema.js podle formátu karty z backendu.
-import { useRef, useState } from 'react';
-import { nahratKartu } from './api.js';
-import { doInputu, zInputu } from '../cas.js';
-import { DIAGNOZA, HISTORIE, HOSPITALIZACE, PACIENT, SEZNAMY, TYPY_ORDINACI, TYPY_UDALOSTI, TYPY_VYSLEDKU, popisek, prazdnaKarta } from './schema.js';
+import { useEffect, useRef, useState } from 'react';
+import { nahratKartu, posunoutCas, schvalit } from './api.js';
+import { doInputu, kratce, zInputu } from '../cas.js';
+import { DIAGNOZA, HISTORIE, HOSPITALIZACE, PACIENT, SEZNAMY, STAVY_UDALOSTI_SEZNAM, TYPY_ORDINACI, TYPY_UDALOSTI, TYPY_VYSLEDKU, popisek, prazdnaKarta } from './schema.js';
 
 // --- práce s vnořeným objektem karty ---------------------------------------
 
@@ -32,7 +32,7 @@ function dalsiId(polozky, predpona) {
 
 // --- jedno pole -------------------------------------------------------------
 
-function Pole({ def, objekt, onZmena }) {
+function Pole({ def, objekt, onZmena, zamceno }) {
   const [klic, label, typ, volby = {}] = def;
   const hodnota = objekt?.[klic];
   const id = useRef(`pole-${Math.random().toString(36).slice(2)}`).current;
@@ -74,7 +74,7 @@ function Pole({ def, objekt, onZmena }) {
       );
       break;
     default:
-      input = <input id={id} type="text" value={hodnota ?? ''} onChange={(e) => onZmena(klic, e.target.value || prazdne())} />;
+      input = <input id={id} type="text" value={hodnota ?? ''} readOnly={zamceno} onChange={(e) => onZmena(klic, e.target.value || prazdne())} />;
   }
 
   const chybi = volby.povinne && (hodnota === undefined || hodnota === null || hodnota === '');
@@ -85,74 +85,145 @@ function Pole({ def, objekt, onZmena }) {
         {volby.povinne && <span className="s-povinne"> *</span>}
       </label>
       {input}
-      {volby.napoveda && <small>{volby.napoveda}</small>}
+      {zamceno ? <small>Při úpravě nejde změnit (jiné ID by založilo nového pacienta).</small> : volby.napoveda && <small>{volby.napoveda}</small>}
     </div>
   );
 }
 
-/** Skupina polí nad jedním objektem (pole s volbou `pro` jen pro daný typ položky). */
-function PoleSkupina({ pole, objekt, onZmena }) {
+/** Skupina polí nad jedním objektem (pole s volbou `pro` jen pro daný typ položky).
+ *  zamcene = klíče jen pro čtení (např. ID karty při úpravě).
+ *  Pole s volbou `pokrocile` jsou schovaná v rozbalovacím „Pokročilé“. */
+function PoleSkupina({ pole, objekt, onZmena, zamcene = [] }) {
+  const viditelna = pole.filter(([, , , v]) => !v?.pro || v.pro.includes(objekt?.typ));
+  const hlavni = viditelna.filter(([, , , v]) => !v?.pokrocile);
+  const pokrocila = viditelna.filter(([, , , v]) => v?.pokrocile);
+  const vykresli = (def) => <Pole key={def[0]} def={def} objekt={objekt} onZmena={onZmena} zamceno={zamcene.includes(def[0])} />;
   return (
-    <div className="s-mrizka">
-      {pole
-        .filter(([, , , v]) => !v?.pro || v.pro.includes(objekt?.typ))
-        .map((def) => (
-          <Pole key={def[0]} def={def} objekt={objekt} onZmena={onZmena} />
-        ))}
-    </div>
+    <>
+      <div className="s-mrizka">{hlavni.map(vykresli)}</div>
+      {pokrocila.length > 0 && (
+        <details className="s-pokrocile">
+          <summary>Pokročilé</summary>
+          <div className="s-mrizka">{pokrocila.map(vykresli)}</div>
+        </details>
+      )}
+    </>
   );
 }
 
 // --- seznamy (ordinace, události, výsledky, pomůcky) ------------------------
 
 const TYPY = { ordinace: TYPY_ORDINACI, udalosti: TYPY_UDALOSTI, vysledky: TYPY_VYSLEDKU };
+const po = (iso, ted) => iso && ted && Date.parse(iso) > Date.parse(ted);
 
-function Seznam({ def, polozky, onZmena }) {
-  const pridat = () => onZmena([...polozky, { id: dalsiId(polozky, def.predpona), ...def.nova }]);
+/**
+ * Uvidí pacient položku v jeho současném (simulovaném) čase? Stejná pravidla jako backend
+ * (znamo_od, platnost, historie, sdělení). → { text, chyba } nebo null.
+ *   chyba = true: pacient ji neuvidí nikdy, nebo datum vypadá špatně (žlutě),
+ *   chyba = false: jen ji uvidí později (šedě).
+ */
+function viditelnost(klic, p, ted) {
+  const pozdeji = (iso) => ({ text: `Pacient uvidí od ${kratce(iso)}`, chyba: false });
+  if (klic === 'ordinace') {
+    // Zapsat ordinaci chvíli po začátku platnosti je normální; víc než den pozdě je spíš překlep v datu.
+    if (p.znamo_od && p.platnost_od && Date.parse(p.znamo_od) - Date.parse(p.platnost_od) > 86400000)
+      return { text: `„Kdy se to nemocnice dozvěděla“ (${kratce(p.znamo_od)}) je až po začátku platnosti – zkontrolujte datum`, chyba: true };
+    if (p.platnost_do && !po(p.platnost_do, ted)) return { text: 'Už neplatí – pacient to neuvidí', chyba: true };
+    if (po(p.znamo_od, ted)) return pozdeji(p.znamo_od);
+  }
+  if (klic === 'udalosti') {
+    const h = p.historie ?? [];
+    if (!h.length) return { text: 'Chybí krok průběhu – pacient to neuvidí', chyba: true };
+    if (p.sdeleni && p.sdeleni !== 'lze_sdelit') return { text: 'Pacientovi se neukazuje (nastavení sdělení)', chyba: true };
+    if (h.every((x) => po(x.cas, ted))) return pozdeji(h[0].cas);
+  }
+  if (klic === 'vysledky') {
+    if (p.sdeleni === 'az_po_osobnim_sdeleni') return { text: 'Pacient to neuvidí – jen osobně od lékaře', chyba: true };
+    if (p.sdeleni === 'po_uvolneni_lekarem' && !p.uvolneno_od) return { text: 'Lékař výsledek neuvolnil – pacient ho neuvidí', chyba: true };
+    if (po(p.znamo_od, ted)) return pozdeji(p.znamo_od);
+    if (p.sdeleni === 'po_uvolneni_lekarem' && po(p.uvolneno_od, ted)) return pozdeji(p.uvolneno_od);
+  }
+  return null;
+}
+
+/** Krátký popis položky do zavřeného řádku: kdy platí / v jakém je stavu. */
+function souhrn(klic, p) {
+  if (klic === 'ordinace') return p.platnost_od ? `od ${kratce(p.platnost_od)}${p.platnost_do ? ` do ${kratce(p.platnost_do)}` : ''}` : null;
+  if (klic === 'udalosti') {
+    const h = (p.historie ?? []).at(-1);
+    if (!h) return null;
+    const cas = [...(p.historie ?? [])].reverse().find((x) => x.cas_vysetreni)?.cas_vysetreni;
+    return `${popisek(STAVY_UDALOSTI_SEZNAM, h.stav)}${cas ? ` · ${kratce(cas)}` : ''}`;
+  }
+  if (klic === 'vysledky') return p.zaver_lekare || p.text ? 'má závěr' : null;
+  return p.umisteni ?? null;
+}
+
+function Seznam({ def, polozky, onZmena, ted }) {
+  const [otevrena, setOtevrena] = useState(null); // index právě přidané položky – otevře se
+  const pridat = (typ) => {
+    setOtevrena(polozky.length);
+    onZmena([...polozky, { id: dalsiId(polozky, def.predpona), ...def.nova(typ, ted) }]);
+  };
   return (
     <section className="s-sekce">
       <div className="s-sekce-hlava">
-        <h2>
-          {def.nadpis} <span className="s-pocet">{polozky.length}</span>
-        </h2>
-        <button type="button" className="s-btn" onClick={pridat}>
-          + Přidat
-        </button>
+        <div>
+          <h2>
+            {def.nadpis} <span className="s-pocet">{polozky.length}</span>
+          </h2>
+          <p className="s-pozn">{def.popis}</p>
+        </div>
       </div>
-      {polozky.map((p, i) => (
-        <details key={i} className="s-polozka">
-          <summary>
-            <code>{p.id || '?'}</code>
-            {TYPY[def.klic] && <span className="s-stitek neutral">{popisek(TYPY[def.klic], p.typ)}</span>}
-            <span className="s-polozka-nazev">{p.nazev || <em>bez názvu</em>}</span>
-          </summary>
-          <div className="s-polozka-telo">
-            <PoleSkupina pole={def.pole} objekt={p} onZmena={(k, v) => onZmena(nastav(polozky, [i, k], v))} />
-            {def.klic === 'udalosti' && <Historie historie={p.historie ?? []} onZmena={(h) => onZmena(nastav(polozky, [i, 'historie'], h))} />}
-            <button type="button" className="s-btn s-btn-text chyba" onClick={() => onZmena(polozky.filter((_, j) => j !== i))}>
-              Odebrat {p.id}
-            </button>
-          </div>
-        </details>
-      ))}
+      <div className="s-rychle" role="group" aria-label={`Přidat do: ${def.nadpis}`}>
+        {def.rychle.map(([typ, label]) => (
+          <button key={typ || label} type="button" className="s-btn s-btn-sm" onClick={() => pridat(typ)}>
+            + {label}
+          </button>
+        ))}
+      </div>
+      {polozky.map((p, i) => {
+        const vid = viditelnost(def.klic, p, ted);
+        const kdy = souhrn(def.klic, p);
+        return (
+          <details key={i} className="s-polozka" open={otevrena === i || undefined}>
+            <summary>
+              {TYPY[def.klic] && <span className="s-stitek neutral">{popisek(TYPY[def.klic], p.typ)}</span>}
+              <span className="s-polozka-nazev">{p.nazev || <em>bez názvu</em>}</span>
+              {kdy && <span className="s-pozn s-polozka-kdy">{kdy}</span>}
+              {vid && <span className={`s-stitek ${vid.chyba ? 'pozor' : 'neutral'}`}>{vid.text}</span>}
+            </summary>
+            <div className="s-polozka-telo">
+              <PoleSkupina pole={def.pole} objekt={p} onZmena={(k, v) => onZmena(nastav(polozky, [i, k], v))} />
+              {def.klic === 'udalosti' && <Historie historie={p.historie ?? []} ted={ted} onZmena={(h) => onZmena(nastav(polozky, [i, 'historie'], h))} />}
+              <button type="button" className="s-btn s-btn-text chyba" onClick={() => onZmena(polozky.filter((_, j) => j !== i))}>
+                Odebrat
+              </button>
+            </div>
+          </details>
+        );
+      })}
     </section>
   );
 }
 
-function Historie({ historie, onZmena }) {
+/** Průběh události: kroky (objednáno → připravuje se → hotovo…), poslední platí. */
+function Historie({ historie, onZmena, ted }) {
   return (
     <div className="s-historie">
       <div className="s-sekce-hlava">
-        <h3>Historie (stavy události)</h3>
-        <button type="button" className="s-btn" onClick={() => onZmena([...historie, { stav: 'objednano', cas: null }])}>
-          + Stav
+        <h3>Průběh</h3>
+        <button type="button" className="s-btn s-btn-sm" onClick={() => onZmena([...historie, { stav: 'pripravuje_se', cas: ted, cas_vysetreni: historie.at(-1)?.cas_vysetreni ?? null }])}>
+          + Další krok
         </button>
       </div>
+      {!historie.length && <p className="s-pozn">Bez kroku pacient událost neuvidí. Přidejte první krok.</p>}
       {historie.map((h, j) => (
         <div key={j} className="s-historie-zaznam">
+          <p className="s-krok">Krok {j + 1}{j === historie.length - 1 ? ' · platí teď' : ''}</p>
           <PoleSkupina pole={HISTORIE} objekt={h} onZmena={(k, v) => onZmena(nastav(historie, [j, k], v))} />
           <button type="button" className="s-btn s-btn-text chyba" onClick={() => onZmena(historie.filter((_, x) => x !== j))}>
-            Odebrat stav
+            Odebrat krok
           </button>
         </div>
       ))}
@@ -160,10 +231,55 @@ function Historie({ historie, onZmena }) {
   );
 }
 
+/** Posun „teď“ pacienta: backend plán přepočítá, nový plán rovnou schválíme. */
+function PosunCasu({ pacientId, ted, onSimCas }) {
+  const [hodnota, setHodnota] = useState(doInputu(ted));
+  const [stav, setStav] = useState(null); // { text, chyba }
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setHodnota(doInputu(ted)), [ted]);
+
+  async function posunout() {
+    setBusy(true);
+    setStav(null);
+    try {
+      const r = await posunoutCas(pacientId, zInputu(hodnota));
+      const zmena = r.prepocet?.vysledek && r.prepocet.vysledek !== 'beze_zmeny';
+      if (zmena && r.prepocet.plan_id) await schvalit(r.prepocet.plan_id);
+      onSimCas?.(r.sim_cas);
+      setStav({ text: zmena ? `Hotovo. Pacient na tabletu uvidí plán k ${kratce(r.sim_cas)}.` : `Čas posunut na ${kratce(r.sim_cas)}, plán se nezměnil.` });
+    } catch (e) {
+      setStav({ chyba: true, text: e.status === 400 ? 'Tak brzy to nejde – o pacientovi nemocnice ještě neví (Známo od).' : `Nepodařilo se: ${e.message}` });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="s-cas-posun">
+      <label>
+        Posunout čas pacienta na
+        <input type="datetime-local" value={hodnota} onChange={(e) => setHodnota(e.target.value)} />
+      </label>
+      <button type="button" className="s-btn s-btn-sm s-btn-primary" onClick={posunout} disabled={busy || !hodnota || hodnota === doInputu(ted)}>
+        {busy ? 'Posouvám…' : 'Posunout'}
+      </button>
+      {stav && <span className={stav.chyba ? 's-cas-chyba' : 's-cas-ok'}>{stav.text}</span>}
+    </div>
+  );
+}
+
 // --- celá stránka ------------------------------------------------------------
 
-export default function NovyPacient({ onHotovo }) {
-  const [karta, setKarta] = useState(null);
+/**
+ * @param upravit  null = nový pacient; { verze, karta } = úprava stávajícího (uloží novou verzi karty)
+ * @param simCas  „teď“ pacienta (jeho simulovaný čas); nové položky se předvyplní na něj
+ * @param pacientId, onSimCas  při úpravě: posun času pacienta (PUT /sim-cas) a jeho nová hodnota
+ * @param onUlozeno ({ pacient_id, jmeno, novy, zprava }) po úspěšném uložení
+ */
+export default function NovyPacient({ upravit = null, simCas = null, pacientId = null, onSimCas, onUlozeno }) {
+  const [karta, setKarta] = useState(upravit?.karta ?? null);
+  // Nový pacient začíná v čase pacient.znamo_od (stejně jako backend), jinak jeho simulovaný čas.
+  const ted = simCas ?? karta?.pacient?.znamo_od ?? null;
   const [soubor, setSoubor] = useState(null);
   const [chyba, setChyba] = useState(null);
   const [ukladam, setUkladam] = useState(false);
@@ -187,8 +303,21 @@ export default function NovyPacient({ onHotovo }) {
     setChyba(null);
     try {
       const r = await nahratKartu(karta);
+      // Uložení sestrou = schválení: nový plán (i s „co se změnilo“) pacient hned uvidí.
+      // „beze_zmeny“ = plán v čase pacienta je stejný jako schválený, není co schvalovat.
+      // TODO: náhled vět plánu a jejich úprava před schválením (PATCH /api/vety/{id}).
+      const zmena = r.prepocet?.vysledek && r.prepocet.vysledek !== 'beze_zmeny';
+      if (zmena && r.prepocet.plan_id) await schvalit(r.prepocet.plan_id);
+      const plan = zmena
+        ? ' Pacient na tabletu uvidí nový plán.'
+        : ` Plán pacienta se v jeho čase${ted ? ` (${kratce(ted)})` : ''} nezměnil – nové údaje zatím neuvidí.`;
       const varovani = r.varovani?.length ? ` Upozornění: ${r.varovani.join('; ')}` : '';
-      onHotovo(`${karta.pacient.jmeno} uložen(a), karta ${r.karta_id} verze ${r.verze}.${varovani}`);
+      onUlozeno({
+        pacient_id: r.pacient_id,
+        jmeno: karta.pacient.jmeno,
+        novy: r.verze === 1,
+        zprava: `${karta.pacient.jmeno} uložen(a), karta ${r.karta_id} verze ${r.verze}.${plan}${varovani}`,
+      });
     } catch (err) {
       setChyba(err);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -202,7 +331,7 @@ export default function NovyPacient({ onHotovo }) {
   return (
     <>
       <div className="s-hlava">
-        <h1>Přidat pacienta</h1>
+        <h1>{upravit ? `Upravit pacienta: ${upravit.karta.pacient?.jmeno ?? ''}` : 'Přidat pacienta'}</h1>
         <a href="#/" className="s-btn">
           Zpět na seznam
         </a>
@@ -225,56 +354,67 @@ export default function NovyPacient({ onHotovo }) {
       )}
 
       {/* 1) Nahrát JSON kartu */}
-      <section
-        className={`s-nahrat ${soubor ? 'nacteno' : ''}`}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          const f = e.dataTransfer.files[0];
-          if (f) nacistSoubor(f);
-        }}
-      >
-        <div className="s-nahrat-text">
-          {soubor ? (
-            <>
-              <strong>Načteno: {soubor}</strong>
-              <p className="s-pozn">Zkontrolujte údaje ve formuláři, než pacienta uložíte.</p>
-            </>
-          ) : (
-            <>
-              <strong>Nahrajte kartu pacienta (JSON)</strong>
-              <p className="s-pozn">Vyberte soubor, nebo ho sem přetáhněte. Formulář se podle něj vyplní.</p>
-            </>
-          )}
-        </div>
-        <div className="s-nahrat-akce">
-          <button type="button" className="s-btn s-btn-primary" onClick={() => input.current.click()}>
-            {soubor ? 'Nahrát jinou kartu' : 'Vybrat soubor'}
-          </button>
-          {!karta && (
-            <button type="button" className="s-btn" onClick={() => setKarta(prazdnaKarta())}>
-              Vyplnit ručně
-            </button>
-          )}
-        </div>
-        <input
-          ref={input}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          onChange={(e) => {
-            if (e.target.files[0]) nacistSoubor(e.target.files[0]);
-            e.target.value = '';
+      {/* Při úpravě se karta nenahrává – je načtená z backendu. */}
+      {!upravit && (
+        <section
+          className={`s-nahrat ${soubor ? 'nacteno' : ''}`}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const f = e.dataTransfer.files[0];
+            if (f) nacistSoubor(f);
           }}
-        />
-      </section>
+        >
+          <div className="s-nahrat-text">
+            {soubor ? (
+              <>
+                <strong>Načteno: {soubor}</strong>
+                <p className="s-pozn">Zkontrolujte údaje ve formuláři, než pacienta uložíte.</p>
+              </>
+            ) : (
+              <>
+                <strong>Nahrajte kartu pacienta (JSON)</strong>
+                <p className="s-pozn">Vyberte soubor, nebo ho sem přetáhněte. Formulář se podle něj vyplní.</p>
+              </>
+            )}
+          </div>
+          <div className="s-nahrat-akce">
+            <button type="button" className="s-btn s-btn-primary" onClick={() => input.current.click()}>
+              {soubor ? 'Nahrát jinou kartu' : 'Vybrat soubor'}
+            </button>
+            {!karta && (
+              <button type="button" className="s-btn" onClick={() => setKarta(prazdnaKarta())}>
+                Vyplnit ručně
+              </button>
+            )}
+          </div>
+          <input
+            ref={input}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              if (e.target.files[0]) nacistSoubor(e.target.files[0]);
+              e.target.value = '';
+            }}
+          />
+        </section>
+      )}
 
       {/* 2) Formulář */}
       {karta && (
         <form className="s-formular" onSubmit={ulozit}>
+          {ted && (
+            <div className="s-box info s-cas">
+              <p>
+                Čas pacienta: <strong>{kratce(ted)}</strong>. Pacient vidí jen to, co se do tohoto času stalo. Nové položky se předvyplní na tento čas.
+              </p>
+              {pacientId && <PosunCasu pacientId={pacientId} ted={ted} onSimCas={onSimCas} />}
+            </div>
+          )}
           <section className="s-sekce">
             <h2>Pacient</h2>
-            <PoleSkupina pole={PACIENT} objekt={karta.pacient} onZmena={zmen(['pacient'])} />
+            <PoleSkupina pole={PACIENT} objekt={karta.pacient} onZmena={zmen(['pacient'])} zamcene={upravit ? ['id'] : []} />
           </section>
 
           <section className="s-sekce">
@@ -284,15 +424,15 @@ export default function NovyPacient({ onHotovo }) {
           </section>
 
           {SEZNAMY.map((def) => (
-            <Seznam key={def.klic} def={def} polozky={karta[def.klic] ?? []} onZmena={(p) => setKarta((x) => ({ ...x, [def.klic]: p }))} />
+            <Seznam key={def.klic} def={def} ted={ted} polozky={karta[def.klic] ?? []} onZmena={(p) => setKarta((x) => ({ ...x, [def.klic]: p }))} />
           ))}
 
           <div className="s-ulozit">
             <span className="s-pozn">
-              <span className="s-povinne">*</span> povinné · stejné ID karty jako u stávajícího pacienta přidá novou verzi karty
+              <span className="s-povinne">*</span> povinné{upravit ? ` · uloží se jako nová verze karty (teď v${upravit.verze})` : ' · stejné ID karty jako u stávajícího pacienta přidá novou verzi karty'}
             </span>
             <button type="submit" className="s-btn s-btn-primary" disabled={ukladam}>
-              {ukladam ? 'Ukládám…' : 'Uložit pacienta'}
+              {ukladam ? 'Ukládám…' : upravit ? 'Uložit změny' : 'Uložit pacienta'}
             </button>
           </div>
         </form>

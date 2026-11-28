@@ -5,7 +5,7 @@
 //           t('hlavicka.pokoj', { cislo: 9 })  →  "pokoj 9"
 //
 // Zatím je přeložená jen čeština. Když text v jazyce chybí, použije se čeština.
-// Data pacienta (src/pacient.js) se nepřekládají – přijdou z karty / backendu.
+// Texty plánu se nepřekládají – přijdou z backendu (z karty pacienta).
 import { useSyncExternalStore } from 'react';
 import cs from './cs.js';
 import en from './en.js';

@@ -2,6 +2,19 @@
 export default {
   'meta.title': 'planno',
 
+  // Párování tabletu (první otevření)
+  'parovani.nadpis': 'Zadejte kód od sestry',
+  'parovani.popis': 'Šestimístný kód vám dá sestra. Stačí ho zadat jednou.',
+  'parovani.label': 'Kód od sestry',
+  'parovani.potvrdit': 'Potvrdit',
+  'parovani.overuji': 'Ověřuji…',
+  'parovani.neplatny': 'Kód neplatí. Požádejte sestru o nový.',
+  'parovani.mocPokusu': 'Moc pokusů. Chvíli počkejte a zkuste to znovu.',
+  'parovani.offline': 'Nepodařilo se spojit se serverem. Zkuste to znovu.',
+  'parovani.nacitam': 'Načítám…',
+  'parovani.chybaSpojeni': 'Nepodařilo se spojit se serverem.',
+  'parovani.znovu': 'Zkusit znovu',
+
   // Hlavička a navigace
   'hlavicka.pokoj': 'pokoj {cislo}',
   'nav.label': 'Hlavní',
@@ -11,41 +24,51 @@ export default {
 
   // Domů
   'dalsi.label': 'Další vás čeká',
+  'den.dnes': 'Dnes',
+  'den.zitra': 'Zítra',
+  'cas.ted': 'Teď',
+  'cas.od': 'Od {cas}',
   'menu.strava': 'Plán stravy',
   'menu.leky': 'Léky',
-  'menu.piti': 'Pití',
-  'stav.jist': 'Jíst',
-  'stav.pit': 'Pít',
-  'skupina.tedSmite': 'Teď smíte {co}',
-  'skupina.tedNesmite': 'Teď nesmíte {co}',
-  'sloveso.jist': 'jíst',
-  'sloveso.pit': 'pít',
+  'jidlo.smite': 'Teď smíte',
+  'jidlo.nesmite': 'Teď nesmíte',
+  'jidlo.zeptejteSe': 'Zeptejte se',
   'smi.ano': 'Smíte',
   'smi.ne': 'Nesmíte',
-  'proc': 'Proč: {text}',
   'zeptejteSe': 'Když si nejste jistí, zeptejte se sestry.',
+  'zmeny.nadpis': 'Co se změnilo',
+  'zmeny.rozumim': 'Rozumím',
 
   // Léky
   'lek.vezmete': 'Vezměte si',
   'lek.neberte': 'Neberte',
   'lek.vzato': 'Vzato',
+  'lek.zeptejteSe': 'Zeptejte se sestry',
   'lek.novy': 'nový lék',
   'lek.naCo': 'Na co: {text}',
   'lek.odskrtnout': '{nazev}: odškrtnout, že jsem si vzal(a)',
   'lek.zrusit': '{nazev}: vzato, zrušit odškrtnutí',
+  'leky.zadne': 'Žádné léky v plánu. Když si nejste jistí, zeptejte se sestry.',
 
   // Je mi špatně
   'spatne.tlacitko': 'Je mi špatně',
   'spatne.zavolano': 'Sestra o vás ví a přijde za vámi.',
   'spatne.odvolat': 'Odvolat, byl to omyl',
+  'spatne.chyba': 'Nepodařilo se to odeslat. Zazvoňte prosím na sestru tlačítkem u postele.',
 
   // Celý plán
   'plan.title': 'Celý plán',
-  'plan.subtitle': 'Všechno, co vás čeká, podle času.',
-  'plan.typ.lek': 'Léky',
-  'plan.typ.jidlo': 'Jídlo',
-  'plan.typ.piti': 'Pití',
-  'plan.typ.operace': 'Operace',
+  'plan.subtitle': 'Všechno, co vás čeká.',
+  'oblast.jidlo_piti': 'Jídlo a pití',
+  'oblast.dieta': 'Dieta',
+  'oblast.mobilita': 'Pohyb',
+  'oblast.operace': 'Operace',
+  'oblast.priprava': 'Příprava k operaci',
+  'oblast.konzilia': 'Kdo za vámi přijde',
+  'oblast.odbery': 'Odběry krve',
+  'oblast.ct_uzv': 'CT, ultrazvuk a vyšetření',
+  'oblast.leky': 'Léky',
+  'oblast.vysledky': 'Výsledky',
 
   // Nastavení
   'settings.title': 'Nastavení',

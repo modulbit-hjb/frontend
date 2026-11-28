@@ -1,0 +1,89 @@
+// Stav tabletu pro celou aplikaci: spárování, kdo jsem a plán z backendu.
+//   - nespárovaný tablet (401) → zadání kódu od sestry,
+//   - plán se načte po spárování a znovu po každé události ze SSE (nový plán,
+//     schválení, posun času), pro jistotu i každých 30 s,
+//   - /?demo=1 → ukázková data bez backendu (src/demo.js).
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Nesparovano, ja as apiJa, plan as apiPlan, sparuj } from './api.js';
+import { demoJa, demoPlan } from './demo.js';
+import { t } from './i18n/index.js';
+
+const TabletContext = createContext(null);
+export const useTablet = () => useContext(TabletContext);
+export const TabletProvider = TabletContext.Provider;
+
+/**
+ * → { stav: 'nacitam' | 'nesparovano' | 'sparovano' | 'chyba',
+ *     demo, ja, plan, chybaKodu, vyrizeno, sparovano(data), obnov(), setPlan }
+ * `vyrizeno` se zvýší, když sestra vyřídí (nebo pacient odvolá) upozornění.
+ */
+export function useTabletStav() {
+  const demo = new URLSearchParams(location.search).has('demo');
+  const [stav, setStav] = useState(demo ? 'sparovano' : 'nacitam');
+  const [ja, setJa] = useState(demo ? demoJa : null);
+  const [plan, setPlan] = useState(demo ? structuredClone(demoPlan) : null);
+  const [chybaKodu, setChybaKodu] = useState(null);
+  const [vyrizeno, setVyrizeno] = useState(0);
+  const posledni = useRef(0);
+
+  const obnov = useCallback(async () => {
+    if (demo) return;
+    const ted = ++posledni.current;
+    try {
+      const [j, p] = await Promise.all([apiJa(), apiPlan()]);
+      if (ted !== posledni.current) return; // mezitím přišlo novější načtení
+      setJa(j);
+      setPlan(p);
+      setStav('sparovano');
+    } catch (e) {
+      setStav(e instanceof Nesparovano ? 'nesparovano' : (s) => (s === 'sparovano' ? s : 'chyba'));
+    }
+  }, [demo]);
+
+  // Start: kód z URL (?kod=123456), jinak zjistit, jestli je tablet spárovaný.
+  useEffect(() => {
+    if (demo) return;
+    const params = new URLSearchParams(location.search);
+    const kod = params.get('kod');
+    (async () => {
+      if (kod) {
+        params.delete('kod');
+        history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
+        try {
+          await sparuj(kod);
+        } catch (e) {
+          if (e.status === 400) setChybaKodu(t('parovani.neplatny'));
+        }
+      }
+      obnov();
+    })();
+  }, [demo, obnov]);
+
+  // Živé změny (SSE) + záložní načítání každých 30 s.
+  useEffect(() => {
+    if (demo || stav !== 'sparovano') return undefined;
+    const id = setInterval(obnov, 30000);
+    if (typeof EventSource === 'undefined') return () => clearInterval(id);
+    const es = new EventSource('/api/pacient/udalosti');
+    es.addEventListener('pripojeno', obnov);
+    es.addEventListener('plan', obnov);
+    es.addEventListener('upozorneni_vyrizeno', () => setVyrizeno((x) => x + 1));
+    es.addEventListener('odparovano', () => {
+      es.close();
+      setStav('nesparovano');
+    });
+    es.onerror = () => apiJa().catch((e) => e instanceof Nesparovano && (es.close(), setStav('nesparovano')));
+    return () => {
+      clearInterval(id);
+      es.close();
+    };
+  }, [demo, stav, obnov]);
+
+  const sparovano = (data) => {
+    setJa(data);
+    setChybaKodu(null);
+    obnov();
+  };
+
+  return { stav, demo, ja, plan, setPlan, chybaKodu, vyrizeno, sparovano, obnov };
+}

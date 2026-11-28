@@ -1,0 +1,57 @@
+// Plán z backendu (GET /api/pacient/plan) → obrazovky tabletu. Podle ../backend/FRONTEND.md.
+// Tablet nic nedomýšlí: ukazuje `text` věty, barví podle `stav` a řadí podle `cas` / `od`.
+
+const TZ = 'Europe/Prague';
+const fmtCas = new Intl.DateTimeFormat('cs-CZ', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+const fmtDen = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const fmtDatum = new Intl.DateTimeFormat('cs-CZ', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'numeric' });
+
+/** „7:30“ */
+export const cas = (iso) => (iso ? fmtCas.format(new Date(iso)) : null);
+
+/** Den vůči „teď“ pacienta (sim_cas): 'dnes' | 'zitra' | 'Úterý 24. 11.' */
+export function den(iso, ted) {
+  if (!iso) return null;
+  const d = (x) => Date.parse(fmtDen.format(new Date(x)));
+  const rozdil = Math.round((d(iso) - d(ted)) / 86400000);
+  if (rozdil === 0) return 'dnes';
+  if (rozdil === 1) return 'zitra';
+  const t = fmtDatum.format(new Date(iso));
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Je noc (20:00–6:00) v čase pacienta? */
+export function jeNoc(iso) {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(iso ? new Date(iso) : new Date()));
+  return h >= 20 || h < 6;
+}
+
+const podleOd = (a, b) => (a.od ?? '').localeCompare(b.od ?? ''); // bez `od` (platí teď) první
+
+/** Oblasti plánu v pevném pořadí (backend je posílá v tomhle pořadí). */
+export const OBLASTI = ['jidlo_piti', 'dieta', 'mobilita', 'operace', 'priprava', 'konzilia', 'odbery', 'ct_uzv', 'leky', 'vysledky'];
+
+/** Rozdělí plán na části obrazovek. */
+export function rozdel(p) {
+  const vety = p?.vety ?? [];
+  const v = (o) => vety.filter((x) => x.oblast === o);
+  const [souhrn, ...pokyny] = v('jidlo_piti');
+  // Léky: oblast `leky` + premedikace v `priprava` (věta s `lek`), seskupené podle `od`.
+  const leky = [...v('leky'), ...v('priprava').filter((x) => x.lek)].sort(podleOd);
+  const skupinyLeku = [];
+  for (const l of leky) {
+    const posledni = skupinyLeku.at(-1);
+    if (posledni && posledni.od === l.od) posledni.vety.push(l);
+    else skupinyLeku.push({ od: l.od, vety: [l] });
+  }
+  return {
+    upozorneni: p?.upozorneni ?? null, // „Váš plán se mění…“ / „Plán připravujeme…“
+    meniSe: Boolean(p?.meni_se),
+    dalsi: vety.find((x) => x.id && x.id === p?.dalsi) ?? null,
+    jidlo: { souhrn: souhrn ?? null, pokyny: pokyny.sort(podleOd) },
+    strava: v('dieta').sort(podleOd),
+    skupinyLeku,
+    zmeny: v('zmena'),
+    vse: vety.filter((x) => x.oblast !== 'zmena'),
+  };
+}

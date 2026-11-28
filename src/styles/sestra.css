@@ -605,3 +605,102 @@ button.s-ikona-nerozumi:focus-visible { outline: 3px solid var(--focus-ring); ou
   .s-nis-seznam { grid-template-columns: 1fr; }
   .s-nis-akce { justify-content: flex-start; }
 }
+
+/* Úprava pacienta: sbalitelné sekce (Sekce v NovyPacient.jsx). Zavřená sekce = nadpis + souhrn. */
+.s-sekce-sbal { padding: 0; gap: 0; }
+.s-sekce-sbal > summary {
+  display: grid;
+  gap: 4px;
+  padding: 16px 24px 16px 48px;
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius-sm);
+}
+.s-sekce-sbal > summary::-webkit-details-marker { display: none; }
+.s-sekce-sbal > summary::before {
+  content: '▸';
+  position: absolute;
+  left: 22px;
+  top: 17px;
+  color: var(--rano-700);
+  font-size: 1.1rem;
+  transition: transform 150ms ease;
+}
+.s-sekce-sbal[open] > summary::before { transform: rotate(90deg); }
+.s-sekce-sbal > summary:hover { background: var(--krem); }
+.s-sekce-sbal > summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+.s-sekce-nadpis { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.s-sekce-souhrn { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-sekce-telo { display: grid; gap: 14px; padding: 4px 24px 20px; }
+.s-sekce-telo > .s-pozn { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .s-sekce-sbal > summary::before { transition: none; } }
+
+.s-h1-nad { display: block; font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
+.s-hlava-akce { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-ulozit-stav { display: grid; gap: 2px; }
+.s-neulozeno { color: var(--pozor-text); font-family: var(--font-brand); }
+/* Dlouhé štítky („… zkontrolujte datum“) se smí zalomit, jinak roztáhnou stránku na telefonu. */
+.s-polozka summary .s-stitek, .s-sekce-nadpis .s-stitek { white-space: normal; }
+
+/* Telefon: sestra má sestru u sebe – úzké okraje, jeden sloupec, větší písmo ve vstupech
+   (pod 16 px iOS při psaní přibližuje stránku). */
+@media (max-width: 640px) {
+  .s-header { padding: 10px 12px; gap: 8px; }
+  .s-role { display: none; }
+  .s-nav { margin-left: auto; }
+  .s-nav a { padding: 8px 10px; }
+  .s-main { padding: 12px; gap: 12px; }
+  .s-hlava h1 { font-size: 1.4rem; }
+  .s-hlava-akce { width: 100%; }
+  .s-hlava-akce .s-btn { flex: 1; justify-content: center; }
+  .s-sekce { padding: 14px 16px; }
+  .s-sekce-sbal { padding: 0; }
+  .s-sekce-sbal > summary { padding: 14px 14px 14px 38px; }
+  .s-sekce-sbal > summary::before { left: 14px; top: 15px; }
+  .s-sekce-telo { padding: 0 12px 14px; }
+  .s-mrizka { grid-template-columns: 1fr; }
+  .s-pole input, .s-pole select, .s-pole textarea, .cv-tlacitko { font-size: 1rem; }
+  /* Rychlé přidání: jeden řádek, posouvá se do strany */
+  .s-rychle { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 0 12px 4px; scrollbar-width: none; }
+  .s-rychle::-webkit-scrollbar { display: none; }
+  .s-rychle .s-btn { flex: none; }
+  .s-polozka summary { padding: 10px; gap: 6px 8px; }
+  .s-polozka summary::before { order: -2; }
+  .s-polozka-nazev { flex: 1 1 calc(100% - 30px); order: -1; white-space: normal; font-weight: 700; }
+  .s-polozka-kdy { margin-left: 0; }
+  .s-polozka-telo { padding: 10px; }
+  .s-historie { padding: 8px; }
+  .s-historie-zaznam { padding: 10px; }
+  .s-ulozit { margin: 0 -12px -12px; padding: 10px 12px; border-radius: 0; border-width: 1px 0 0; gap: 10px; }
+  .s-ulozit-pozn { display: none; }
+  .s-ulozit .s-btn { flex: 1; justify-content: center; }
+  .s-box { padding: 10px 12px; }
+  /* Seznam pacientů: z tabulky karty – pokoj vlevo, údaje vpravo, tlačítka pod nimi */
+  .s-tabulka thead { display: none; }
+  .s-tabulka, .s-tabulka tbody { display: block; }
+  .s-tabulka tr { display: grid; grid-template-columns: 3.2em 1fr; gap: 6px 10px; padding: 12px; border-bottom: 1px solid var(--border); }
+  .s-tabulka tr:last-child { border-bottom: 0; }
+  .s-tabulka td { display: block; grid-column: 2; padding: 0; border: 0; }
+  .s-tabulka td:empty { display: none; }
+  .s-tabulka td.s-pokoj { grid-column: 1; grid-row: 1 / span 4; width: auto; }
+  .s-tabulka .s-stred, .s-stred .s-znacky { text-align: left; justify-content: flex-start; }
+  .s-tabulka td.s-akce { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; text-align: left; padding-top: 4px; }
+  .s-akce .s-btn { margin: 0; }
+  .s-radek-zle { background: var(--lacneni-bg); box-shadow: inset 6px 0 0 var(--lacneni-border); }
+  .s-radek-zle td:first-child { box-shadow: none; }
+  .s-nerozumi-panel { left: 0; transform: none; width: min(380px, calc(100vw - 48px)); }
+  /* Výběr data: na telefonu panel přes spodek obrazovky (u pole by vyjel mimo obrazovku) */
+  .cv-okno, .cv-okno.nahoru, .cv-okno.vpravo {
+    position: fixed;
+    inset: auto 8px 8px;
+    z-index: 60;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    justify-items: stretch;
+    box-shadow: 0 -8px 40px rgb(20 18 63 / 0.3);
+  }
+  .cv-telo { justify-content: center; }
+}

@@ -7,6 +7,8 @@
 //   volby.povinne  – backend bez něj kartu odmítne
 //   volby.moznosti – hodnoty pro select ([hodnota, popisek])
 //   volby.pro      – jen pro tyto typy položky (např. jen u léku)
+//   volby.pokrocile – schované v rozbalovacím „Pokročilé“ / „Další údaje“
+//                     (povinné pole, které je prázdné, se ukáže vždy)
 
 const SDELENI = [
   ['lze_sdelit', 'Lze sdělit'],
@@ -46,20 +48,20 @@ export const PACIENT = [
   ['jmeno', 'Jméno a příjmení', 'text', { povinne: true }],
   ['vek', 'Věk', 'number'],
   ['pohlavi', 'Pohlaví', 'select', { moznosti: [['muž', 'Muž'], ['žena', 'Žena']] }],
-  ['jazyk', 'Jazyk', 'text', { napoveda: 'cs, en, uk…' }],
+  ['jazyk', 'Jazyk', 'text', { napoveda: 'cs, en, uk…', pokrocile: true }],
   ['alergie', 'Alergie', 'text'],
-  ['chronicka_onemocneni', 'Chronická onemocnění', 'lines', { napoveda: 'Každé na nový řádek' }],
-  ['pravidelne_leky', 'Pravidelné léky', 'textarea'],
-  ['komunikace', 'Komunikace', 'textarea', { napoveda: 'Např. nedoslýchavost' }],
-  ['znamo_od', 'Známo od', 'datetime', { povinne: true }],
+  ['chronicka_onemocneni', 'Chronická onemocnění', 'lines', { napoveda: 'Každé na nový řádek', pokrocile: true }],
+  ['pravidelne_leky', 'Pravidelné léky', 'textarea', { pokrocile: true }],
+  ['komunikace', 'Komunikace', 'textarea', { napoveda: 'Např. nedoslýchavost', pokrocile: true }],
+  ['znamo_od', 'Známo od', 'datetime', { povinne: true, pokrocile: true }],
 ];
 
 export const HOSPITALIZACE = [
-  ['pracoviste', 'Pracoviště', 'text'],
+  ['pracoviste', 'Pracoviště', 'text', { pokrocile: true }],
   ['oddeleni', 'Oddělení a pokoj', 'text', { napoveda: 'Pokoj se čte z textu „…, pokoj 9“' }],
   ['prijeti', 'Přijetí', 'text', { napoveda: 'Čas (2026-11-23T13:00:00+01:00) nebo volný text' }],
-  ['vstupni_obtize', 'Vstupní obtíže', 'textarea'],
-  ['dosavadni_prubeh', 'Dosavadní průběh', 'textarea'],
+  ['vstupni_obtize', 'Vstupní obtíže', 'textarea', { pokrocile: true }],
+  ['dosavadni_prubeh', 'Dosavadní průběh', 'textarea', { pokrocile: true }],
   ['operace', 'Operace', 'textarea'],
 ];
 

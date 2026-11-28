@@ -3,7 +3,7 @@
 // FHIR Bundle backend převede a hned uloží; formulář pak ukáže převedenou kartu
 // a co import doplnil (varovani „fhir: …“). Stejně dopadne výběr pacienta z nemocničního systému (Nis.jsx).
 // Pole formuláře jsou popsaná v schema.js podle formátu karty z backendu.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { importZNis, nacistKartu, nahratFhir, nahratKartu, posunoutCas, schvalit } from './api.js';
 import { NisLista, VyberZNis } from './Nis.jsx';
 import CasVyber, { CasPacientaContext } from './CasVyber.jsx';
@@ -37,7 +37,7 @@ function dalsiId(polozky, predpona) {
 
 // --- jedno pole -------------------------------------------------------------
 
-function Pole({ def, objekt, onZmena, zamceno }) {
+function Pole({ def, objekt, onZmena }) {
   const [klic, label, typ, volby = {}] = def;
   const hodnota = objekt?.[klic];
   const id = useRef(`pole-${Math.random().toString(36).slice(2)}`).current;
@@ -80,7 +80,7 @@ function Pole({ def, objekt, onZmena, zamceno }) {
       );
       break;
     default:
-      input = <input id={id} type="text" value={hodnota ?? ''} readOnly={zamceno} onChange={(e) => onZmena(klic, e.target.value || prazdne())} />;
+      input = <input id={id} type="text" value={hodnota ?? ''} onChange={(e) => onZmena(klic, e.target.value || prazdne())} />;
   }
 
   const chybi = volby.povinne && (hodnota === undefined || hodnota === null || hodnota === '');
@@ -91,31 +91,77 @@ function Pole({ def, objekt, onZmena, zamceno }) {
         {volby.povinne && <span className="s-povinne"> *</span>}
       </label>
       {input}
-      {zamceno ? <small>Při úpravě nejde změnit (jiné ID by založilo nového pacienta).</small> : volby.napoveda && <small>{volby.napoveda}</small>}
+      {volby.napoveda && <small>{volby.napoveda}</small>}
     </div>
   );
 }
 
+const prazdna = (h) => h === undefined || h === null || h === '' || (Array.isArray(h) && !h.length);
+
+/** Kolik povinných polí v objektu chybí (pro štítek v zavřené sekci). */
+const chybiPovinnych = (pole, objekt) => pole.filter(([k, , , v]) => v?.povinne && (!v.pro || v.pro.includes(objekt?.typ)) && prazdna(objekt?.[k])).length;
+
 /** Skupina polí nad jedním objektem (pole s volbou `pro` jen pro daný typ položky).
- *  zamcene = klíče jen pro čtení (např. ID karty při úpravě).
- *  Pole s volbou `pokrocile` jsou schovaná v rozbalovacím „Pokročilé“. */
-function PoleSkupina({ pole, objekt, onZmena, zamcene = [] }) {
-  const viditelna = pole.filter(([, , , v]) => !v?.pro || v.pro.includes(objekt?.typ));
-  const hlavni = viditelna.filter(([, , , v]) => !v?.pokrocile);
-  const pokrocila = viditelna.filter(([, , , v]) => v?.pokrocile);
-  const vykresli = (def) => <Pole key={def[0]} def={def} objekt={objekt} onZmena={onZmena} zamceno={zamcene.includes(def[0])} />;
+ *  Pole s volbou `pokrocile` jsou schovaná v rozbalovacím „Pokročilé“ (nadpis jde změnit),
+ *  kromě povinných, která jsou prázdná – ta musí být vidět. `skryt` = klíče, které se nevykreslí. */
+function PoleSkupina({ pole, objekt, onZmena, skryt = [], dalsi = 'Pokročilé' }) {
+  const viditelna = pole.filter(([k, , , v]) => !skryt.includes(k) && (!v?.pro || v.pro.includes(objekt?.typ)));
+  const schovat = ([k, , , v]) => v?.pokrocile && !(v.povinne && prazdna(objekt?.[k]));
+  const hlavni = viditelna.filter((d) => !schovat(d));
+  const pokrocila = viditelna.filter(schovat);
+  const vykresli = (def) => <Pole key={def[0]} def={def} objekt={objekt} onZmena={onZmena} />;
   return (
     <>
-      <div className="s-mrizka">{hlavni.map(vykresli)}</div>
+      {hlavni.length > 0 && <div className="s-mrizka">{hlavni.map(vykresli)}</div>}
       {pokrocila.length > 0 && (
         <details className="s-pokrocile">
-          <summary>Pokročilé</summary>
+          <summary>
+            {dalsi} <span className="s-pocet">{pokrocila.filter(([k]) => !prazdna(objekt?.[k])).length}/{pokrocila.length} vyplněno</span>
+          </summary>
           <div className="s-mrizka">{pokrocila.map(vykresli)}</div>
         </details>
       )}
     </>
   );
 }
+
+// --- sbalitelná sekce --------------------------------------------------------
+
+/**
+ * Sekce formuláře, která jde sbalit. Zavřená ukazuje jen nadpis, souhrn a štítky
+ * (co chybí / co zkontrolovat), takže stránka slouží i jako přehled pacienta.
+ * `signal` = { otevrit: bool, n } z „Rozbalit vše / Sbalit vše“ (n se mění při každém kliknutí).
+ */
+function Sekce({ nadpis, pocet, souhrn, stitky = [], otevrena: vychozi = false, signal, children }) {
+  const [otevrena, setOtevrena] = useState(vychozi);
+  useEffect(() => {
+    if (signal?.n) setOtevrena(signal.otevrit);
+  }, [signal]);
+  // Položku zvýrazněnou z „Nerozumí“ nebo nově přidanou je potřeba vidět i ve sbalené sekci.
+  useEffect(() => {
+    if (vychozi) setOtevrena(true);
+  }, [vychozi]);
+  return (
+    <details className="s-sekce s-sekce-sbal" open={otevrena} onToggle={(e) => setOtevrena(e.currentTarget.open)}>
+      <summary>
+        <span className="s-sekce-nadpis">
+          <h2>
+            {nadpis} {pocet !== undefined && <span className="s-pocet">{pocet}</span>}
+          </h2>
+          {stitky.map(([text, ton]) => (
+            <span key={text} className={`s-stitek ${ton}`}>
+              {text}
+            </span>
+          ))}
+        </span>
+        {souhrn && !otevrena && <span className="s-pozn s-sekce-souhrn">{souhrn}</span>}
+      </summary>
+      <div className="s-sekce-telo">{children}</div>
+    </details>
+  );
+}
+
+const pocetSlovy = (n, [jedna, dve, pet]) => `${n} ${n === 1 ? jedna : n >= 2 && n <= 4 ? dve : pet}`;
 
 // --- seznamy (ordinace, události, výsledky, pomůcky) ------------------------
 
@@ -165,22 +211,26 @@ function souhrn(klic, p) {
   return p.umisteni ?? null;
 }
 
-function Seznam({ def, polozky, onZmena, ted, zvyraznit }) {
+function Seznam({ def, polozky, onZmena, ted, zvyraznit, otevrena: otevrenaSekce, signal }) {
   const [otevrena, setOtevrena] = useState(null); // index právě přidané položky – otevře se
   const pridat = (typ) => {
     setOtevrena(polozky.length);
     onZmena([...polozky, { id: dalsiId(polozky, def.predpona), ...def.nova(typ, ted) }]);
   };
+  const viditelnosti = polozky.map((p) => viditelnost(def.klic, p, ted));
+  const kontrola = viditelnosti.filter((v) => v?.chyba).length;
+  const chybi = polozky.reduce((n, p) => n + chybiPovinnych(def.pole, p), 0);
+  const stitky = [
+    chybi > 0 && [`chybí ${pocetSlovy(chybi, ['povinné pole', 'povinná pole', 'povinných polí'])}`, 'chyba'],
+    kontrola > 0 && [`${kontrola} ke kontrole`, 'pozor'],
+  ].filter(Boolean);
+  const prehled = polozky.length
+    ? polozky.slice(0, 4).map((p) => p.nazev || popisek(TYPY[def.klic] ?? [], p.typ) || 'bez názvu').join(', ') + (polozky.length > 4 ? ` a ${polozky.length - 4} další` : '')
+    : 'Zatím nic';
+  const zvyraznenaTady = Boolean(zvyraznit && polozky.some((p) => p.id === zvyraznit));
   return (
-    <section className="s-sekce">
-      <div className="s-sekce-hlava">
-        <div>
-          <h2>
-            {def.nadpis} <span className="s-pocet">{polozky.length}</span>
-          </h2>
-          <p className="s-pozn">{def.popis}</p>
-        </div>
-      </div>
+    <Sekce nadpis={def.nadpis} pocet={polozky.length} souhrn={prehled} stitky={stitky} otevrena={otevrenaSekce || zvyraznenaTady} signal={signal}>
+      <p className="s-pozn">{def.popis}</p>
       <div className="s-rychle" role="group" aria-label={`Přidat do: ${def.nadpis}`}>
         {def.rychle.map(([typ, label]) => (
           <button key={typ || label} type="button" className="s-btn s-btn-sm" onClick={() => pridat(typ)}>
@@ -189,7 +239,7 @@ function Seznam({ def, polozky, onZmena, ted, zvyraznit }) {
         ))}
       </div>
       {polozky.map((p, i) => {
-        const vid = viditelnost(def.klic, p, ted);
+        const vid = viditelnosti[i];
         const kdy = souhrn(def.klic, p);
         return (
           <details
@@ -214,7 +264,7 @@ function Seznam({ def, polozky, onZmena, ted, zvyraznit }) {
           </details>
         );
       })}
-    </section>
+    </Sekce>
   );
 }
 
@@ -333,6 +383,22 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
   const [chyba, setChyba] = useState(null);
   const [ukladam, setUkladam] = useState(false);
   const input = useRef(null);
+  // Rozbalit vše / Sbalit vše: { otevrit, n } – n se zvyšuje, aby šlo kliknout dvakrát za sebou.
+  const [signal, setSignal] = useState(null);
+  const vseOtevrit = (otevrit) => setSignal((x) => ({ otevrit, n: (x?.n ?? 0) + 1 }));
+
+  // Neuložené změny: při úpravě proti kartě z backendu, u nového pacienta jakmile je karta.
+  const puvodni = useMemo(() => JSON.stringify(upravit?.karta ?? null), [upravit]);
+  const zmeneno = useMemo(() => (upravit ? JSON.stringify(karta) !== puvodni : Boolean(karta)), [karta, puvodni, upravit]);
+  useEffect(() => {
+    if (!zmeneno) return undefined;
+    const varuj = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', varuj);
+    return () => window.removeEventListener('beforeunload', varuj);
+  }, [zmeneno]);
 
   // Po nahrání Bundlu i po importu z NIS: pacient je uložený (verze 1), formulář ukáže převedenou kartu.
   async function prevzit(r, nazev, zNis = false) {
@@ -411,6 +477,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
       });
     } catch (err) {
       setChyba(err);
+      vseOtevrit(true); // chybějící pole můžou být ve sbalené sekci
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setUkladam(false);
@@ -437,10 +504,30 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
   return (
     <>
       <div className="s-hlava">
-        <h1>{upravit ? `Upravit pacienta: ${upravit.karta.pacient?.jmeno ?? ''}` : 'Přidat pacienta'}</h1>
-        <a href="#/" className="s-btn">
-          Zpět na seznam
-        </a>
+        <h1>
+          {upravit ? (
+            <>
+              <span className="s-h1-nad">Úprava karty · verze {upravit.verze}</span>
+              {upravit.karta.pacient?.jmeno ?? ''}
+            </>
+          ) : (
+            'Přidat pacienta'
+          )}
+        </h1>
+        <div className="s-hlava-akce">
+          {karta && (
+            <button type="button" className="s-btn s-btn-sm" onClick={() => vseOtevrit(!signal?.otevrit)}>
+              {signal?.otevrit ? 'Sbalit vše' : 'Rozbalit vše'}
+            </button>
+          )}
+          <a
+            href="#/"
+            className="s-btn s-btn-sm"
+            onClick={(e) => zmeneno && !window.confirm('Máte neuložené změny. Opravdu odejít bez uložení?') && e.preventDefault()}
+          >
+            Zpět na seznam
+          </a>
+        </div>
       </div>
 
       {upravit && pacientId && <NisLista id={pacientId} onAktualizovano={onAktualizovanoZNis} />}
@@ -530,26 +617,56 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
         <CasPacientaContext.Provider value={ted}>
         <form className="s-formular" onSubmit={ulozit}>
 
-          <section className="s-sekce">
-            <h2>Pacient</h2>
-            <PoleSkupina pole={PACIENT} objekt={karta.pacient} onZmena={zmen(['pacient'])} zamcene={upravit ? ['id'] : []} />
-          </section>
+          {/* Při úpravě je všechno sbalené (přehled), otevře se jen sekce, kde chybí povinné pole.
+              Nový pacient má otevřené základní údaje. */}
+          <Sekce
+            nadpis="Pacient"
+            souhrn={[karta.pacient?.jmeno, karta.pacient?.vek && `${karta.pacient.vek} let`, karta.pacient?.pohlavi, karta.pacient?.alergie && `alergie: ${karta.pacient.alergie}`].filter(Boolean).join(' · ')}
+            stitky={[
+              upravit && [`ID ${karta.pacient?.id}`, 'neutral'],
+              chybiPovinnych(PACIENT, karta.pacient) > 0 && ['chybí povinné pole', 'chyba'],
+            ].filter(Boolean)}
+            otevrena={!upravit || chybiPovinnych(PACIENT, karta.pacient) > 0}
+            signal={signal}
+          >
+            {/* ID karty při úpravě nejde změnit (jiné ID by založilo nového pacienta) – je jen ve štítku. */}
+            <PoleSkupina pole={PACIENT} objekt={karta.pacient} onZmena={zmen(['pacient'])} skryt={upravit ? ['id'] : []} dalsi="Další údaje" />
+          </Sekce>
 
-          <section className="s-sekce">
-            <h2>Hospitalizace</h2>
-            <PoleSkupina pole={HOSPITALIZACE} objekt={karta.hospitalizace} onZmena={zmen(['hospitalizace'])} />
+          <Sekce
+            nadpis="Hospitalizace"
+            souhrn={[karta.hospitalizace?.oddeleni, karta.hospitalizace?.pracovni_diagnoza?.text].filter(Boolean).join(' · ') || 'Nevyplněno'}
+            otevrena={!upravit}
+            signal={signal}
+          >
             <PoleSkupina pole={DIAGNOZA} objekt={karta.hospitalizace?.pracovni_diagnoza} onZmena={zmen(['hospitalizace', 'pracovni_diagnoza'])} />
-          </section>
+            <PoleSkupina pole={HOSPITALIZACE} objekt={karta.hospitalizace} onZmena={zmen(['hospitalizace'])} dalsi="Další údaje" />
+          </Sekce>
 
-          {SEZNAMY.map((def) => (
-            <Seznam key={def.klic} def={def} ted={ted} zvyraznit={zvyraznit} polozky={karta[def.klic] ?? []} onZmena={(p) => setKarta((x) => ({ ...x, [def.klic]: p }))} />
-          ))}
+          {SEZNAMY.map((def) => {
+            const polozky = karta[def.klic] ?? [];
+            return (
+              <Seznam
+                key={def.klic}
+                def={def}
+                ted={ted}
+                zvyraznit={zvyraznit}
+                polozky={polozky}
+                otevrena={polozky.some((p) => chybiPovinnych(def.pole, p) > 0)}
+                signal={signal}
+                onZmena={(p) => setKarta((x) => ({ ...x, [def.klic]: p }))}
+              />
+            );
+          })}
 
           <div className="s-ulozit">
-            <span className="s-pozn">
-              <span className="s-povinne">*</span> povinné{upravit ? ` · uloží se jako nová verze karty (teď v${upravit.verze})` : ' · stejné ID karty jako u stávajícího pacienta přidá novou verzi karty'}
+            <span className="s-ulozit-stav">
+              {upravit && <strong className={zmeneno ? 's-neulozeno' : 's-pozn'}>{zmeneno ? 'Neuložené změny' : 'Beze změn'}</strong>}
+              <span className="s-pozn s-ulozit-pozn">
+                <span className="s-povinne">*</span> povinné{upravit ? ' · uloží se jako nová verze karty' : ' · stejné ID karty jako u stávajícího pacienta přidá novou verzi karty'}
+              </span>
             </span>
-            <button type="submit" className="s-btn s-btn-primary" disabled={ukladam}>
+            <button type="submit" className="s-btn s-btn-primary" disabled={ukladam || (upravit && !zmeneno)}>
               {ukladam ? <><Hodiny /> Ukládám…</> : upravit ? 'Uložit a zobrazit náhled' : 'Uložit pacienta'}
             </button>
           </div>

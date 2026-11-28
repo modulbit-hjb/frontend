@@ -41,6 +41,8 @@
 .s-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .s-btn-primary { background: var(--rano-700); border-color: var(--rano-700); color: var(--white); }
 .s-btn-primary:hover { background: var(--rano-800); border-color: var(--rano-800); }
+/* Ikona v tlačítku (např. + u „Přidat pacienta“): kreslená, aby seděla na střed – znak „+“ v písmu sedí níž */
+.s-btn-ikona { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
 .s-btn-sm { min-height: 36px; padding: 4px 12px; font-size: 0.9rem; }
 .s-btn-danger { background: var(--lacneni-border); border-color: var(--lacneni-border); color: var(--white); }
 .s-btn-danger:hover { background: var(--lacneni-text); border-color: var(--lacneni-text); }

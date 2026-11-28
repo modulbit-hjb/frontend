@@ -365,7 +365,10 @@ function Pacienti({ zprava, odeslano }) {
       <div className="s-hlava">
         <h1>Pacienti</h1>
         <a href="#/novy" className="s-btn s-btn-primary">
-          <span aria-hidden="true">+</span> Přidat pacienta
+          <svg className="s-btn-ikona" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 2v12M2 8h12" />
+          </svg>
+          Přidat pacienta
         </a>
       </div>
 

@@ -155,9 +155,9 @@
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 
-/* Akce u pacienta v seznamu */
-.s-akce { white-space: nowrap; text-align: right; }
-.s-akce .s-btn { margin-left: 6px; }
+/* Akce u pacienta v seznamu: tlačítka se při zúžení okna zalomí pod sebe (stránka nesmí jezdit do strany) */
+.s-akce { text-align: right; }
+.s-akce .s-btn { margin: 3px 0 3px 6px; white-space: nowrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Kód pro tablet */
@@ -624,6 +624,29 @@ button.s-ikona:focus-visible { outline: 3px solid var(--focus-ring); outline-off
 .s-lek:first-child { border-top: 0; padding-top: 0; }
 .s-lek-text { display: grid; gap: 2px; min-width: 0; flex: 1 1 260px; }
 .s-lek-akce { display: flex; align-items: center; gap: 8px; }
+
+/* Seznam pacientů na užším okně (tablet, polovina monitoru): údaje v jednom řádku, tlačítka
+   pod nimi přes celou šířku – tabulka se tak vejde a stránka nejezdí do strany. Pod 640 px
+   převezme kartové rozložení pro telefon (níž). */
+@media (min-width: 641px) and (max-width: 960px) {
+  .s-tabulka thead { display: none; }
+  .s-tabulka, .s-tabulka tbody { display: block; }
+  .s-tabulka tr {
+    display: grid;
+    grid-template-columns: 3.2em minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .s-tabulka tr:last-child { border-bottom: 0; }
+  .s-tabulka td { display: block; padding: 0; border: 0; min-width: 0; }
+  .s-tabulka td.s-pokoj { width: auto; }
+  .s-tabulka td.s-akce { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .s-akce .s-btn { margin: 0; }
+  .s-radek-zle { background: var(--lacneni-bg); box-shadow: inset 6px 0 0 var(--lacneni-border); }
+  .s-radek-zle td:first-child { box-shadow: none; }
+}
 
 /* Panel u trojúhelníku „Je mi špatně“ (Vyřízeno) */
 .s-panel-zle { border-color: var(--lacneni-border); }

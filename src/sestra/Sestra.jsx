@@ -4,6 +4,7 @@
 //   #/novy          přidat pacienta (JSON karta → formulář) → pak kód pro tablet
 //   #/upravit/{id}  upravit pacienta (uloží novou verzi karty)
 //   #/kod/{id}      kód pro tablet (6 číslic, 30 minut, jde vygenerovat znovu)
+//   #/udaj/{id}     nový údaj (živá změna od garanta)
 //
 // Archivovaného pacienta jde přidat znovu (stejná karta): vznikne nový pacient s verzí 1
 // a archivovaný zůstane v archivu. Obnovit ho pak nejde, dokud je aktivní ten nový.
@@ -13,6 +14,7 @@ import { kratce } from '../cas.js';
 import NovyPacient from './NovyPacient.jsx';
 import KodTabletu from './KodTabletu.jsx';
 import Poplach from './Poplach.jsx';
+import NovyUdaj from './NovyUdaj.jsx';
 
 const STAV_PLANU = {
   ceka_na_schvaleni: { text: 'Čeká na schválení', tone: 'pozor' },
@@ -258,6 +260,9 @@ function Pacienti({ zprava }) {
               <a href={`#/upravit/${p.id}`} className="s-btn s-btn-sm">
                 Upravit
               </a>
+              <a href={`#/udaj/${p.id}`} className="s-btn s-btn-sm">
+                Nový údaj
+              </a>
               <button type="button" className="s-btn s-btn-sm" onClick={() => setArchivovany(p)}>
                 Archivovat
               </button>
@@ -434,6 +439,17 @@ export default function Sestra() {
     obsah = <Kod id={id} novy={novy} zprava={zprava} />;
   } else if (stranka === 'archiv') {
     obsah = <Archiv />;
+  } else if (stranka === 'udaj' && id) {
+    obsah = (
+      <NovyUdaj
+        id={id}
+        onHotovo={(r) => {
+          const zmena = r.prepocet?.vysledek && r.prepocet.vysledek !== 'beze_zmeny';
+          setZprava(`Údaj ${r.id} uložen. ${zmena ? 'Plán se změnil a čeká na schválení.' : 'Plán se nezměnil.'}`);
+          jdi('#/'); // stránka #/detail neexistuje, hláška se ukáže v seznamu
+        }}
+      />
+    );
   } else {
     obsah = <Pacienti zprava={zprava} />;
   }

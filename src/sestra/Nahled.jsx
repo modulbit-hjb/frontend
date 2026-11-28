@@ -5,6 +5,7 @@
 // (POST /api/plany/{id}/schvalit). Do té doby tablet ukazuje „Váš plán se mění, zeptejte se sestry“.
 import { useCallback, useEffect, useState } from 'react';
 import { plany, schvalit, seznamPacientu, upravitVetu } from './api.js';
+import { StavNis } from './Nis.jsx';
 import { OBLASTI } from '../plan.js';
 import { t } from '../i18n/index.js';
 import { kratce } from '../cas.js';
@@ -156,6 +157,7 @@ export default function Nahled({ id, novy = false, onPoslano }) {
             {pacient.jmeno} · pokoj {pacient.pokoj ?? '–'} · čas pacienta {kratce(pacient.sim_cas)}
           </p>
         )}
+        <StavNis id={id} />
       </div>
       <a href="#/" className="s-btn">
         Zpět na seznam

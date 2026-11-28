@@ -64,8 +64,8 @@ export default function Poplach({ onZmena }) {
     if (typeof EventSource !== 'undefined') {
       es = new EventSource('/api/udalosti');
       ['pripojeno', 'upozorneni', 'upozorneni_vyrizeno'].forEach((e) => es.addEventListener(e, nacti));
-      // Cokoli se změní (reakce pacienta, plán, upozornění) → stránka sestry se hned obnoví.
-      ['upozorneni', 'upozorneni_vyrizeno', 'reakce', 'plan', 'pacient'].forEach((e) =>
+      // Cokoli se změní (reakce pacienta, plán, upozornění, zápis do NIS) → stránka sestry se hned obnoví.
+      ['upozorneni', 'upozorneni_vyrizeno', 'reakce', 'plan', 'pacient', 'iris'].forEach((e) =>
         es.addEventListener(e, () => {
           window.dispatchEvent(new Event('planno-zmena'));
           onZmena?.();

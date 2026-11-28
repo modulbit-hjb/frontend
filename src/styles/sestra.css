@@ -554,3 +554,54 @@ button.s-ikona-nerozumi:focus-visible { outline: 3px solid var(--focus-ring); ou
 .s-nahled-cely > summary h2 { display: inline; }
 .s-nahled-oblast { display: grid; gap: 8px; }
 .s-nahled-oblast h3 { margin: 6px 0 0; }
+
+/* --- nemocniční systém (Nis.jsx) --- */
+.s-nis { gap: 12px; }
+.s-nis h2 { margin: 0; }
+.s-nis p { margin: 4px 0 0; }
+.s-nis .s-pole { max-width: 420px; }
+.s-nis-nacitam { display: flex; align-items: center; gap: 8px; margin: 0; }
+.s-nis-seznam {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(180px, 1.2fr) minmax(160px, 1fr) auto;
+  gap: 6px;
+  transition: opacity 120ms;
+}
+.s-nis-seznam.obnovuje { opacity: 0.6; }
+/* Řádky sdílí sloupce seznamu (subgrid), takže oddělení i tlačítka stojí pod sebou. */
+.s-nis-seznam li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.s-nis-kdo, .s-nis-kde { display: grid; gap: 2px; min-width: 0; }
+.s-nis-akce { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.s-nis-stav { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); }
+.s-nis-stav.ok { color: var(--ok-text); }
+.s-nis-stav.chyba { flex-wrap: wrap; gap: 8px 12px; color: var(--lacneni-text); font-weight: 400; }
+.s-nis-ikona { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.s-nis-lista {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.s-nis-lista-stav { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; min-width: 0; }
+.s-nis-lista-stav .s-nis-stav { margin: 0; }
+@media (max-width: 640px) {
+  .s-nis-seznam { grid-template-columns: 1fr; }
+  .s-nis-akce { justify-content: flex-start; }
+}

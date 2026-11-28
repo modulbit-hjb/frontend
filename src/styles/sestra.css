@@ -792,3 +792,55 @@ button.s-ikona:focus-visible { outline: 3px solid var(--focus-ring); outline-off
 .s-historie-veta ins { text-decoration: none; font-weight: 600; }
 .s-historie-popisek { display: inline-block; min-width: 2.5em; font-family: var(--font-brand); font-weight: 700; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; }
 @media (max-width: 640px) { .s-historie-zaznam { grid-template-columns: 1fr; } }
+
+/* --- jméno sestry v hlavičce (Jmeno.jsx), jde do auditní stopy --- */
+.s-jmeno, .s-jmeno-tlacitko { margin-left: auto; }
+.s-jmeno { display: flex; align-items: center; gap: 6px; }
+.s-jmeno input { width: 14em; padding: 6px 10px; border: 2px solid var(--control-border); border-radius: var(--radius-sm); font: inherit; }
+.s-jmeno input:focus { outline: none; border-color: var(--rano-700); box-shadow: 0 0 0 3px var(--focus-ring); }
+.s-jmeno-tlacitko {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border: 2px solid transparent; border-radius: var(--radius-sm);
+  background: none; color: var(--text); font: inherit; font-family: var(--font-brand); font-weight: 700; cursor: pointer;
+}
+.s-jmeno-tlacitko:hover { background: var(--ink-50); }
+.s-jmeno-tlacitko:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.s-jmeno-tlacitko.prazdne { border-color: var(--pozor-border); background: var(--pozor-bg); color: var(--pozor-text); }
+.s-jmeno-tlacitko svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
+@media (max-width: 640px) {
+  .s-header { flex-wrap: wrap; }
+  .s-jmeno, .s-jmeno-tlacitko { order: 3; margin-left: 0; width: 100%; }
+  .s-jmeno input { flex: 1; width: auto; font-size: 16px; }
+}
+
+/* --- přehled oddělení (Prehled.jsx) --- */
+.s-prehled-souhrn { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.s-prehled-souhrn li { padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-muted); }
+.s-prehled-souhrn strong { font-family: var(--font-brand); font-weight: 800; font-size: 1.25rem; color: var(--text); margin-right: 4px; }
+.s-prehled-souhrn li.s-prehled-souhrn-chyba { border-color: var(--lacneni-border); background: var(--lacneni-bg); color: var(--lacneni-text); }
+.s-prehled-souhrn li.s-prehled-souhrn-pozor { border-color: var(--pozor-border); background: var(--pozor-bg); color: var(--pozor-text); }
+.s-prehled-souhrn-chyba strong, .s-prehled-souhrn-pozor strong { color: inherit; }
+.s-prehled { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.s-prehled th { text-align: left; font-family: var(--font-brand); font-size: 0.85rem; color: var(--text-muted); padding: 10px 14px; background: var(--ink-50); border-bottom: 1px solid var(--border); }
+.s-prehled td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.s-prehled tr:last-child td { border-bottom: 0; }
+.s-prehled-stitky { display: flex; flex-wrap: wrap; gap: 4px; }
+.s-prehled-bunka { display: grid; gap: 4px; justify-items: start; }
+.s-prehled-bunka small { color: var(--text-muted); }
+/* Užší okno a telefon: každý pacient jako karta, u údajů popisek */
+@media (max-width: 1000px) {
+  .s-prehled thead { display: none; }
+  .s-prehled, .s-prehled tbody { display: block; }
+  .s-prehled tr { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 8px 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .s-prehled tr:last-child { border-bottom: 0; }
+  .s-prehled td { display: block; grid-column: 2; padding: 0; border: 0; }
+  .s-prehled td.s-pokoj { grid-column: 1; grid-row: 1 / span 6; width: auto; }
+  .s-prehled td[data-popis]:not(.s-pokoj):not(:nth-child(2))::before {
+    content: attr(data-popis); display: block; font-family: var(--font-brand); font-size: 0.8rem; font-weight: 700; color: var(--text-muted);
+  }
+  .s-prehled td.s-akce { text-align: left; white-space: normal; }
+  .s-prehled td.s-akce .s-btn { margin: 0; }
+  .s-prehled .s-radek-zle { background: var(--lacneni-bg); box-shadow: inset 6px 0 0 var(--lacneni-border); }
+  .s-prehled .s-radek-zle td { background: none; }
+  .s-prehled .s-radek-zle td:first-child { box-shadow: none; }
+}

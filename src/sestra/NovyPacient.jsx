@@ -431,14 +431,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
       {karta && (
         <CasPacientaContext.Provider value={ted}>
         <form className="s-formular" onSubmit={ulozit}>
-          {ted && (
-            <div className="s-box info s-cas">
-              <p>
-                Čas pacienta: <strong>{kratce(ted)}</strong>. Pacient vidí jen to, co se do tohoto času stalo. Nové položky se předvyplní na tento čas.
-              </p>
-              {pacientId && <PosunCasu pacientId={pacientId} ted={ted} onSimCas={onSimCas} />}
-            </div>
-          )}
+
           <section className="s-sekce">
             <h2>Pacient</h2>
             <PoleSkupina pole={PACIENT} objekt={karta.pacient} onZmena={zmen(['pacient'])} zamcene={upravit ? ['id'] : []} />

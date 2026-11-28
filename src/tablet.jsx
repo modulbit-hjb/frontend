@@ -1,6 +1,6 @@
 // Stav tabletu pro celou aplikaci: spárování, kdo jsem a plán z backendu.
 //   - nespárovaný tablet (401) → zadání kódu od sestry,
-//   - spárovaný bez přístupového klíče (passkey: false / 403) → vytvoření klíče, plán se nenačítá,
+//   - spárovaný bez přístupového klíče i PINu (passkey: false / 403) → vytvoření klíče, plán se nenačítá,
 //   - plán se načte po spárování a znovu po každé události ze SSE (nový plán,
 //     schválení, posun času), pro jistotu i každých 30 s,
 //   - /?demo=1 → ukázková data bez backendu (src/demo.js).
@@ -36,9 +36,9 @@ export function useTabletStav() {
       const j = await apiJa();
       if (ted !== posledni.current) return; // mezitím přišlo novější načtení
       setJa(j);
-      // Bez přístupového klíče se pacient na plán nedostane, ani s platnou cookie (#46).
+      // Bez přístupového klíče (nebo PINu místo něj) se pacient na plán nedostane, ani s platnou cookie (#46).
       // Starší backend pole `passkey` nemá → pustit dál jako dřív.
-      if (j.passkey === false) {
+      if (j.passkey === false && !j.pin) {
         setPlan(null);
         setStav('bez-klice');
         return;

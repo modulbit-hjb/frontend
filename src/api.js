@@ -4,7 +4,7 @@
 /** Tablet není spárovaný (401) – ukázat zadání kódu. */
 export class Nesparovano extends Error {}
 
-/** Spárovaný, ale ještě bez přístupového klíče (403 „passkey required“) – ukázat vytvoření klíče. */
+/** Spárovaný, ale ještě bez klíče i PINu (403 „passkey required“) – ukázat vytvoření klíče. */
 export class BezKlice extends Error {}
 
 async function api(cesta, { metoda = 'GET', telo } = {}) {
@@ -25,8 +25,8 @@ async function api(cesta, { metoda = 'GET', telo } = {}) {
   return data;
 }
 
-/** Kdo jsem → { jmeno, pokoj, sim_cas, passkey }. Nespárovaný tablet → Nesparovano.
- *  passkey: false = tablet ještě nemá přístupový klíč, bez něj se plán neukáže (issue #46). */
+/** Kdo jsem → { jmeno, pokoj, sim_cas, passkey, pin }. Nespárovaný tablet → Nesparovano.
+ *  passkey: false a zároveň bez pin = tablet ještě nemá klíč ani PIN, plán se neukáže (issue #46). */
 export const ja = () => api('/pacient');
 
 /** Spáruje tablet kódem od sestry → totéž co ja(). 400 = špatný / prošlý kód, 429 = moc pokusů. */
@@ -37,6 +37,9 @@ export const klicVolby = () => api('/pacient/passkey/volby', { metoda: 'POST' })
 
 /** Uložit vytvořený klíč (backend ho ověří) → { passkey: true }. 400 = ověření selhalo. */
 export const klicUloz = (klic) => api('/pacient/passkey', { metoda: 'POST', telo: klic });
+
+/** PIN místo klíče (4 číslice, backend uloží jen hash) → { pin: true }. 400 = neplatný PIN. */
+export const nastavPin = (pin) => api('/pacient/pin', { metoda: 'POST', telo: { pin } });
 
 /** Poslední schválený plán → { meni_se, upozorneni?, schvaleno_at, sim_cas, dalsi, vety: [...] } */
 export const plan = () => api('/pacient/plan');

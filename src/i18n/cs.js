@@ -28,6 +28,22 @@ export default {
   'klic.sestra': 'Zavolejte prosím sestru.',
   'klic.nejde': 'Když to nejde, zavolejte prosím sestru.',
 
+  // PIN místo přístupového klíče
+  'pin.vytvorit': 'Vytvořit PIN místo klíče',
+  'pin.misto': 'Místo klíče si můžete vytvořit PIN.',
+  'pin.nadpis': 'Vytvořte si PIN',
+  'pin.popis': 'Zvolte 4 čísla, která si zapamatujete. Nikomu je neříkejte.',
+  'pin.znovuNadpis': 'Zadejte PIN ještě jednou',
+  'pin.znovuPopis': 'Pro kontrolu, že jste se nepřeklepli.',
+  'pin.label': 'PIN, 4 čísla',
+  'pin.dal': 'Pokračovat',
+  'pin.ulozit': 'Uložit PIN',
+  'pin.zpet': 'Zpět na klíč',
+  'pin.snadny': 'Tenhle PIN se dá snadno uhodnout. Zvolte jiná čísla.',
+  'pin.neshoda': 'PINy nebyly stejné. Zadejte je prosím znovu.',
+  'pin.chyba': 'PIN se nepodařilo uložit. Zkuste to znovu.',
+  'pin.neumi': 'PIN teď nastavit nejde. Zavolejte prosím sestru.',
+
   // Zobrazit více / méně u dlouhých textů
   'vice.vice': 'Zobrazit více',
   'vice.mene': 'Zobrazit méně',

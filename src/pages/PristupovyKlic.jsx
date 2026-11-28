@@ -1,12 +1,14 @@
 // Povinný přístupový klíč (passkey) hned po spárování, issue #46.
 // Obrazovka se ukáže hned po zadání kódu / QR a sama spustí vytvoření klíče.
 // Dokud klíč není, pacient se na plán nedostane: zrušení nebo chyba → vysvětlení a „Zkusit znovu“,
-// zařízení bez podpory → „Zavolejte prosím sestru“, po 3 nepovedených pokusech totéž pod „Zkusit znovu“
+// vedle něj „Vytvořit PIN“ (náhrada klíče, src/pages/Pin.jsx), zařízení bez podpory → rovnou PIN,
+// po 3 nepovedených pokusech navíc „zavolejte sestru“
 // (Chrome z důvodu soukromí hlásí i „tohle zařízení to neumí“ jako obyčejné zrušení).
 import { useEffect, useRef, useState } from 'react';
 import { Nesparovano } from '../api.js';
 import { umiKlic, vytvorKlic } from '../passkey.js';
 import { t } from '../i18n/index.js';
+import Pin from './Pin.jsx';
 
 /** Chyba při vytváření → co pacientovi říct. */
 function druh(e) {
@@ -17,10 +19,11 @@ function druh(e) {
 }
 
 export default function PristupovyKlic({ onHotovo }) {
-  // null = čeká se na tablet, 'zruseno' | 'chyba' | 'offline' = jde zkusit znovu, 'neumi' = jen sestra
+  // null = čeká se na tablet, 'zruseno' | 'chyba' | 'offline' = jde zkusit znovu nebo PIN, 'neumi' = jen PIN
   const [stav, setStav] = useState(() => (umiKlic() ? null : 'neumi'));
   const [busy, setBusy] = useState(false);
   const [nezdaru, setNezdaru] = useState(0); // po 3 nepovedených pokusech nabídnout sestru
+  const [pin, setPin] = useState(false); // pacient zvolil PIN místo klíče
   const spusteno = useRef(false);
 
   async function vytvorit() {
@@ -46,6 +49,15 @@ export default function PristupovyKlic({ onHotovo }) {
     vytvorit();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (pin) return <Pin onHotovo={onHotovo} onZpet={umiKlic() ? () => setPin(false) : null} />;
+
+  // Když klíč nejde vůbec, je PIN jediná možnost → hlavní (plné) tlačítko, jinak obrysové vedle „Zkusit znovu“.
+  const tlacitkoPin = (
+    <button type="button" className={`parovani-btn${stav === 'neumi' ? '' : ' vedlejsi'}`} onClick={() => setPin(true)} disabled={busy}>
+      {t('pin.vytvorit')}
+    </button>
+  );
+
   return (
     <main className="parovani klic">
       <img src="/logo/planno.svg" alt="planno" height="40" />
@@ -56,11 +68,15 @@ export default function PristupovyKlic({ onHotovo }) {
       <h1 className="nadpis">{t('klic.nadpis')}</h1>
 
       {stav === 'neumi' ? (
-        <p className="klic-zprava parovani-chyba" role="alert">
-          {t('klic.neumi')}
-          <br />
-          {t('klic.sestra')}
-        </p>
+        <>
+          <p className="klic-zprava parovani-chyba" role="alert">
+            {t('klic.neumi')}
+            <br />
+            {t('pin.misto')}
+          </p>
+          <div className="parovani-form">{tlacitkoPin}</div>
+          <p className="klic-popis">{t('klic.nejde')}</p>
+        </>
       ) : (
         <>
           <p className="klic-popis">{t('klic.popis')}</p>
@@ -79,6 +95,7 @@ export default function PristupovyKlic({ onHotovo }) {
             <button type="button" className="parovani-btn" onClick={vytvorit} disabled={busy}>
               {busy ? t('klic.cekam') : stav ? t('klic.znovu') : t('klic.vytvorit')}
             </button>
+            {stav && tlacitkoPin}
           </div>
         </>
       )}

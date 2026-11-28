@@ -1,8 +1,10 @@
 // Přidat pacienta: sestra nahraje JSON kartu (např. ../backend/sample-patients/*.json),
 // ta předvyplní formulář, sestra ho zkontroluje / doplní a uloží → POST /api/karty.
+// FHIR Bundle (např. z NIS) backend převede a hned uloží; formulář pak ukáže převedenou kartu
+// a co import doplnil (varovani „fhir: …“).
 // Pole formuláře jsou popsaná v schema.js podle formátu karty z backendu.
 import { useEffect, useRef, useState } from 'react';
-import { nahratKartu, posunoutCas, schvalit } from './api.js';
+import { nacistKartu, nahratFhir, nahratKartu, posunoutCas, schvalit } from './api.js';
 import CasVyber, { CasPacientaContext } from './CasVyber.jsx';
 import { kratce } from '../cas.js';
 import { DIAGNOZA, HISTORIE, HOSPITALIZACE, PACIENT, SEZNAMY, STAVY_UDALOSTI_SEZNAM, TYPY_ORDINACI, TYPY_UDALOSTI, TYPY_VYSLEDKU, popisek, prazdnaKarta } from './schema.js';
@@ -274,6 +276,38 @@ function PosunCasu({ pacientId, ted, onSimCas }) {
 
 // --- celá stránka ------------------------------------------------------------
 
+/** Varování z převodu FHIR: nahoře to, co import doplnil (začíná „fhir:“), pod tím ostatní. */
+function VarovaniFhir({ varovani }) {
+  if (!varovani.length) return null;
+  const doplneno = varovani.filter((v) => v.startsWith('fhir:'));
+  const ostatni = varovani.filter((v) => !v.startsWith('fhir:'));
+  const seznam = (polozky) => (
+    <ul>
+      {polozky.map((v) => (
+        <li key={v}>
+          <code>{v}</code>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="s-box info" role="status">
+      {doplneno.length > 0 && (
+        <>
+          <strong>Import z FHIR doplnil výchozí hodnoty. Zkontrolujte je:</strong>
+          {seznam(doplneno)}
+        </>
+      )}
+      {ostatni.length > 0 && (
+        <>
+          <strong>Další upozornění:</strong>
+          {seznam(ostatni)}
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * @param upravit  null = nový pacient; { verze, karta } = úprava stávajícího (uloží novou verzi karty)
  * @param simCas  „teď“ pacienta (jeho simulovaný čas); nové položky se předvyplní na něj
@@ -286,19 +320,36 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
   // Nový pacient začíná v čase pacient.znamo_od (stejně jako backend), jinak jeho simulovaný čas.
   const ted = simCas ?? karta?.pacient?.znamo_od ?? null;
   const [soubor, setSoubor] = useState(null);
+  // Po nahrání FHIR: pacient už je uložený (verze 1), varování z převodu ukážeme nad formulářem.
+  const [zFhir, setZFhir] = useState(null); // { pacient_id, varovani }
   const [chyba, setChyba] = useState(null);
   const [ukladam, setUkladam] = useState(false);
   const input = useRef(null);
 
   async function nacistSoubor(f) {
     setChyba(null);
+    setZFhir(null);
     try {
       const data = JSON.parse(await f.text());
-      if (!data?.pacient) throw new Error('V souboru není karta pacienta.');
+      if (data?.resourceType === 'Bundle') {
+        setUkladam(true);
+        try {
+          const r = await nahratFhir(data);
+          const { karta: prevedena } = await nacistKartu(r.pacient_id);
+          setKarta(prevedena);
+          setSoubor(f.name);
+          setZFhir({ pacient_id: r.pacient_id, varovani: r.varovani ?? [] });
+        } finally {
+          setUkladam(false);
+        }
+        return;
+      }
+      if (!data?.pacient) throw new Error('V souboru není karta pacienta ani FHIR Bundle.');
       setKarta(data);
       setSoubor(f.name);
     } catch (e) {
-      setChyba({ message: e.message || 'Soubor nejde přečíst.', chyby: [] });
+      // Chyba z backendu (400 s chyby) se ukáže stejně jako při uložení.
+      setChyba(e.status !== undefined ? e : { message: e.message || 'Soubor nejde přečíst.', chyby: [] });
     }
   }
 
@@ -320,7 +371,8 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
       onUlozeno({
         pacient_id: r.pacient_id,
         jmeno: karta.pacient.jmeno,
-        novy: r.verze === 1,
+        // Pacient z FHIR je nový, i když tohle uložení je už jeho verze 2.
+        novy: r.verze === 1 || r.pacient_id === zFhir?.pacient_id,
         zprava: `${karta.pacient.jmeno} uložen(a), karta ${r.karta_id} verze ${r.verze}.${plan}${varovani}`,
       });
     } catch (err) {
@@ -379,6 +431,8 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
         </div>
       )}
 
+      {zFhir && <VarovaniFhir varovani={zFhir.varovani} />}
+
       {/* 1) Nahrát JSON kartu */}
       {/* Při úpravě se karta nenahrává – je načtená z backendu. */}
       {!upravit && (
@@ -395,11 +449,15 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
             {soubor ? (
               <>
                 <strong>Načteno: {soubor}</strong>
-                <p className="s-pozn">Zkontrolujte údaje ve formuláři, než pacienta uložíte.</p>
+                <p className="s-pozn">
+                  {zFhir
+                    ? 'Karta je převedená z FHIR a pacient je už v seznamu. Plán uvidí, až údaje zkontrolujete a pacienta uložíte.'
+                    : 'Zkontrolujte údaje ve formuláři, než pacienta uložíte.'}
+                </p>
               </>
             ) : (
               <>
-                <strong>Nahrajte kartu pacienta (JSON)</strong>
+                <strong>Nahrajte kartu pacienta (JSON nebo FHIR Bundle)</strong>
                 <p className="s-pozn">Vyberte soubor, nebo ho sem přetáhněte. Formulář se podle něj vyplní.</p>
               </>
             )}
@@ -417,7 +475,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
           <input
             ref={input}
             type="file"
-            accept="application/json,.json"
+            accept="application/json,application/fhir+json,.json"
             hidden
             onChange={(e) => {
               if (e.target.files[0]) nacistSoubor(e.target.files[0]);

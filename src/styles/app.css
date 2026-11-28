@@ -59,14 +59,31 @@ p, h1 { margin: 0; }
   font-size: var(--fs-small);
 }
 .hlavicka img { display: block; width: auto; flex: none; }
-.hlavicka span { min-width: 0; text-align: right; text-wrap: balance; }
+.hlavicka-kdo { display: grid; justify-items: end; min-width: 0; text-align: right; text-wrap: balance; }
+.hlavicka-ted { color: var(--text); font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); }
 
 .nadpis { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); }
 .podnadpis { color: var(--text-muted); margin-top: 4px; }
 
-/* Velikost písma z Nastavení (src/pismo.js) – zvětší celou stránku, ne navigaci */
-html[data-font='large'] .app { zoom: 1.15; }
-html[data-font='xlarge'] .app { zoom: 1.3; }
+/* Velikost písma z Nastavení (src/pismo.js). Zvětšuje se jen písmo, ne rozložení:
+   `zoom` na .app v Safari na iPhonu roztáhl stránku přes pravý okraj displeje (#24).
+   Základ je v tokens.css, tady ×1,15 a ×1,3. Navigace a „Je mi špatně“ jsou mimo .app,
+   takže zůstanou stejné. font-size na .app, aby se zvětšil i text bez vlastní velikosti. */
+.app { font-size: var(--fs-body); }
+html[data-font='large'] .app {
+  --fs-small: calc(1.125rem * 1.15);
+  --fs-body:  calc(1.375rem * 1.15);
+  --fs-lead:  calc(1.75rem * 1.15);
+  --fs-h2:    calc(2rem * 1.15);
+  --fs-h1:    calc(2.5rem * 1.15);
+}
+html[data-font='xlarge'] .app {
+  --fs-small: calc(1.125rem * 1.3);
+  --fs-body:  calc(1.375rem * 1.3);
+  --fs-lead:  calc(1.75rem * 1.3);
+  --fs-h2:    calc(2rem * 1.3);
+  --fs-h1:    calc(2.5rem * 1.3);
+}
 
 /* Další vás čeká – ranní modrá plocha s měkkým tvarem v rohu (jako bannery v design repu) */
 .dalsi {
@@ -271,7 +288,8 @@ html[data-font='xlarge'] .app { zoom: 1.3; }
 .skupina-ted.ne { color: var(--lacneni-text); }
 .skupina-ted .znacka { width: 36px; height: 36px; margin-top: 0; }
 
-.stav-ano, .stav-ne { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
+/* Bez nowrap: při velkém písmu se text stavu zalomí, místo aby vylezl z řádku (#24) */
+.stav-ano, .stav-ne { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; min-width: 0; }
 .stav-ano { color: var(--ok-text); }
 .stav-ne { color: var(--lacneni-text); }
 
@@ -475,6 +493,8 @@ html[data-font='xlarge'] .app { zoom: 1.3; }
 .prepinac { display: grid; gap: 10px; }
 .prepinac-label { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); }
 .prepinac-font { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* Přepínač velikosti se sám nezvětšuje: musí jít vždy vrátit zpět a vejít se do tří sloupců */
+.prepinac-font .volba { font-size: 1.375rem; }
 .prepinac-jazyk { display: grid; gap: 10px; }
 .volba {
   display: flex;
@@ -505,7 +525,7 @@ html[data-font='xlarge'] .app { zoom: 1.3; }
 .vzorek-0 { font-size: 22px; }
 .vzorek-1 { font-size: 28px; }
 .vzorek-2 { font-size: 36px; }
-.volba-jazyk { flex-direction: row; justify-content: flex-start; gap: 14px; min-height: var(--tap-min); padding: 8px 18px; }
+.volba-jazyk { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 14px; min-height: var(--tap-min); padding: 8px 18px; }
 .volba-jazyk .pozn { margin-left: auto; }
 .fajfka {
   display: inline-grid;
@@ -604,7 +624,7 @@ html[data-kontrast='vysoky'] .den { box-shadow: none; }
 /* Stav „nevíme / zeptejte se sestry“ – neutrální, ne zelená ani červená */
 .znacka.nevim circle { fill: var(--ink-400); }
 .znacka.nevim path { stroke-width: 2.4; }
-.stav-nevim { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; color: var(--ink-700); }
+.stav-nevim { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; min-width: 0; color: var(--ink-700); }
 .polozka.nevim { background: var(--ink-50); }
 .skupina-ted.nevim { color: var(--ink-700); }
 .skupina-ted { font-size: var(--fs-body); }
@@ -766,18 +786,15 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
 .den-obsah { min-height: 0; overflow: hidden; opacity: 0; transition: opacity 200ms ease; }
 .den.open .den-obsah { opacity: 1; transition-delay: 60ms; padding-top: 4px; }
 
-/* Věta: značka vlevo, obsah na celou zbylou šířku */
+/* Věta: štítky (čas, stav) nad textem, obsah na celou šířku */
 .bod {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
   padding: 16px 0;
   border-top: 1px solid var(--krem-200);
   transition: background-color 200ms ease;
 }
 .den-body > .bod:first-child { border-top: 0; }
-.bod .znacka { margin-top: 2px; }
 .bod-obsah { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; container-type: inline-size; }
 .bod-text { margin: 0; line-height: 1.45; }
 .bod-text.ne { color: var(--lacneni-text); font-weight: 700; }
@@ -799,6 +816,25 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
 }
 .bod-kdy span { font-weight: 600; }
 .bod-kdy-ikona { width: 18px; height: 18px; }
+
+.bod-stitky { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bod-stitky > p { margin: 0; }
+/* Stav: značka + slovo (barva nikdy sama) */
+.bod-stav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 7px;
+  border: 1.5px solid;
+  border-radius: 999px;
+  font-family: var(--font-brand);
+  font-weight: 800;
+  font-size: var(--fs-small);
+  line-height: 1.3;
+}
+.bod-stav.ano { color: var(--ok-text); border-color: var(--ok-border); background: var(--ok-bg); }
+.bod-stav.ne { color: var(--lacneni-text); border-color: var(--lacneni-border); background: var(--lacneni-bg); }
+.bod-stav.nevim { color: var(--ink-700); border-color: var(--ink-400); background: var(--ink-50); }
 
 /* Reakce na větu: podbarvení celé věty */
 .bod.rozumi, .bod.nerozumi {

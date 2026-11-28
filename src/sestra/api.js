@@ -1,12 +1,12 @@
 // Volání backendu pro sestru (popis v ../backend/API.md). Voláme relativní /api,
 // při vývoji to Vite přepošle na backend (vite.config.js), na serveru nginx.
 
-async function api(cesta, { metoda = 'GET', telo } = {}) {
+async function api(cesta, { metoda = 'GET', telo, typ = 'application/json' } = {}) {
   let r;
   try {
     r = await fetch('/api' + cesta, {
       method: metoda,
-      headers: telo ? { 'Content-Type': 'application/json' } : undefined,
+      headers: telo ? { 'Content-Type': typ } : undefined,
       body: telo ? JSON.stringify(telo) : undefined,
     });
   } catch {
@@ -49,6 +49,10 @@ export const obnovit = (id) => api(`/pacienti/${id}/obnovit`, { metoda: 'POST', 
 /** Nahraje celou JSON kartu. Karta aktivního pacienta = nová verze, jinak nový pacient (verze 1).
  *  → { pacient_id, karta_id, verze, varovani, prepocet: { vysledek, plan_id } } ; chyba 400 má err.chyby */
 export const nahratKartu = (karta) => api('/karty', { metoda: 'POST', telo: karta });
+
+/** FHIR R4 Bundle (např. z NIS). Backend ho převede na kartu a hned ji uloží, odpověď jako u nahratKartu.
+ *  varovani „fhir: …“ = výchozí hodnoty, které import doplnil (např. sdeleni) */
+export const nahratFhir = (bundle) => api('/karty', { metoda: 'POST', telo: bundle, typ: 'application/fhir+json' });
 
 /** Otevřená upozornění od pacientů („je mi zle“ první) →
  *  [{ id, pacient_id, jmeno, pokoj, typ: 'je_mi_zle'|'zavolat_sestru'|'nerozumi', veta_text, vytvoreno_at }] */

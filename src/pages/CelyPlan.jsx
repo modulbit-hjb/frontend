@@ -2,17 +2,39 @@
 // U každé věty „Rozumím“ / „Nerozumím“ (POST /api/pacient/vety/{id}/reakce):
 //   Rozumím → zeleně (u sestry se zavře upozornění „nerozumí“),
 //   Nerozumím → oranžově + jednodušší vysvětlení, sestra vidí ikonu,
-//   po 3. pokusu (nebo když varianty dojdou) → „Zavolat sestru“.
-import { useState } from 'react';
+//   po 3. pokusu (nebo když varianty dojdou) → „Zavolat sestru“, znovu jde zavolat po 5 minutách.
+import { useEffect, useState } from 'react';
 import { t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
 import { OBLASTI, cas, den, rozdel } from '../plan.js';
-import { Znacka, smi } from '../components.jsx';
+import { Vice, Znacka, smi } from '../components.jsx';
 import { reaguj, upozorni } from '../api.js';
+
+// Ikony oblastí (čárové, 24×24). Jen ozdoba vedle nadpisu, význam nese text.
+const IKONY_OBLASTI = {
+  jidlo_piti: 'M5 8h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2M5 21h12',
+  dieta: 'M12 8c-3-2-7 0-7 5s3 8 5 8c1 0 1.5-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5zM12 8c0-2 1-4 3-5',
+  mobilita: 'M13 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM7 12l3-3 4 1 2 3M11 9.5 9.5 15l3.5 2.5V21M9.5 15 7 21',
+  operace: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  priprava: 'M8 4H6.5A1.5 1.5 0 0 0 5 5.5v14A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-14A1.5 1.5 0 0 0 17.5 4H16M9 3h6v3H9zM9 13l2 2 4-4',
+  konzilia: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6',
+  odbery: 'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',
+  ct_uzv: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  leky: 'M10.5 20.5a4.95 4.95 0 0 1-7-7l6-6a4.95 4.95 0 0 1 7 7zM8.5 8.5l7 7',
+  vysledky: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4',
+};
+const Ikona = ({ d, className }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
 
 /** Jednodušší varianta pro n-té „Nerozumím“ (1 = první varianta). Když varianty dojdou, zůstane
  *  poslední. null = věta žádnou nemá. */
 const varianta = (v, n) => (n > 0 && v.jednodussi?.length ? v.jednodussi[Math.min(n, v.jednodussi.length) - 1] : null);
+
+/** Po jak dlouhé době jde sestru zavolat znovu (když nepřišla). */
+const ZNOVU_ZAVOLAT_MS = 5 * 60 * 1000;
 
 function Reakce({ veta }) {
   const { setPlan, demo, obnov } = useTablet();
@@ -42,6 +64,13 @@ function Reakce({ veta }) {
     setBusy(false);
   }
 
+  // Po 5 minutách se místo „Sestra o vás ví“ vrátí tlačítko „Zavolat sestru“.
+  useEffect(() => {
+    if (!zavolano) return undefined;
+    const id = setTimeout(() => setZavolano(false), ZNOVU_ZAVOLAT_MS);
+    return () => clearTimeout(id);
+  }, [zavolano]);
+
   async function zavolat() {
     setZavolano(true);
     if (!demo) await upozorni('zavolat_sestru', veta.id).catch(() => setZavolano(false));
@@ -50,24 +79,28 @@ function Reakce({ veta }) {
   return (
     <div className="reakce">
       {jednodussi && (
-        <p className="reakce-jednodussi">
-          <span>{t('reakce.jinymiSlovy')}</span> {jednodussi}
-        </p>
+        <div className="reakce-jednodussi">
+          <span>{t('reakce.jinymiSlovy')}</span>
+          <p>{jednodussi}</p>
+        </div>
       )}
       <div className="reakce-tlacitka">
         <button type="button" className={`reakce-btn ano ${veta.reakce === 'rozumim' ? 'on' : ''}`} aria-pressed={veta.reakce === 'rozumim'} disabled={busy} onClick={() => klik('rozumim')}>
+          <Ikona className="reakce-ikona" d="M5 12.5l4.5 4.5L19 7.5" />
           {t('reakce.rozumim')}
         </button>
         <button type="button" className={`reakce-btn ne ${veta.reakce === 'nerozumim' ? 'on' : ''}`} aria-pressed={veta.reakce === 'nerozumim'} disabled={busy} onClick={() => klik('nerozumim')}>
+          <Ikona className="reakce-ikona" d="M8.3 8.6a3.8 3.8 0 1 1 5.3 3.5c-1 .5-1.6 1.2-1.6 2.3v.6M12 19.5h.01" />
           {t('reakce.nerozumim')}
         </button>
         {sestru &&
           (zavolano ? (
-            <span className="reakce-zavolano" role="status">
-              {t('reakce.sestraJde')}
-            </span>
+            <p className="reakce-zavolano" role="status">
+              <Znacka ano male /> {t('reakce.sestraJde')}
+            </p>
           ) : (
             <button type="button" className="reakce-btn sestra" onClick={zavolat}>
+              <Ikona className="reakce-ikona" d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" />
               {t('reakce.zavolatSestru')}
             </button>
           ))}
@@ -114,6 +147,10 @@ export default function CelyPlan() {
   const ted = plan?.sim_cas ?? ja?.sim_cas;
   const p = rozdel(plan);
 
+  const sReakci = p.vse.filter((v) => v.id);
+  const celkem = sReakci.length;
+  const rozumi = sReakci.filter((v) => v.reakce === 'rozumim').length;
+
   // Čas u věty: kdy událost proběhne (cas), nebo odkdy pokyn platí (od).
   const kdy = (v) => {
     const iso = v.cas ?? v.od;
@@ -124,9 +161,17 @@ export default function CelyPlan() {
 
   return (
     <>
-      <div>
+      <div className="plan-hlava">
         <h1 className="nadpis">{t('plan.title')}</h1>
         <p className="podnadpis">{t('plan.subtitle')}</p>
+        {celkem > 0 && (
+          <div className="pokrok">
+            <p className="pokrok-text">{t('plan.pokrok', { n: rozumi, celkem })}</p>
+            <div className="pokrok-pruh" aria-hidden="true">
+              <span style={{ width: `${(rozumi / celkem) * 100}%` }} />
+            </div>
+          </div>
+        )}
       </div>
 
       <RozumimVsemu vety={p.vse} />
@@ -142,31 +187,42 @@ export default function CelyPlan() {
           <h2 id="zmeny-plan">{t('zmeny.nadpis')}</h2>
           <ul>
             {p.zmeny.map((z) => (
-              <li key={z.id ?? z.text}>{z.text}</li>
+              <li key={z.id ?? z.text}>
+                <Vice>{z.text}</Vice>
+              </li>
             ))}
           </ul>
         </section>
       )}
 
-      {OBLASTI.map((o) => {
+      {OBLASTI.filter((o) => p.vse.some((v) => v.oblast === o)).map((o, i) => {
         const vety = p.vse.filter((v) => v.oblast === o);
-        if (!vety.length) return null;
+        const vseRozumi = vety.some((v) => v.id) && vety.every((v) => !v.id || v.reakce === 'rozumim');
         return (
-          <section key={o} className="den" aria-label={t(`oblast.${o}`)}>
-            <h2 className="den-nadpis">{t(`oblast.${o}`)}</h2>
+          <section key={o} className="den" aria-label={t(`oblast.${o}`)} style={{ '--i': i }}>
+            <h2 className="den-nadpis">
+              <Ikona className="den-ikona" d={IKONY_OBLASTI[o]} />
+              {t(`oblast.${o}`)}
+              {vseRozumi && <Znacka ano male />}
+            </h2>
             <ol className="den-body">
               {vety.map((v) => {
                 const k = kdy(v);
                 const ano = smi(v.stav);
                 return (
                   <li key={v.id ?? v.text} className={`bod ${v.reakce === 'rozumim' ? 'rozumi' : v.reakce === 'nerozumim' ? 'nerozumi' : ''}`}>
-                    <p className="bod-cas">
-                      {k?.cas ?? ''}
-                      {k?.den && <span>{k.den}</span>}
-                    </p>
                     <Znacka ano={ano} />
                     <div className="bod-obsah">
-                      <p className={ano === false ? 'bod-text ne' : 'bod-text'}>{v.text}</p>
+                      {/* Čas jako štítek nad textem → věta má vždy celou šířku, i když čas není. */}
+                      {k && (
+                        <p className="bod-kdy">
+                          <Ikona className="bod-kdy-ikona" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" />
+                          {k.cas}
+                          {k.den && <span>· {k.den}</span>}
+                        </p>
+                      )}
+                      {/* Text věty na 2 řádky (začátek nese to hlavní), zbytek pod „Zobrazit více“. */}
+                      <Vice className={ano === false ? 'bod-text ne' : 'bod-text'}>{v.text}</Vice>
                       {/* Věta bez id (např. „zeptejte se sestry“ při změně plánu) reagovat nejde. */}
                       {v.id && <Reakce veta={v} />}
                     </div>

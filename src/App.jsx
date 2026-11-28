@@ -1,4 +1,4 @@
-// Aplikace pacienta: hlavička, stránka podle #hash, dole navigace.
+// Aplikace pacienta: hlavička, stránka podle #hash, nad navigací plovoucí „Je mi špatně“, dole navigace.
 // Stránky jsou v src/pages/, sdílené kousky v src/components.jsx, texty v src/i18n/.
 import { useEffect, useState } from 'react';
 import { t, useLang } from './i18n/index.js';
@@ -7,6 +7,7 @@ import Parovani from './pages/Parovani.jsx';
 import Domu from './pages/Domu.jsx';
 import CelyPlan from './pages/CelyPlan.jsx';
 import Nastaveni from './pages/Nastaveni.jsx';
+import JeMiSpatne from './JeMiSpatne.jsx';
 
 const STRANKY = {
   '#/': { nazev: 'nav.domu', Stranka: Domu },
@@ -21,21 +22,26 @@ const IKONY = {
   '#/nastaveni': <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></>,
 };
 
+const PORADI = Object.keys(STRANKY);
+
+// Vrací aktuální stránku a směr přechodu (1 = doprava v menu, -1 = doleva),
+// podle směru stránka při přepnutí vyjede zprava nebo zleva.
 function useHash() {
-  const [hash, setHash] = useState(() => (STRANKY[location.hash] ? location.hash : '#/'));
+  const [stav, setStav] = useState(() => ({ hash: STRANKY[location.hash] ? location.hash : '#/', smer: 0 }));
   useEffect(() => {
     const on = () => {
-      setHash(STRANKY[location.hash] ? location.hash : '#/');
+      const hash = STRANKY[location.hash] ? location.hash : '#/';
+      setStav((pred) => ({ hash, smer: Math.sign(PORADI.indexOf(hash) - PORADI.indexOf(pred.hash)) }));
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  return hash;
+  return stav;
 }
 
 export default function App() {
-  const hash = useHash();
+  const { hash, smer } = useHash();
   useLang(); // po změně jazyka se překreslí celá appka
   const parovani = useTabletStav();
   const { Stranka } = STRANKY[hash];
@@ -67,13 +73,16 @@ export default function App() {
             {kdo.pokoj && <>, {t('hlavicka.pokoj', { cislo: kdo.pokoj })}</>}
           </span>
         </header>
-        <main className="obsah">
+        <main key={hash} className={`obsah${smer ? (smer > 0 ? ' prijezd-zprava' : ' prijezd-zleva') : ''}`}>
           <Stranka />
         </main>
       </div>
 
+      <JeMiSpatne />
+
       <nav className="navigace" aria-label={t('nav.label')}>
-        <div className="navigace-obsah">
+        <div className="navigace-obsah" style={{ '--aktivni': PORADI.indexOf(hash) }}>
+          <span className="navigace-pozadi" aria-hidden="true" />
           {Object.entries(STRANKY).map(([h, s]) => (
             <a key={h} href={h} aria-current={h === hash ? 'page' : undefined}>
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

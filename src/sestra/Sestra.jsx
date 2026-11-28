@@ -76,7 +76,7 @@ function PotvrditArchivaci({ pacient, onAno, onNe }) {
     <div className="s-dialog-pozadi" onClick={onNe}>
       <div className="s-dialog" role="alertdialog" aria-modal="true" aria-labelledby="archiv-nadpis" onClick={(e) => e.stopPropagation()}>
         <h2 id="archiv-nadpis">Archivovat pacienta {pacient.jmeno}?</h2>
-        <p>Zmizí ze seznamu a jeho tablet se odpojí. V archivu zůstane i se všemi verzemi karty a jde ho obnovit.</p>
+        <p>Zmizí ze seznamu a tablet se odpojí. Z archivu jde kdykoli obnovit.</p>
         <div className="s-dialog-akce">
           <button type="button" className="s-btn" onClick={onNe} autoFocus>
             Zrušit
@@ -317,7 +317,7 @@ function Archiv() {
       <div className="s-hlava">
         <h1>Archiv</h1>
       </div>
-      <p className="s-pozn">Obnovený pacient se vrátí se všemi verzemi karty. Když jeho kartu nahrajete znovu přes „Přidat pacienta“, vznikne nový pacient s verzí 1.</p>
+      <p className="s-pozn">Obnovený pacient se vrátí se všemi verzemi karty. Znovu nahraná karta založí nového pacienta.</p>
 
       {hlaska && (
         <div className={`s-box ${hlaska.chyba ? 'chyba' : 'ok'}`} role="status">

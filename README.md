@@ -76,7 +76,7 @@ Pro porotu a tým. Čisté HTML + CSS + malý skript v jednom souboru `public/si
 
 **Párování:** při prvním otevření (a když sestra tablet odebere) tablet ukáže jen „Zadejte kód od sestry“. Kód pošle na `POST /api/pacient/parovani`, backend nastaví cookie a tablet si to pamatuje. Kód jde poslat i v adrese `/?kod=123456`. Jméno a pokoj v hlavičce jsou z backendu. **`/?demo=1`** párování přeskočí (vývoj UI bez backendu).
 
-- **Domů** (`#/`): logo, jméno a pokoj → případně „Váš plán se mění…“ → **Co se změnilo** (po schválení nového plánu, zmizí po „Rozumím“) → **Další vás čeká** (čas a popis) → rozbalovací **Plán stravy** (jídlo a pití teď + pokyny podle času + dieta), **Léky** (podle času, odškrtávání `PUT …/vzato`) → velké **Je mi špatně** (`POST /api/pacient/upozorneni`, jde odvolat).
+- **Domů** (`#/`): logo, jméno a pokoj → případně „Váš plán se mění…“ → **Co se změnilo** (po schválení nového plánu, zmizí po „Rozumím“) → **Další vás čeká** (čas a popis) → rozbalovací **Plán stravy** (jídlo a pití teď + pokyny podle času + dieta), **Léky** (podle času, odškrtávání `PUT …/vzato`). Velké **Je mi špatně** (`POST /api/pacient/upozorneni`, jde odvolat) plave nad spodní navigací na všech obrazovkách.
 - **Celý plán** (`#/plan`): všechny věty po oblastech. U každé **Rozumím / Nerozumím** (`POST /api/pacient/vety/{id}/reakce`): Nerozumím ukáže jednodušší vysvětlení, po 3. pokusu (nebo když varianty dojdou) „Zavolat sestru“. Sestře se u pacienta rozsvítí oranžová ikona „Nerozumí N“ a pod jménem věty, kterým nerozumí; Rozumím ji zhasne.
 - **Nastavení** (`#/nastaveni`): velikost písma (Normální / Velké / Extra velké) a jazyk, jako v PillGaze.
 

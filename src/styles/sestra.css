@@ -332,3 +332,157 @@ button.s-ikona-nerozumi:focus-visible { outline: 3px solid var(--focus-ring); ou
 .s-nerozumi-radek { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .s-polozka.zvyraznena { border: 2px solid var(--pozor-border); box-shadow: 0 0 0 4px var(--pozor-bg); }
 .s-polozka.zvyraznena > summary { background: var(--pozor-bg); }
+
+/* Výběr data a času (CasVyber.jsx) */
+.cv { position: relative; display: flex; align-items: center; gap: 4px; }
+.cv-tlacitko {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 2px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.cv-tlacitko:hover { border-color: var(--rano-700); }
+.cv-tlacitko[aria-expanded='true'] { border-color: var(--rano-700); box-shadow: 0 0 0 3px var(--rano-100); }
+.cv-tlacitko.prazdne span { color: var(--text-muted); }
+.cv-tlacitko svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--rano-700); stroke-width: 1.8; stroke-linecap: round; }
+.cv-tlacitko span::first-letter { text-transform: uppercase; }
+.cv-smazat {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.cv-smazat:hover { background: var(--ink-50); color: var(--text); }
+
+.cv-okno {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: max-content;
+  max-width: min(640px, 92vw);
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 12px 32px rgb(20 18 63 / 0.18);
+  animation: cv-in 140ms ease-out;
+}
+@keyframes cv-in { from { opacity: 0; transform: translateY(-4px); } }
+.cv-rychle { display: flex; flex-wrap: wrap; gap: 6px; }
+.cv-chip {
+  padding: 6px 12px;
+  border: 1px solid var(--rano-100);
+  border-radius: 999px;
+  background: var(--rano-50);
+  color: var(--rano-700);
+  font-family: var(--font-brand);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.cv-chip:hover { background: var(--rano-100); }
+
+.cv-telo { display: flex; flex-wrap: wrap; gap: 20px; }
+.cv-mesic { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cv-mesic strong { font-family: var(--font-brand); font-weight: 800; text-transform: capitalize; }
+.cv-sipka { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--rano-700); font-size: 1.4rem; cursor: pointer; }
+.cv-sipka:hover { background: var(--rano-50); }
+.cv-mrizka { display: grid; grid-template-columns: repeat(7, 36px); gap: 2px; }
+.cv-den-nazev { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); padding: 4px 0; }
+.cv-den {
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.cv-den:hover { background: var(--rano-50); }
+.cv-den.ted { box-shadow: inset 0 0 0 2px var(--slunce-400); }
+.cv-den.vybrany { background: var(--rano-700); color: var(--white); font-weight: 700; }
+
+.cv-cas { display: grid; align-content: start; gap: 6px; }
+.cv-nadpis { margin: 0; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+/* Rolovací kola hodin a minut: 7 řádků po 36 px, vybraný je uprostřed v pruhu. */
+.cv-kola {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+}
+.cv-kola::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 18px) 0 auto;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--rano-50);
+  box-shadow: inset 0 0 0 1px var(--rano-100);
+  pointer-events: none;
+}
+.cv-kolo {
+  position: relative;
+  width: 58px;
+  height: calc(36px * 7);
+  padding-block: calc(36px * 3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  border-radius: 10px;
+  touch-action: pan-y;
+  cursor: grab;
+  mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent);
+  outline: none;
+}
+.cv-kolo::-webkit-scrollbar { display: none; }
+.cv-kolo.tazeno { scroll-snap-type: none; cursor: grabbing; }
+.cv-kolo.tazeno .cv-kolo-polozka { cursor: grabbing; }
+.cv-kolo:focus-visible { box-shadow: inset 0 0 0 2px var(--rano-700); }
+.cv-kolo-polozka {
+  height: 36px;
+  display: grid;
+  place-items: center;
+  scroll-snap-align: center;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: color 120ms, transform 120ms;
+}
+.cv-kolo-polozka.vedle { color: var(--text); }
+.cv-kolo-polozka.stred { color: var(--rano-700); font-weight: 800; transform: scale(1.18); }
+.cv-dvojtecka { position: relative; font-family: var(--font-brand); font-weight: 800; font-size: 1.2rem; color: var(--rano-700); }
+
+.cv-paticka { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.cv-paticka span { font-weight: 700; color: var(--text); }
+.cv-paticka span::first-letter { text-transform: uppercase; }
+.s-cas-label { font-family: var(--font-brand); font-weight: 700; font-size: 0.9rem; }
+.s-cas-posun .cv { min-width: 260px; }
+@media (prefers-reduced-motion: reduce) { .cv-okno { animation: none; } .cv-kolo-polozka { transition: none; } }
+.cv-okno.nahoru { top: auto; bottom: calc(100% + 6px); }

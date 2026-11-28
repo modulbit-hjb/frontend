@@ -14,8 +14,9 @@ export const TabletProvider = TabletContext.Provider;
 
 /**
  * → { stav: 'nacitam' | 'nesparovano' | 'sparovano' | 'chyba',
- *     demo, ja, plan, chybaKodu, vyrizeno, sparovano(data), obnov(), setPlan }
- * `vyrizeno` se zvýší, když sestra vyřídí (nebo pacient odvolá) upozornění.
+ *     demo, ja, plan, chybaKodu, vyrizeno, vyrizeni, sparovano(data), obnov(), setPlan }
+ * `vyrizeno` se zvýší, když sestra vyřídí (nebo pacient odvolá) upozornění,
+ * `vyrizeni` = data té poslední události ({upozorneni_id, typ, odvolano}).
  */
 export function useTabletStav() {
   const demo = new URLSearchParams(location.search).has('demo');
@@ -24,6 +25,7 @@ export function useTabletStav() {
   const [plan, setPlan] = useState(demo ? structuredClone(demoPlan) : null);
   const [chybaKodu, setChybaKodu] = useState(null);
   const [vyrizeno, setVyrizeno] = useState(0);
+  const [vyrizeni, setVyrizeni] = useState(null);
   const posledni = useRef(0);
 
   const obnov = useCallback(async () => {
@@ -67,7 +69,15 @@ export function useTabletStav() {
     const es = new EventSource('/api/pacient/udalosti');
     es.addEventListener('pripojeno', obnov);
     es.addEventListener('plan', obnov);
-    es.addEventListener('upozorneni_vyrizeno', () => setVyrizeno((x) => x + 1));
+    es.addEventListener('upozorneni_vyrizeno', (e) => {
+      try {
+        // SSE data jsou obálka {typ: 'upozorneni_vyrizeno', data: {upozorneni_id, typ, odvolano}}
+        setVyrizeni(JSON.parse(e.data).data ?? null);
+      } catch {
+        setVyrizeni(null);
+      }
+      setVyrizeno((x) => x + 1);
+    });
     es.addEventListener('odparovano', () => {
       es.close();
       setStav('nesparovano');
@@ -85,5 +95,5 @@ export function useTabletStav() {
     obnov();
   };
 
-  return { stav, demo, ja, plan, setPlan, chybaKodu, vyrizeno, sparovano, obnov };
+  return { stav, demo, ja, plan, setPlan, chybaKodu, vyrizeno, vyrizeni, sparovano, obnov };
 }

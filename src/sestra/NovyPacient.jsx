@@ -3,7 +3,8 @@
 // Pole formuláře jsou popsaná v schema.js podle formátu karty z backendu.
 import { useEffect, useRef, useState } from 'react';
 import { nahratKartu, posunoutCas, schvalit } from './api.js';
-import { doInputu, kratce, zInputu } from '../cas.js';
+import CasVyber, { CasPacientaContext } from './CasVyber.jsx';
+import { kratce } from '../cas.js';
 import { DIAGNOZA, HISTORIE, HOSPITALIZACE, PACIENT, SEZNAMY, STAVY_UDALOSTI_SEZNAM, TYPY_ORDINACI, TYPY_UDALOSTI, TYPY_VYSLEDKU, popisek, prazdnaKarta } from './schema.js';
 
 // --- práce s vnořeným objektem karty ---------------------------------------
@@ -48,7 +49,7 @@ function Pole({ def, objekt, onZmena, zamceno }) {
       input = <input id={id} type="number" value={hodnota ?? ''} onChange={(e) => onZmena(klic, e.target.value === '' ? prazdne() : Number(e.target.value))} />;
       break;
     case 'datetime':
-      input = <input id={id} type="datetime-local" value={doInputu(hodnota)} onChange={(e) => onZmena(klic, e.target.value ? zInputu(e.target.value) : prazdne())} />;
+      input = <CasVyber id={id} value={hodnota ?? null} prazdne={!volby.povinne} onChange={(iso) => onZmena(klic, iso ?? prazdne())} />;
       break;
     case 'lines':
       input = (
@@ -238,16 +239,16 @@ function Historie({ historie, onZmena, ted }) {
 
 /** Posun „teď“ pacienta: backend plán přepočítá, nový plán rovnou schválíme. */
 function PosunCasu({ pacientId, ted, onSimCas }) {
-  const [hodnota, setHodnota] = useState(doInputu(ted));
+  const [hodnota, setHodnota] = useState(ted); // ISO
   const [stav, setStav] = useState(null); // { text, chyba }
   const [busy, setBusy] = useState(false);
-  useEffect(() => setHodnota(doInputu(ted)), [ted]);
+  useEffect(() => setHodnota(ted), [ted]);
 
   async function posunout() {
     setBusy(true);
     setStav(null);
     try {
-      const r = await posunoutCas(pacientId, zInputu(hodnota));
+      const r = await posunoutCas(pacientId, hodnota);
       const zmena = r.prepocet?.vysledek && r.prepocet.vysledek !== 'beze_zmeny';
       if (zmena && r.prepocet.plan_id) await schvalit(r.prepocet.plan_id);
       onSimCas?.(r.sim_cas);
@@ -261,11 +262,9 @@ function PosunCasu({ pacientId, ted, onSimCas }) {
 
   return (
     <div className="s-cas-posun">
-      <label>
-        Posunout čas pacienta na
-        <input type="datetime-local" value={hodnota} onChange={(e) => setHodnota(e.target.value)} />
-      </label>
-      <button type="button" className="s-btn s-btn-sm s-btn-primary" onClick={posunout} disabled={busy || !hodnota || hodnota === doInputu(ted)}>
+      <span className="s-cas-label">Posunout čas pacienta na</span>
+      <CasVyber value={hodnota} prazdne={false} onChange={(iso) => iso && setHodnota(iso)} />
+      <button type="button" className="s-btn s-btn-sm s-btn-primary" onClick={posunout} disabled={busy || !hodnota || hodnota === ted}>
         {busy ? 'Posouvám…' : 'Posunout'}
       </button>
       {stav && <span className={stav.chyba ? 's-cas-chyba' : 's-cas-ok'}>{stav.text}</span>}
@@ -430,6 +429,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
 
       {/* 2) Formulář */}
       {karta && (
+        <CasPacientaContext.Provider value={ted}>
         <form className="s-formular" onSubmit={ulozit}>
           {ted && (
             <div className="s-box info s-cas">
@@ -463,6 +463,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
             </button>
           </div>
         </form>
+        </CasPacientaContext.Provider>
       )}
     </>
   );

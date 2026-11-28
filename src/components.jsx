@@ -1,5 +1,5 @@
-// Sdílené kousky UI tabletu: rozbalovací menu, značka smí/nesmí, řádky seznamů, lék.
-import { useState } from 'react';
+// Sdílené kousky UI tabletu: rozbalovací menu, „Zobrazit více“, značka smí/nesmí, řádky seznamů, lék.
+import { useLayoutEffect, useRef, useState } from 'react';
 import { t } from './i18n/index.js';
 
 // Rozbalovací menu s animací (výška přes grid 0fr → 1fr).
@@ -16,6 +16,44 @@ export function Menu({ nadpis, stav, children }) {
         <div className="menu-obsah">{children}</div>
       </div>
     </section>
+  );
+}
+
+/**
+ * Dlouhý text zkrácený, zbytek pod „Zobrazit více“.
+ *  - výchozí: text se ořízne na `radku` řádků; tlačítko jen když se opravdu nevejde,
+ *  - `skryte`: text (`children`) je celý schovaný, vidět je jen `nahled` (např. název věty).
+ */
+export function Vice({ skryte = false, nahled = null, radku = 2, className = '', children }) {
+  const [open, setOpen] = useState(false);
+  const [dlouhy, setDlouhy] = useState(skryte);
+  const ref = useRef(null);
+
+  useLayoutEffect(() => {
+    if (skryte || open || !ref.current) return;
+    const el = ref.current;
+    const zmer = () => setDlouhy(el.scrollHeight > el.clientHeight + 1);
+    zmer();
+    const ro = new ResizeObserver(zmer); // změna písma / šířky
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [skryte, open, children]);
+
+  return (
+    <div className="vice">
+      {nahled}
+      {(!skryte || open) && (
+        <div ref={ref} className={`vice-text ${className} ${!skryte && !open ? 'orez' : ''}`} style={{ '--radku': radku }}>
+          {children}
+        </div>
+      )}
+      {dlouhy && (
+        <button type="button" className="vice-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {t(open ? 'vice.mene' : 'vice.vice')}
+          <span className={`vice-sipka ${open ? 'nahoru' : ''}`} aria-hidden="true" />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -91,11 +129,15 @@ export function Lek({ veta, onVzato }) {
         {veta.lek ? (
           <>
             {veta.lek.davkovani && <p>{veta.lek.davkovani}</p>}
-            {veta.lek.ucel && <p className="pozn">{t('lek.naCo', { text: veta.lek.ucel })}</p>}
-            {veta.lek.duvod_stavu && <p className="pozn">{veta.lek.duvod_stavu}</p>}
+            {(veta.lek.ucel || veta.lek.duvod_stavu) && (
+              <Vice skryte>
+                {veta.lek.ucel && <p className="pozn">{t('lek.naCo', { text: veta.lek.ucel })}</p>}
+                {veta.lek.duvod_stavu && <p className="pozn">{veta.lek.duvod_stavu}</p>}
+              </Vice>
+            )}
           </>
         ) : (
-          veta.nazev && <p>{veta.text}</p>
+          veta.nazev && <Vice>{veta.text}</Vice>
         )}
       </div>
     </li>

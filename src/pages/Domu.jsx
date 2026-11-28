@@ -1,11 +1,12 @@
-// Domů: (plán se mění) → co se změnilo → další vás čeká → plán stravy, léky → Je mi špatně.
+// Domů: (plán se mění) → co se změnilo → další vás čeká → plán stravy, léky.
+// „Je mi špatně“ plave nad navigací na všech stránkách (src/JeMiSpatne.jsx).
 // Všechno z GET /api/pacient/plan (src/tablet.jsx). Text vět je od backendu, schválený sestrou.
 import { useEffect, useState } from 'react';
 import { t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
 import { cas, den, jeNoc, rozdel } from '../plan.js';
-import { Lek, Menu, Polozka, Stav, Znacka, smi } from '../components.jsx';
-import { mojeUpozorneni, odvolat, upozorni, vzato as apiVzato } from '../api.js';
+import { Lek, Menu, Polozka, Stav, Vice, Znacka, smi } from '../components.jsx';
+import { vzato as apiVzato } from '../api.js';
 
 /** „Dnes“ / „Zítra“ / „Úterý 24. 11.“ */
 const denText = (iso, ted) => {
@@ -45,7 +46,9 @@ function Zmeny({ zmeny, klic }) {
       <h2 id="zmeny-nadpis">{t('zmeny.nadpis')}</h2>
       <ul>
         {zmeny.map((z) => (
-          <li key={z.id ?? z.text}>{z.text}</li>
+          <li key={z.id ?? z.text}>
+            <Vice>{z.text}</Vice>
+          </li>
         ))}
       </ul>
       <button
@@ -63,59 +66,6 @@ function Zmeny({ zmeny, klic }) {
         {t('zmeny.rozumim')}
       </button>
     </section>
-  );
-}
-
-/** Je mi špatně: odešle upozornění sestře, jde odvolat. Po obnovení stránky zůstane „Sestra o vás ví“. */
-function JeMiSpatne() {
-  const { demo, vyrizeno } = useTablet();
-  const [otevrene, setOtevrene] = useState(null); // id otevřeného upozornění (demo: true)
-  const [chyba, setChyba] = useState(false);
-
-  useEffect(() => {
-    if (demo) return;
-    mojeUpozorneni()
-      .then((u) => setOtevrene(u.find((x) => x.typ === 'je_mi_zle')?.id ?? null))
-      .catch(() => {});
-  }, [demo, vyrizeno]);
-
-  async function poslat() {
-    setChyba(false);
-    if (demo) return setOtevrene(true);
-    try {
-      const r = await upozorni('je_mi_zle');
-      setOtevrene(r.upozorneni?.id ?? r.id ?? true);
-    } catch {
-      setChyba(true);
-    }
-  }
-
-  async function zrusit() {
-    if (!demo && typeof otevrene === 'string') await odvolat(otevrene).catch(() => {}); // 409 = už vyřízené
-    setOtevrene(null);
-  }
-
-  if (otevrene) {
-    return (
-      <div className="zavolano" role="status">
-        <p className="zavolano-text">{t('spatne.zavolano')}</p>
-        <button type="button" className="odvolat" onClick={zrusit}>
-          {t('spatne.odvolat')}
-        </button>
-      </div>
-    );
-  }
-  return (
-    <>
-      <button type="button" className="spatne" onClick={poslat}>
-        {t('spatne.tlacitko')}
-      </button>
-      {chyba && (
-        <p className="parovani-chyba" role="alert">
-          {t('spatne.chyba')}
-        </p>
-      )}
-    </>
   );
 }
 
@@ -159,7 +109,11 @@ export default function Domu() {
               <span>{denText(p.dalsi.cas ?? p.dalsi.od, ted)}</span>
             </p>
             <p className="dalsi-co">{p.dalsi.nazev ?? p.dalsi.text}</p>
-            {p.dalsi.nazev && <p className="dalsi-popis">{p.dalsi.text}</p>}
+            {p.dalsi.nazev && (
+              <Vice className="dalsi-popis">
+                {p.dalsi.text}
+              </Vice>
+            )}
           </>
         ) : (
           <p className="dalsi-co">{t(p.meniSe ? 'dalsi.meniSe' : 'dalsi.nic')}</p>
@@ -181,7 +135,7 @@ export default function Domu() {
             <ul className="seznam">
               {p.jidlo.pokyny.map((v) => (
                 <Polozka key={v.id ?? v.text} ano={smi(v.stav)} nazev={odKdy(v.od, ted)} stav={t(smi(v.stav) === false ? 'smi.ne' : smi(v.stav) ? 'smi.ano' : 'jidlo.zeptejteSe')}>
-                  <p>{v.text}</p>
+                  <Vice>{v.text}</Vice>
                 </Polozka>
               ))}
             </ul>
@@ -189,7 +143,7 @@ export default function Domu() {
           {p.strava.map((v) => (
             <div key={v.id ?? v.text} className="dieta">
               {v.od && <p className="radek-nazev">{odKdy(v.od, ted)}</p>}
-              <p>{v.text}</p>
+              <Vice>{v.text}</Vice>
             </div>
           ))}
           <p className="pozn">{t('zeptejteSe')}</p>
@@ -217,7 +171,6 @@ export default function Domu() {
         </Menu>
       </div>
 
-      <JeMiSpatne />
     </>
   );
 }

@@ -15,6 +15,10 @@ export default {
   'parovani.chybaSpojeni': 'Nepodařilo se spojit se serverem.',
   'parovani.znovu': 'Zkusit znovu',
 
+  // Zobrazit více / méně u dlouhých textů
+  'vice.vice': 'Zobrazit více',
+  'vice.mene': 'Zobrazit méně',
+
   // Hlavička a navigace
   'hlavicka.pokoj': 'pokoj {cislo}',
   'nav.label': 'Hlavní',
@@ -55,6 +59,7 @@ export default {
   // Je mi špatně
   'spatne.tlacitko': 'Je mi špatně',
   'spatne.zavolano': 'Sestra o vás ví a přijde za vámi.',
+  'spatne.jde': 'Sestra už jde k vám.',
   'spatne.odvolat': 'Odvolat, byl to omyl',
   'spatne.chyba': 'Nepodařilo se to odeslat. Zazvoňte prosím na sestru tlačítkem u postele.',
 
@@ -71,6 +76,7 @@ export default {
   // Celý plán
   'plan.title': 'Celý plán',
   'plan.subtitle': 'Všechno, co vás čeká.',
+  'plan.pokrok': 'Rozumíte {n} z {celkem}',
   'oblast.jidlo_piti': 'Jídlo a pití',
   'oblast.dieta': 'Dieta',
   'oblast.mobilita': 'Pohyb',

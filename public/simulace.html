@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>planno · ovládání simulace</title>
+  <!-- Čisté HTML + CSS + malý skript, bez Reactu a bez buildu. Na /simulace.html.
+       Volá backend přes /api (při npm run dev přeposílá Vite, na serveru nginx). -->
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.4 system-ui, sans-serif; background: #f4f4f8; color: #14123f; }
+    main { max-width: 760px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    section { background: #fff; border: 1px solid #d9d8e8; border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+    label { font-weight: 700; }
+    select, input, button { font: inherit; }
+    select, input[type="datetime-local"] { padding: 8px; border: 2px solid #7c79a8; border-radius: 8px; }
+    button { min-height: 44px; padding: 8px 16px; border: 2px solid #1f48c7; border-radius: 8px; background: #fff; color: #1f48c7; font-weight: 700; cursor: pointer; }
+    button.hlavni { background: #1f48c7; color: #fff; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    input[type="range"] { width: 100%; }
+    .radek { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .cas { font-size: 1.75rem; font-weight: 800; }
+    .pozn { color: #3f3c70; font-size: 0.9rem; }
+    .zprava { padding: 10px 14px; border-radius: 8px; border: 2px solid; }
+    .ok { border-color: #08683f; background: #ddf5e8; color: #0a5c3a; }
+    .chyba { border-color: #a12818; background: #fde1dc; color: #8f2416; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Ovládání simulace</h1>
+
+    <section>
+      <label for="pacient">Pacient</label>
+      <select id="pacient"><option value="">Načítám…</option></select>
+    </section>
+
+    <section id="ovladani" hidden>
+      <div>
+        <div class="pozn">Simulovaný čas pacienta (uložený na serveru)</div>
+        <div class="cas" id="ted">–</div>
+      </div>
+
+      <div class="radek">
+        <button id="zpet" type="button">◀ Předchozí událost</button>
+        <button id="dal" type="button">Další událost ▶</button>
+        <span class="pozn" id="poradi"></span>
+      </div>
+
+      <label for="posuvnik">Posuvník <span class="pozn" id="posuvnik-cas"></span></label>
+      <input id="posuvnik" type="range" step="5" />
+      <div class="radek pozn"><span id="od"></span><span style="flex:1"></span><span id="do"></span></div>
+
+      <label for="presne">Přesný čas</label>
+      <form class="radek" id="presne-form">
+        <input id="presne" type="datetime-local" required />
+        <button class="hlavni" type="submit">Nastavit</button>
+      </form>
+    </section>
+
+    <div id="zprava" class="zprava" hidden role="status"></div>
+  </main>
+
+  <script>
+    // ---- čas v pražském pásmu (stejně jako src/cas.js) ----
+    const TZ = 'Europe/Prague';
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    const rozloz = (d) => Object.fromEntries(parts.formatToParts(d).map((p) => [p.type, p.value]));
+    // ms → "2026-11-23T13:00" (pražský čas)
+    const doInputu = (ms) => { const p = rozloz(new Date(ms)); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
+    // "2026-11-23T13:00" (pražský čas) → "2026-11-23T13:00:00+01:00"
+    function zInputu(h) {
+      const jakoUtc = Date.parse(`${h}:00Z`);
+      const p = rozloz(new Date(jakoUtc));
+      const posun = Math.round((Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`) - jakoUtc) / 60000);
+      const a = Math.abs(posun);
+      return `${h}:00${posun >= 0 ? '+' : '-'}${String(Math.floor(a / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')}`;
+    }
+    const hezky = new Intl.DateTimeFormat('cs-CZ', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const kdy = (ms) => hezky.format(new Date(ms));
+    const MIN = 60000;
+
+    // ---- backend ----
+    async function api(cesta, metoda = 'GET', telo) {
+      const r = await fetch('/api' + cesta, {
+        method: metoda,
+        headers: telo ? { 'Content-Type': 'application/json' } : undefined,
+        body: telo ? JSON.stringify(telo) : undefined,
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || (r.status >= 500 ? 'Server neodpovídá. Běží backend?' : r.statusText));
+      return data;
+    }
+
+    const $ = (id) => document.getElementById(id);
+    let pacienti = [];
+    let okamziky = []; // ms, seřazené
+    let ted = null;    // simulovaný čas vybraného pacienta v ms
+    let pracuji = false;
+
+    function zprava(text, ok) {
+      const z = $('zprava');
+      z.hidden = !text;
+      z.textContent = text || '';
+      z.className = 'zprava ' + (ok ? 'ok' : 'chyba');
+    }
+
+    function vybrany() { return pacienti.find((p) => p.id === $('pacient').value); }
+
+    function vykresli() {
+      $('ovladani').hidden = !vybrany();
+      if (!vybrany()) return;
+      $('ted').textContent = ted != null ? kdy(ted) : 'nenastaven';
+      if (ted != null) $('presne').value = doInputu(ted);
+
+      // Krokování: předchozí / další okamžik vůči současnému času
+      const pred = okamziky.filter((t) => t < ted);
+      const po = okamziky.filter((t) => t > ted);
+      $('zpet').disabled = pracuji || !pred.length;
+      $('dal').disabled = pracuji || !po.length;
+      const i = okamziky.indexOf(ted);
+      $('poradi').textContent = okamziky.length
+        ? (i >= 0 ? `událost ${i + 1} z ${okamziky.length}` : `mezi událostmi (${pred.length} z ${okamziky.length} za námi)`)
+        : 'žádné události';
+
+      // Posuvník po 5 minutách od první do poslední události (a vždy včetně současného času)
+      const vse = ted != null ? [...okamziky, ted] : okamziky;
+      const s = $('posuvnik');
+      if (vse.length) {
+        const min = Math.floor(Math.min(...vse) / MIN);
+        const max = Math.ceil(Math.max(...vse) / MIN);
+        s.min = min; s.max = Math.max(max, min + 5);
+        s.value = Math.round((ted ?? min * MIN) / MIN);
+        $('od').textContent = kdy(min * MIN);
+        $('do').textContent = kdy(max * MIN);
+      }
+      s.disabled = pracuji || !vse.length;
+      $('posuvnik-cas').textContent = '';
+    }
+
+    async function nactiPacienty() {
+      const vyber = $('pacient').value || new URLSearchParams(location.search).get('p') || '';
+      pacienti = (await api('/pacienti')).pacienti ?? [];
+      $('pacient').innerHTML = '<option value="">– vyberte pacienta –</option>' + pacienti
+        .map((p) => `<option value="${p.id}">${p.pokoj ? 'Pokoj ' + p.pokoj + ' · ' : ''}${p.jmeno} (${p.karta_id})</option>`)
+        .join('');
+      if (pacienti.some((p) => p.id === vyber)) $('pacient').value = vyber;
+    }
+
+    async function nactiVybraneho() {
+      const p = vybrany();
+      okamziky = []; ted = null;
+      if (p) {
+        ted = p.sim_cas ? Date.parse(p.sim_cas) : null;
+        okamziky = ((await api(`/pacienti/${p.id}/okamziky`)).okamziky ?? []).map(Date.parse).sort((a, b) => a - b);
+      }
+      vykresli();
+    }
+
+    async function nastav(ms) {
+      const p = vybrany();
+      if (!p || pracuji) return;
+      pracuji = true; vykresli();
+      try {
+        const r = await api(`/pacienti/${p.id}/sim-cas`, 'PUT', { sim_cas: zInputu(doInputu(ms)), kdo: 'porota' });
+        ted = Date.parse(r.sim_cas);
+        p.sim_cas = r.sim_cas;
+        const v = r.prepocet?.vysledek;
+        zprava(`Čas nastaven na ${kdy(ted)}. ` + (
+          v === 'novy_koncept' ? `Plán se změnil (počet změn: ${r.prepocet.zmen}), čeká na schválení sestrou.`
+          : v === 'beze_zmeny' ? 'Plán se nezměnil.'
+          : v === 'koncept_beze_zmeny' ? 'Čekající koncept se nezměnil.' : ''), true);
+      } catch (e) {
+        zprava('Čas se nepodařilo nastavit: ' + e.message, false);
+      } finally {
+        pracuji = false; vykresli();
+      }
+    }
+
+    // ---- ovládání ----
+    $('pacient').addEventListener('change', () => {
+      const u = new URL(location.href);
+      $('pacient').value ? u.searchParams.set('p', $('pacient').value) : u.searchParams.delete('p');
+      history.replaceState(null, '', u);
+      zprava('');
+      nactiVybraneho().catch((e) => zprava(e.message, false));
+    });
+    $('zpet').addEventListener('click', () => nastav(okamziky.filter((t) => t < ted).at(-1)));
+    $('dal').addEventListener('click', () => nastav(okamziky.find((t) => t > ted)));
+    $('posuvnik').addEventListener('input', (e) => { $('posuvnik-cas').textContent = '→ ' + kdy(e.target.value * MIN); });
+    $('posuvnik').addEventListener('change', (e) => nastav(e.target.value * MIN)); // ukládá se až po puštění
+    $('presne-form').addEventListener('submit', (e) => { e.preventDefault(); if ($('presne').value) nastav(Date.parse(zInputu($('presne').value))); });
+
+    // Když čas posune někdo jiný (jiná záložka, skript), stáhneme ho znovu.
+    const es = new EventSource('/api/udalosti');
+    es.addEventListener('plan', (e) => {
+      const d = JSON.parse(e.data || '{}');
+      if (!pracuji && d.pacient_id === $('pacient').value) nactiPacienty().then(() => {
+        const p = vybrany(); if (p) { ted = p.sim_cas ? Date.parse(p.sim_cas) : null; vykresli(); }
+      }).catch(() => {});
+    });
+    es.addEventListener('pacient', () => { if (!pracuji) nactiPacienty().catch(() => {}); });
+
+    nactiPacienty().then(nactiVybraneho).catch((e) => zprava('Pacienty se nepodařilo načíst: ' + e.message, false));
+  </script>
+</body>
+</html>

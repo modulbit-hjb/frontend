@@ -5,7 +5,8 @@
 // Tlačítko se musí podržet DRZET_MS (náhodný dotek nic nepošle). Mezi stavy (tlačítko → „Sestra o vás ví“
 // → „Sestra už jde“) starý obsah odjede nahoru a nový plynule přijede zespodu (komponenta Prechod).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { t } from './i18n/index.js';
+import { jeDite, t } from './i18n/index.js';
+import Polstik from './Polstik.jsx';
 import { useTablet } from './tablet.jsx';
 import { mojeUpozorneni, odvolat, upozorni } from './api.js';
 import { useNastaveni } from './nastaveni.js';
@@ -45,6 +46,25 @@ function Prechod({ klic, children }) {
       <div key={klic} className={`vrstva ${odjizdi ? 'prijezd' : ''}`}>
         {children}
       </div>
+    </div>
+  );
+}
+
+const DECH_MS = 4000; // nádech i výdech; stejné jako animace .polstik-dycha v app.css
+
+/** Dětský režim: Polštík dýchá a pod ním se střídá „Nádech… / Výdech…“. */
+function Dychani() {
+  const [nadech, setNadech] = useState(true);
+  useEffect(() => {
+    const id = setInterval(() => setNadech((x) => !x), DECH_MS);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="dychani">
+      <Polstik nalada="dycha" className="dychani-polstik" />
+      <p className="dychani-text">
+        {t('spatne.dychej')} <strong aria-hidden="true">{t(nadech ? 'spatne.nadech' : 'spatne.vydech')}</strong>
+      </p>
     </div>
   );
 }
@@ -153,6 +173,7 @@ export default function JeMiSpatne() {
   }
 
   const stav = jde ? 'jde' : otevrene ? 'vi' : 'tlacitko';
+  const dite = jeDite();
 
   return (
     <div className="spatne-plovouci" ref={ref}>
@@ -160,11 +181,14 @@ export default function JeMiSpatne() {
         <Prechod klic={stav}>
           {stav === 'jde' ? (
             <div className="zavolano jde" role="status">
+              {dite && <Polstik nalada="mava" className="zavolano-polstik" />}
               <p className="zavolano-text">{t('spatne.jde')}</p>
             </div>
           ) : stav === 'vi' ? (
             <div className="zavolano" role="status">
               <p className="zavolano-text">{t('spatne.zavolano')}</p>
+              {/* Dítě: Polštík s ním pomalu dýchá (nádech 4 s, výdech 4 s), do příchodu sestry. */}
+              {dite && <Dychani />}
               <button type="button" className="odvolat" onClick={zrusit}>
                 {t('spatne.odvolat')}
               </button>

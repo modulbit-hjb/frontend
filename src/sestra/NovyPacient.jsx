@@ -13,6 +13,7 @@ import { kratce } from '../cas.js';
 import { DIAGNOZA, HISTORIE, HOSPITALIZACE, PACIENT, SEZNAMY, STAVY_UDALOSTI_SEZNAM, TYPY_ORDINACI, TYPY_UDALOSTI, TYPY_VYSLEDKU, popisek, prazdnaKarta } from './schema.js';
 import { Hodiny } from './Nacitani.jsx';
 import { KontrolaRukopisu, NahratRukopis, PapirPolozky, kontrolaPolozek } from './Rukopis.jsx';
+import { ProfilDitete } from './Dite.jsx';
 
 // --- práce s vnořeným objektem karty ---------------------------------------
 
@@ -165,6 +166,13 @@ function Sekce({ nadpis, pocet, souhrn, stitky = [], otevrena: vychozi = false, 
   );
 }
 
+/** Plus v tlačítku „přidat“: kreslený, aby seděl na střed (znak „+“ sedí v písmu níž). Styl .s-btn-ikona. */
+const Plus = () => (
+  <svg className="s-btn-ikona" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M8 2v12M2 8h12" />
+  </svg>
+);
+
 const pocetSlovy = (n, [jedna, dve, pet]) => `${n} ${n === 1 ? jedna : n >= 2 && n <= 4 ? dve : pet}`;
 
 // --- seznamy (ordinace, události, výsledky, pomůcky) ------------------------
@@ -226,7 +234,8 @@ function Seznam({ def, polozky, onZmena, ted, zvyraznit, otevrena: otevrenaSekce
       <div className="s-rychle" role="group" aria-label={`Přidat do: ${def.nadpis}`}>
         {def.rychle.map(([typ, label]) => (
           <button key={typ || label} type="button" className="s-btn s-btn-sm" onClick={() => pridat(typ)}>
-            + {label}
+            <Plus />
+            {label}
           </button>
         ))}
       </div>
@@ -269,7 +278,8 @@ function Historie({ historie, onZmena, ted }) {
       <div className="s-sekce-hlava">
         <h3>Průběh</h3>
         <button type="button" className="s-btn s-btn-sm" onClick={() => onZmena([...historie, { stav: 'pripravuje_se', cas: ted, cas_vysetreni: historie.at(-1)?.cas_vysetreni ?? null }])}>
-          + Další krok
+          <Plus />
+          Další krok
         </button>
       </div>
       {!historie.length && <p className="s-pozn">Bez kroku pacient událost neuvidí. Přidejte první krok.</p>}
@@ -580,6 +590,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
       </div>
 
       {upravit && pacientId && <NisLista id={pacientId} onAktualizovano={onAktualizovanoZNis} />}
+      {upravit && pacientId && <ProfilDitete id={pacientId} />}
 
       {zvyraznit && (
         <p className="s-box info" role="status">

@@ -10,6 +10,7 @@ import { useSyncExternalStore } from 'react';
 import cs from './cs.js';
 import en from './en.js';
 import uk from './uk.js';
+import csDite from './cs-dite.js';
 
 /** Nabízené jazyky. name = název v tom jazyce (aby ho každý poznal). hotovo = je přeložený. */
 export const LANGUAGES = [
@@ -70,9 +71,17 @@ export function useLang() {
   );
 }
 
+// Dětský režim (pacient je dítě): v češtině má přednost tykání z cs-dite.js. Nastavuje App.jsx
+// podle `dite` z backendu před vykreslením stránek.
+let dite = false;
+export function nastavDite(ano) {
+  dite = Boolean(ano);
+}
+export const jeDite = () => dite;
+
 /** Text v aktuálním jazyce, {proměnné} se dosadí z params. */
 export function t(key, params) {
-  let value = DICTS[current]?.[key] ?? DICTS[DEFAULT_LANG][key];
+  let value = (dite && current === 'cs' ? csDite[key] : undefined) ?? DICTS[current]?.[key] ?? DICTS[DEFAULT_LANG][key];
   if (value === undefined) {
     if (import.meta.env.DEV) console.warn(`[i18n] chybí text: ${key}`);
     return key;

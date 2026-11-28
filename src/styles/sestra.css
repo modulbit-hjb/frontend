@@ -373,7 +373,9 @@ button.s-ikona:focus-visible { outline: 3px solid var(--focus-ring); outline-off
 .cv-tlacitko[aria-expanded='true'] { border-color: var(--rano-700); box-shadow: 0 0 0 3px var(--rano-100); }
 .cv-tlacitko.prazdne span { color: var(--text-muted); }
 .cv-tlacitko svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--rano-700); stroke-width: 1.8; stroke-linecap: round; }
-.cv-tlacitko span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* datum se nezalamuje */
+/* Datum se nezalamuje, jen zkrátí „…“. Šířka 0 + flex: 1 → nedělá formulář širší než obrazovka
+   (nezalomitelný text by jinak na úzkém okně roztáhl stránku do strany). */
+.cv-tlacitko span { flex: 1 1 0; width: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cv-tlacitko span::first-letter { text-transform: uppercase; }
 /* Křížek je uvnitř pole vpravo, takže pole s ním je stejně široké jako bez něj. */
 .cv:has(.cv-smazat) .cv-tlacitko { padding-right: 44px; }
@@ -766,3 +768,38 @@ button.s-ikona:focus-visible { outline: 3px solid var(--focus-ring); outline-off
 .s-papir-radek { margin: 4px 0 0; }
 .s-papir-cas { font-weight: 700; margin-right: 4px; }
 .s-papir mark { background: transparent; color: inherit; text-decoration: underline wavy var(--pozor-text); text-underline-offset: 3px; }
+
+/* Dětský režim (Dite.jsx, Nahled.jsx) */
+.s-stitek.dite { display: inline-flex; align-items: center; gap: 4px; background: var(--krem-200); color: var(--ink-900); }
+.s-dite-stitky { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.s-dite-stitky .s-stitek { white-space: normal; }
+.s-dite-ikona { width: 1.1em; height: 1.1em; flex: none; }
+.s-dite-ikona path:first-child { fill: var(--white); stroke: var(--ink-900); stroke-width: 1.4; }
+.s-dite-ikona circle { fill: var(--ink-900); }
+.s-dite-ikona path:last-child { stroke: var(--ink-900); stroke-width: 1.4; stroke-linecap: round; }
+.s-dite { border-color: var(--krem-200); background: linear-gradient(var(--krem), var(--surface) 80px); }
+.s-dite-hlava { display: flex; gap: 12px; align-items: flex-start; }
+.s-dite-hlava > .s-dite-ikona { width: 40px; height: 40px; }
+.s-dite-hlava p { margin: 2px 0 0; }
+.s-dite-volba, .s-dite-profil { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.s-dite-volba legend, .s-dite-profil legend { font-family: var(--font-brand); font-weight: 700; margin-bottom: 4px; padding: 0; }
+.s-dite-volba label { display: flex; align-items: center; gap: 8px; }
+.s-dite-priznak { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.s-dite-priznak input { margin-top: 4px; }
+.s-dite-priznak > span { display: grid; gap: 2px; }
+.s-dite-volba input, .s-dite-priznak input { width: 18px; height: 18px; accent-color: var(--rano-700); flex: none; }
+.s-dite-ulozit { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; }
+.s-detska { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: start; margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: var(--krem); border-left: 4px solid var(--slunce-400); }
+.s-detska > .s-stitek { grid-column: 1; }
+.s-detska > p { margin: 0; grid-column: 2; }
+.s-detska .s-nahled-upravit { grid-column: 3; }
+.s-detska.ceka { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+@media (max-width: 640px) {
+  .s-detska { grid-template-columns: 1fr; }
+  .s-detska > p, .s-detska > .s-stitek, .s-detska .s-nahled-upravit { grid-column: 1; justify-self: start; }
+}
+details.s-dite > summary { list-style: none; cursor: pointer; }
+details.s-dite > summary::-webkit-details-marker { display: none; }
+details.s-dite > summary .s-dite-hlava::after { content: 'Změnit'; margin-left: auto; align-self: center; color: var(--primary); font-family: var(--font-brand); font-weight: 700; font-size: 0.9rem; text-decoration: underline; }
+details.s-dite[open] > summary .s-dite-hlava::after { content: 'Sbalit'; }
+details.s-dite > summary .s-dite-stitky { margin-top: 2px; }

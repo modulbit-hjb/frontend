@@ -19,6 +19,7 @@ import Poplach from './Poplach.jsx';
 import NovyUdaj from './NovyUdaj.jsx';
 import Nacitani, { Hodiny } from './Nacitani.jsx';
 import Nahled from './Nahled.jsx';
+import { DiteStitek } from './Dite.jsx';
 import Leky from './Leky.jsx';
 import { StavNis } from './Nis.jsx';
 import { rozdilKarty } from './rozdilKarty.js';
@@ -311,6 +312,7 @@ function Tabulka({ pacienti, archiv, akce, nerozumi = {}, onZmena }) {
                   {p.karta_id} · karta v{p.verze_karty}
                   {!archiv && p.sparovano > 0 && ' · tablet spárovaný'}
                 </div>
+                <DiteStitek dite={p.dite} />
               </td>
               {archiv ? (
                 <td className="s-pozn">{kratce(p.archivovan_at)}</td>

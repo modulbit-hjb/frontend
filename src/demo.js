@@ -48,3 +48,32 @@ export const demoPlan = {
     v('v1', 'vysledky', 'ano', 'Předoperační odběry: Bez překážek k operaci.', { nazev: 'Předoperační odběry', kdy: '2026-11-23T15:40:00+01:00' }),
   ],
 };
+
+// Dětský režim v demu (/?demo=1&dite=1): stejný plán, jak by ho sestra schválila pro dítě (8 let,
+// bojí se krve a jehel). Texty jsou ukázka toho, co připraví AI (backend internal/parafraze):
+// stejné časy, nic navíc. Pole z karty (nazev, lek) jen když je text obsahuje, jako na backendu.
+const DETSKE = {
+  z1: 'Nově: od 21:00 můžeš dostat lék na spaní. Nejpozději ve 22:00.',
+  j0: 'Teď můžeš jíst normální jídlo.',
+  j1: 'Od půlnoci (v úterý 24. 11. od 0:00) už nic nejez. Pít smíš do 24. 11. do 5:00.',
+  j2: 'V úterý 24. 11. od 5:00 už nic nepij, ani vodu. Jen malý doušek vody k ranním tabletám. Do 5:00 smíš pít vodu nebo čaj bez mléka.',
+  d1: 'Do půlnoci (do 0:00) jíš normální jídlo. Poslední jídlo sníš nejpozději do půlnoci.',
+  m1: 'Můžeš chodit, kam chceš. Platí to v úterý 24. 11. do 7:30.',
+  op: 'V úterý 24. 11. v 7:30 tě odvezou na operaci. Doktoři teď všechno chystají.',
+  k1: 'Ještě nevíme, jestli za tebou přijde další doktor.',
+  u1: 'Doktor se ti podívá na bříško ultrazvukem. Přesný čas zatím nevíme.',
+  p1: 'V úterý 24. 11. v 6:30 dostaneš lék, abys byl před operací klidný. Zapiješ ho douškem vody.',
+  l1: 'Když nebudeš moct usnout, můžeš dostat lék na spaní. Nejpozději ve 22:00.',
+  l2: 'Ráno dostaneš 1 tabletu na srdce a tlak. I v den operace, ráno v 6:00 s douškem vody.',
+  l3: 'Od půlnoci (v úterý 24. 11. od 0:00) lék na tlak zatím nebudeš brát. Ráno rozhodne doktor podle tlaku, který ti změří sestra.',
+  v1: 'Výsledky z vyšetření před operací: operaci nic nebrání.',
+};
+
+export const demoDite = { je: true, vek: 8, rucne: null, profil: ['strach_krev'] };
+
+/** Demo plán s dětskými texty. */
+export const demoPlanDite = () => ({
+  ...structuredClone(demoPlan),
+  dite: demoDite,
+  vety: demoPlan.vety.map((x) => (DETSKE[x.id] ? { ...x, text: DETSKE[x.id], nazev: null, duvod: null, lek: x.lek && { ...x.lek, cesta: null, davkovani: null, ucel: null, duvod_stavu: null, novy: false } } : x)),
+});

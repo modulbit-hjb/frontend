@@ -7,7 +7,7 @@
 // Bez značek ✓/✗ a bez červeného textu u vět: barvu nese jen pruh „Teď smíte / nesmíte“
 // a reakce pacienta. Co ještě nevíme, má místo času „?“, je šedé a je na konci.
 import { useEffect, useRef, useState } from 'react';
-import { t } from '../i18n/index.js';
+import { jeDite, t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
 import { cas, den, prvniVeta, rozdel } from '../plan.js';
 import { Ikona, IKONY_OBLASTI, PruhJidla, Vice, Zmeny, cilKarty, nahlasPlanu, nejiste, nevimeText, oblastiPlanu, smi } from '../components.jsx';
@@ -15,6 +15,7 @@ import { reaguj, upozorni } from '../api.js';
 import { nastaveni } from '../nastaveni.js';
 import Prehravac from '../Prehravac.jsx';
 import { useHlas } from '../hlas.js';
+import Polstik from '../Polstik.jsx';
 
 /** Jednodušší varianta pro n-té „Nerozumím“ (1 = první varianta). Když varianty dojdou, zůstane
  *  poslední. null = věta žádnou nemá. */
@@ -248,6 +249,7 @@ export default function CelyPlan() {
   return (
     <>
       <div className="plan-hlava">
+        {jeDite() && <Polstik nalada="ukazuje" className="plan-polstik" />}
         <h1 className="nadpis">{t('plan.title')}</h1>
         <p className="podnadpis">{t('plan.subtitle')}</p>
         {celkem > 0 && (

@@ -3,12 +3,13 @@
 // otevře kartu v Celém plánu) → léky → potřebujete něco (zavolat sestru) → odkaz na celý plán.
 // „Je mi špatně“ plave nad navigací na všech stránkách (src/JeMiSpatne.jsx).
 // Všechno z GET /api/pacient/plan (src/tablet.jsx). Text vět je od backendu, schválený sestrou.
-import { t } from '../i18n/index.js';
+import { jeDite, t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
 import { cas, den, hodina, jeNoc, prvniVeta, rozdel } from '../plan.js';
 import { Ikona, IKONY_OBLASTI, Lek, Menu, PruhJidla, Vice, Zmeny, cilKarty, nahlasPlanu, nejiste, nevimeText, oblastiPlanu, smi } from '../components.jsx';
 import Prehravac from '../Prehravac.jsx';
 import ZavolatSestru from '../ZavolatSestru.jsx';
+import Polstik, { PolstikRika } from '../Polstik.jsx';
 
 /** „Dnes“ / „Zítra“ / „Úterý 24. 11.“ */
 const denText = (iso, ted) => {
@@ -124,12 +125,23 @@ export default function Domu() {
   const souhrnText = p.jidlo.souhrn?.text;
   const detailJidla = souhrnText && !/^teď\b/i.test(souhrnText) ? souhrnText : null;
 
+  // Dětský režim: Polštík dítě přivítá (v noci spí) a ukazuje, co přijde.
+  const dite = jeDite();
+  const jeNocTed = noc(ted);
+
   return (
     <>
-      <div className="pozdrav">
-        <h1 className="nadpis">{pozdrav(ted)}</h1>
-        <p className="podnadpis">{t('domu.podnadpis')}</p>
-      </div>
+      {dite ? (
+        <PolstikRika nalada={jeNocTed ? 'spi' : 'mava'} className="pozdrav pozdrav-dite">
+          <h1 className="nadpis">{pozdrav(ted)}</h1>
+          <p className="podnadpis">{t(jeNocTed ? 'domu.podnadpisNoc' : 'domu.podnadpis')}</p>
+        </PolstikRika>
+      ) : (
+        <div className="pozdrav">
+          <h1 className="nadpis">{pozdrav(ted)}</h1>
+          <p className="podnadpis">{t('domu.podnadpis')}</p>
+        </div>
+      )}
 
       {nahlas.length > 0 && (
         <section className="poslech" aria-labelledby="poslech-nadpis">
@@ -150,7 +162,8 @@ export default function Domu() {
 
       {/* Sekce je vždy: událost s potvrzeným časem, jinak nejbližší věc z plánu, jinak „nic“. */}
       <section className="dalsi" aria-labelledby="dalsi-label">
-        <span className={`nebe ${noc(ted) ? 'mesic' : 'slunce'}`} aria-hidden="true" />
+        <span className={`nebe ${jeNocTed ? 'mesic' : 'slunce'}`} aria-hidden="true" />
+        {dite && p.dalsi && <Polstik nalada="ukazuje" className="dalsi-polstik" />}
         <p id="dalsi-label" className="dalsi-label">
           {t('dalsi.label')}
         </p>

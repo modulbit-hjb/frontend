@@ -1,7 +1,7 @@
 // Aplikace pacienta: hlavička, stránka podle #hash, nad navigací plovoucí „Je mi špatně“, dole navigace.
 // Stránky jsou v src/pages/, sdílené kousky v src/components.jsx, texty v src/i18n/.
 import { useEffect, useState } from 'react';
-import { t, useLang } from './i18n/index.js';
+import { nastavDite, t, useLang } from './i18n/index.js';
 import { TabletProvider, useTabletStav } from './tablet.jsx';
 import Parovani from './pages/Parovani.jsx';
 import PristupovyKlic from './pages/PristupovyKlic.jsx';
@@ -80,6 +80,11 @@ export default function App() {
   }
 
   const kdo = parovani.ja ?? {};
+  // Dětský režim (pacient je dítě): tykání v textech UI (i18n/cs-dite.js), maskot Polštík a dětský
+  // vzhled (app.css html[data-dite]). Nastavuje se před vykreslením stránek, aby t() už tykalo.
+  const dite = Boolean(parovani.plan?.dite ?? kdo.dite);
+  nastavDite(dite);
+  document.documentElement.toggleAttribute('data-dite', dite);
   // „Teď“ pacienta (simulovaný čas): při posunu času je hned vidět, že se plán posunul.
   const ted = denACas(parovani.plan?.sim_cas ?? kdo.sim_cas);
 

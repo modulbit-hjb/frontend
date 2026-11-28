@@ -124,6 +124,13 @@ export const schvalit = (planId, schvalil = 'sestra') => api(`/plany/${planId}/s
 export const vzato = (vetaId, hodnota) => api(`/vety/${vetaId}/vzato`, { metoda: 'PUT', telo: { vzato: hodnota, kdo: 'sestra' } });
 
 export const doplnit = (pacientId, udaj) => api(`/pacienti/${pacientId}/doplneny`, {metoda:'POST', telo: udaj});
+/** Dětský režim: rucne true/false (null = podle věku z karty), profil ['strach_krev','citlivy','autismus'].
+ *  → { dite: { je, vek, rucne, profil }, plan_id } ; plan_id = koncept, ve kterém se připravují dětské texty */
+export const nastavitDite = (id, { rucne, profil }) => api(`/pacienti/${id}/dite`, { metoda: 'PUT', telo: { rucne, profil, kdo: 'sestra' } });
+
+/** Oprava dětského textu věty v konceptu. '' = dítě uvidí původní text. */
+export const upravitDetskouVetu = (vetaId, text) => api(`/vety/${vetaId}`, { metoda: 'PATCH', telo: { text_detsky: text, kdo: 'sestra' } });
+
 /** Oprava textu věty v konceptu (před odesláním pacientovi). U schváleného plánu vrátí 409. */
 export const upravitVetu = (vetaId, text) => api(`/vety/${vetaId}`, { metoda: 'PATCH', telo: { text, kdo: 'sestra' } });
 
@@ -134,10 +141,25 @@ export const upravitVetu = (vetaId, text) => api(`/vety/${vetaId}`, { metoda: 'P
  * → { sim_cas, prepocet, ukazano, cekaNaSestru }
  */
 export async function posunoutCasAUkazat(id, simCas) {
-  const predtim = (await seznamPacientu()).find((p) => p.id === id)?.stav_planu;
+  const pacient = (await seznamPacientu()).find((p) => p.id === id);
+  const predtim = pacient?.stav_planu;
   const r = await posunoutCas(id, simCas);
   const cekaloNaSestru = predtim === 'ceka_na_schvaleni';
   const novyPlan = r.prepocet?.vysledek === 'novy_koncept' && r.prepocet.plan_id;
-  if (novyPlan && !cekaloNaSestru) await schvalit(r.prepocet.plan_id, 'posun času');
+  if (novyPlan && !cekaloNaSestru) {
+    // Dítě: nejdřív počkat na dětské texty, jinak by se schválil plán bez nich (dítě by vidělo původní texty).
+    if (pacient?.dite?.je) await pockejNaDetske(id);
+    await schvalit(r.prepocet.plan_id, 'posun času');
+  }
   return { ...r, ukazano: Boolean(novyPlan && !cekaloNaSestru), cekaNaSestru: cekaloNaSestru && r.prepocet?.vysledek !== 'beze_zmeny' };
+}
+
+/** Počká, až backend připraví dětské texty konceptu (každá věta má detsky_stav), nejdéle 2 minuty. */
+async function pockejNaDetske(id) {
+  const konec = Date.now() + 120000;
+  while (Date.now() < konec) {
+    const { koncept } = await plany(id);
+    if (!koncept || koncept.vety.every((v) => v.detsky_stav)) return;
+    await new Promise((hotovo) => setTimeout(hotovo, 1500));
+  }
 }

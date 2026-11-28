@@ -7,7 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { BezKlice, Nesparovano, ja as apiJa, plan as apiPlan, sparuj } from './api.js';
 import { pouzijVychozi } from './automatika.js';
-import { demoJa, demoPlan } from './demo.js';
+import { demoDite, demoJa, demoPlan, demoPlanDite } from './demo.js';
 import { t } from './i18n/index.js';
 
 const TabletContext = createContext(null);
@@ -23,8 +23,10 @@ export const TabletProvider = TabletContext.Provider;
 export function useTabletStav() {
   const demo = new URLSearchParams(location.search).has('demo');
   const [stav, setStav] = useState(demo ? 'sparovano' : 'nacitam');
-  const [ja, setJa] = useState(demo ? demoJa : null);
-  const [plan, setPlan] = useState(demo ? structuredClone(demoPlan) : null);
+  // ?demo=1&dite=1 → ukázka dětského režimu (src/demo.js demoPlanDite)
+  const diteDemo = demo && new URLSearchParams(location.search).has('dite');
+  const [ja, setJa] = useState(demo ? (diteDemo ? { ...demoJa, jmeno: 'Kuba Dvořák', dite: demoDite } : demoJa) : null);
+  const [plan, setPlan] = useState(demo ? (diteDemo ? demoPlanDite() : structuredClone(demoPlan)) : null);
   const [chybaKodu, setChybaKodu] = useState(null);
   const [vyrizeno, setVyrizeno] = useState(0);
   const [vyrizeni, setVyrizeni] = useState(null);

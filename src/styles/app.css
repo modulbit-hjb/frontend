@@ -1279,3 +1279,93 @@ html[data-kontrast='vysoky'] :is(.dlazdice, .potrebujete) { border-width: 2px; b
 @media (prefers-reduced-motion: reduce) { .dlazdice, .potrebujete-btn.zavolat { transition: none; } }
 /* Karta otevřená z dlaždice na Domů: dojede se k ní s mezerou nahoře */
 .den { scroll-margin-top: 24px; }
+
+/* ---------- Dětský režim (pacient je dítě, src/App.jsx → html[data-dite]) ----------
+   Maskot Polštík (src/Polstik.jsx), oblejší tvary, větší ikony, méně řádků textu.
+   Jen tokeny, žádné nové barvy. Pohyb Polštíka je krátký a klidný; vypne ho
+   prefers-reduced-motion i Nastavení → Méně pohybu. */
+html[data-dite] { --radius: 28px; --radius-sm: 22px; }
+html[data-dite] .dlazdice-ikona { width: 56px; height: 56px; padding: 12px; border-radius: 18px; background: var(--krem); }
+html[data-dite] .dlazdice-co { -webkit-line-clamp: 2; }
+html[data-dite] .navigace svg { width: 30px; height: 30px; }
+
+.polstik { display: block; overflow: visible; }
+.polstik-telo { fill: var(--white); stroke: var(--ink-900); stroke-width: 3; stroke-linejoin: round; }
+.polstik-steh { fill: none; stroke: var(--rano-300); stroke-width: 2; stroke-dasharray: 3 5; stroke-linecap: round; }
+.polstik-ruka { fill: var(--white); stroke: var(--ink-900); stroke-width: 2.6; }
+.polstik-cara { fill: none; stroke: var(--ink-900); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.polstik-oci circle { fill: var(--ink-900); }
+.polstik-oci .polstik-odlesk { fill: var(--white); }
+.polstik-tvare { fill: var(--slunce-300); opacity: 0.7; }
+.polstik-pusa { fill: none; stroke: var(--ink-900); stroke-width: 2.6; }
+.polstik-cepice-latka { fill: var(--rano-600); stroke: var(--ink-900); stroke-width: 2.4; stroke-linejoin: round; }
+.polstik-bambule { fill: var(--slunce-400); stroke: var(--ink-900); stroke-width: 2.4; }
+.polstik-zzz { fill: var(--rano-600); font-family: var(--font-brand); font-weight: 800; font-size: 14px; }
+.polstik-zzz text:last-child { font-size: 11px; }
+
+/* mávání: pár zamávání při příchodu, pak klid */
+.polstik-mavani { transform-box: view-box; transform-origin: 100px 58px; animation: polstik-mava 700ms ease-in-out 300ms 4 alternate; }
+@keyframes polstik-mava { from { transform: rotate(0); } to { transform: rotate(-16deg); } }
+/* ukazování: dvakrát kývne směrem k tomu, co přijde */
+.polstik-ukazuje .polstik-postava { animation: polstik-ukaz 600ms ease-in-out 400ms 4 alternate; }
+@keyframes polstik-ukaz { to { transform: translateX(4px); } }
+/* dýchání: 4 s nádech, 4 s výdech (JeMiSpatne.jsx DECH_MS) */
+.polstik-dycha .polstik-postava { transform-box: view-box; transform-origin: 60px 104px; animation: polstik-dech 4000ms ease-in-out infinite alternate; }
+@keyframes polstik-dech { from { transform: scale(0.94); } to { transform: scale(1.06); } }
+.polstik-zzz { animation: polstik-zzz 3s ease-in-out infinite alternate; }
+@keyframes polstik-zzz { to { transform: translateY(-4px); opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) {
+  .polstik-mavani, .polstik-ukazuje .polstik-postava, .polstik-zzz { animation: none; }
+  /* dýchání nese informaci (tempo nádechu), jen pomaleji a menší */
+  .polstik-dycha .polstik-postava { animation-name: polstik-dech-klid; }
+  @keyframes polstik-dech-klid { from { transform: scale(0.98); } to { transform: scale(1.02); } }
+}
+html[data-pohyb='klid'] .polstik-dycha .polstik-postava { animation: polstik-dech 4000ms ease-in-out infinite alternate !important; }
+
+/* Polštík říká: postavička + bublina */
+.polstik-rika { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 14px; }
+.polstik-rika > .polstik { width: 116px; }
+.polstik-bublina {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 2px solid var(--krem-200);
+  border-radius: var(--radius);
+}
+.polstik-bublina::before {
+  content: '';
+  position: absolute;
+  left: -11px;
+  top: calc(50% - 10px);
+  width: 18px;
+  height: 18px;
+  background: var(--surface);
+  border-left: 2px solid var(--krem-200);
+  border-bottom: 2px solid var(--krem-200);
+  transform: rotate(45deg);
+  border-bottom-left-radius: 4px;
+}
+.pozdrav-dite .nadpis { font-size: var(--fs-h2); }
+.pozdrav-dite .podnadpis { color: var(--text); margin-top: 0; }
+
+.dalsi-polstik { position: absolute !important; right: 10px; top: 10px; width: 78px; }
+html[data-dite] .dalsi-label, html[data-dite] .dalsi-cas { padding-right: 84px; }
+html[data-dite] .plan-hlava { position: relative; }
+html[data-dite] .plan-hlava .nadpis, html[data-dite] .plan-hlava .podnadpis { padding-right: 84px; }
+.plan-polstik { position: absolute; right: 0; top: -4px; width: 76px; }
+
+/* „Je mi špatně“ u dítěte: Polštík dýchá s ním, než přijde sestra */
+.zavolano:has(> .zavolano-polstik) { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.zavolano-polstik { width: 64px; }
+.dychani { display: grid; justify-items: center; gap: 6px; }
+.dychani-polstik { width: 104px; }
+.dychani-text { text-align: center; color: var(--lacneni-text); font-weight: 700; }
+.dychani-text strong { display: block; font-family: var(--font-brand); font-size: var(--fs-lead); }
+
+@media (max-width: 420px) {
+  .polstik-rika > .polstik { width: 88px; }
+  .dalsi-polstik { width: 64px; }
+  html[data-dite] .dalsi-label, html[data-dite] .dalsi-cas { padding-right: 66px; }
+}

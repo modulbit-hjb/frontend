@@ -4,7 +4,8 @@
 // plánem a celý nový plán (text věty jde opravit). Pacient ho uvidí až po „Poslat pacientovi“
 // (POST /api/plany/{id}/schvalit). Do té doby tablet ukazuje „Váš plán se mění, zeptejte se sestry“.
 import { useCallback, useEffect, useState } from 'react';
-import { plany, schvalit, seznamPacientu, upravitVetu } from './api.js';
+import { plany, schvalit, seznamPacientu, upravitDetskouVetu, upravitVetu } from './api.js';
+import { ProfilDitete } from './Dite.jsx';
 import { StavNis } from './Nis.jsx';
 import { OBLASTI } from '../plan.js';
 import { t } from '../i18n/index.js';
@@ -33,8 +34,85 @@ function porovnej(koncept, schvaleny) {
   };
 }
 
-/** Věta nového plánu: text, stav slovy a oprava textu (PATCH /api/vety/{id}). */
-function Veta({ veta, onZmena }) {
+/** Stav dětského textu slovy (detsky_stav z backendu). */
+const DETSKY = {
+  ok: { text: 'Pro dítě (AI)', tone: 'dite' },
+  upraveno: { text: 'Pro dítě (upraveno)', tone: 'dite' },
+  puvodni: { text: 'Dítě uvidí původní text', tone: 'neutral' },
+};
+
+/** Dětská verze věty pod originálem: co dítě uvidí, stav a oprava (PATCH text_detsky). */
+function DetskaVeta({ veta, onZmena }) {
+  const [upravuji, setUpravuji] = useState(false);
+  const [text, setText] = useState(veta.text_detsky ?? '');
+  const [ukladam, setUkladam] = useState(false);
+  const [chyba, setChyba] = useState(null);
+  const stav = DETSKY[veta.detsky_stav];
+
+  async function ulozit(novy) {
+    setUkladam(true);
+    setChyba(null);
+    try {
+      await upravitDetskouVetu(veta.id, novy);
+      setUpravuji(false);
+      onZmena();
+    } catch (e) {
+      setChyba(e.status === 409 ? 'Plán se mezitím změnil. Načtěte náhled znovu.' : e.message);
+    } finally {
+      setUkladam(false);
+    }
+  }
+
+  if (!veta.detsky_stav) {
+    return (
+      <div className="s-detska ceka" role="status">
+        <Hodiny /> Připravuji text pro dítě…
+      </div>
+    );
+  }
+  return (
+    <div className="s-detska">
+      <span className={`s-stitek ${stav?.tone ?? 'neutral'}`}>{stav?.text ?? veta.detsky_stav}</span>
+      {upravuji ? (
+        <div className="s-nahled-uprava">
+          <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label="Text věty pro dítě" />
+          {chyba && <p className="s-cas-chyba">{chyba}</p>}
+          <div className="s-nahled-tlacitka">
+            <button type="button" className="s-btn s-btn-sm s-btn-primary" onClick={() => ulozit(text.trim())} disabled={ukladam || !text.trim()}>
+              {ukladam ? <><Hodiny /> Ukládám…</> : 'Uložit text pro dítě'}
+            </button>
+            {veta.text_detsky && (
+              <button type="button" className="s-btn s-btn-sm" onClick={() => ulozit('')} disabled={ukladam}>
+                Ukázat dítěti původní text
+              </button>
+            )}
+            <button type="button" className="s-btn s-btn-sm" onClick={() => setUpravuji(false)}>
+              Zrušit
+            </button>
+          </div>
+          <p className="s-pozn">Tykejte, krátce. Nepřidávejte čas, dávku ani nic, co není v původní větě.</p>
+        </div>
+      ) : (
+        <>
+          <p>{veta.text_detsky ?? <span className="s-pozn">{veta.text}</span>}</p>
+          <button
+            type="button"
+            className="s-btn s-btn-text s-nahled-upravit"
+            onClick={() => {
+              setText(veta.text_detsky ?? veta.text);
+              setUpravuji(true);
+            }}
+          >
+            Upravit text pro dítě
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Věta nového plánu: text, stav slovy a oprava textu (PATCH /api/vety/{id}). U dítěte i dětský text. */
+function Veta({ veta, onZmena, dite = false }) {
   const [upravuji, setUpravuji] = useState(false);
   const [text, setText] = useState(veta.text);
   const [ukladam, setUkladam] = useState(false);
@@ -87,6 +165,7 @@ function Veta({ veta, onZmena }) {
           </button>
         </>
       )}
+      {dite && <DetskaVeta key={`${veta.detsky_stav}-${veta.text_detsky}`} veta={veta} onZmena={onZmena} />}
     </li>
   );
 }
@@ -156,6 +235,14 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
     return () => window.removeEventListener('planno-zmena', nacti);
   }, [id, nacti]);
 
+  // Dětské texty se připravují na pozadí; backend pošle událost, pro jistotu i dotaz každé 3 s.
+  const ceka = data?.dite?.je && data.koncept?.vety.some((v) => !v.detsky_stav);
+  useEffect(() => {
+    if (!ceka) return undefined;
+    const casovac = setInterval(nacti, 3000);
+    return () => clearInterval(casovac);
+  }, [ceka, nacti]);
+
   async function poslat() {
     setPosilam(true);
     setChybaOdeslani(null);
@@ -180,6 +267,7 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
   if (!data) return <Nacitani text="Připravuji náhled…" />;
 
   const { koncept, schvaleny } = data;
+  const dite = data.dite?.je ? data.dite : null;
   const zpet = `#/upravit/${id}`;
   const hlava = (
     <div className="s-hlava">
@@ -235,6 +323,8 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
   }
 
   const zmenyProPacienta = koncept.vety.filter((v) => v.oblast === 'zmena');
+  // U dítěte se schvaluje i dětský text: dokud se některý připravuje, odeslat nejde.
+  const pripravuji = dite ? koncept.vety.filter((v) => !v.detsky_stav).length : 0;
   const { pridane, zmenene, zmizi } = porovnej(koncept, schvaleny);
   const pocet = pridane.length + zmenene.length + zmizi.length;
   const oblast = (o) => t(`oblast.${o}`);
@@ -250,12 +340,23 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
 
       {kartaSekce}
 
+      {dite && (
+        <>
+          <ProfilDitete key={JSON.stringify(dite)} id={id} dite={dite} onUlozeno={nacti} sbalene />
+          <div className="s-box info" role="status">
+            <strong>Pacient je dítě.</strong> U každé věty vidíte originál a pod ním text pro dítě. Schvalujete obojí najednou.
+            Kde AI text nepřipravila nebo neprošel kontrolou pravidel, dítě uvidí původní text.
+            {!data.ai && ' AI pro dětské texty teď není zapnutá (na serveru chybí klíč OpenRouter), texty pro dítě můžete napsat ručně.'}
+          </div>
+        </>
+      )}
+
       <section className="s-sekce">
         <h2>Co pacient uvidí jako „Co se změnilo“</h2>
         {zmenyProPacienta.length ? (
           <ul className="s-nahled-zmeny">
             {zmenyProPacienta.map((v) => (
-              <Veta key={v.id} veta={v} onZmena={nacti} />
+              <Veta key={v.id} veta={v} onZmena={nacti} dite={Boolean(dite)} />
             ))}
           </ul>
         ) : (
@@ -300,7 +401,7 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
         </section>
       )}
 
-      <details className="s-sekce s-nahled-cely" open={!schvaleny}>
+      <details className="s-sekce s-nahled-cely" open={!schvaleny || Boolean(dite)}>
         <summary>
           <h2>Celý nový plán, jak ho pacient uvidí</h2>
         </summary>
@@ -312,7 +413,7 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
               <h3>{oblast(o)}</h3>
               <ul>
                 {vety.map((v) => (
-                  <Veta key={v.id} veta={v} onZmena={nacti} />
+                  <Veta key={v.id} veta={v} onZmena={nacti} dite={Boolean(dite)} />
                 ))}
               </ul>
             </div>
@@ -321,12 +422,20 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
       </details>
 
       <div className="s-ulozit">
-        <span className="s-pozn">{chybaOdeslani ? <span className="s-cas-chyba">{chybaOdeslani}</span> : 'Pacient uvidí změny až po odeslání.'}</span>
+        <span className="s-pozn">
+          {chybaOdeslani ? (
+            <span className="s-cas-chyba">{chybaOdeslani}</span>
+          ) : pripravuji ? (
+            `Připravuji texty pro dítě (zbývá ${pripravuji}). Odeslat půjde, až budou hotové.`
+          ) : (
+            'Pacient uvidí změny až po odeslání.'
+          )}
+        </span>
         <div className="s-nahled-tlacitka">
           <a href={zpet} className="s-btn">
             Zpět k úpravám
           </a>
-          <button type="button" className="s-btn s-btn-primary" onClick={poslat} disabled={posilam}>
+          <button type="button" className="s-btn s-btn-primary" onClick={poslat} disabled={posilam || pripravuji > 0}>
             {posilam ? <><Hodiny /> Posílám…</> : novy ? 'Poslat pacientovi a vytvořit kód' : 'Poslat pacientovi'}
           </button>
         </div>

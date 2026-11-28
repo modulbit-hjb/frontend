@@ -79,6 +79,14 @@ export default {
   'reakce.zavolatSestru': 'Zavolat sestru',
   'reakce.sestraJde': 'Sestra o vás ví a přijde vám to vysvětlit.',
 
+  // Čtení nahlas (přehrávač)
+  'hlas.prehrat': 'Přehrát',
+  'hlas.zastavit': 'Zastavit',
+  'hlas.znovu': 'Znovu',
+  'hlas.pomaleji': 'Pomaleji',
+  'hlas.cteSe': 'Čtu:',
+  'hlas.neumi': 'Tento tablet neumí číst nahlas. Když si nejste jistí, zeptejte se sestry.',
+
   // Celý plán
   'plan.title': 'Celý plán',
   'plan.subtitle': 'Všechno, co vás čeká.',

@@ -9,6 +9,7 @@ const VYCHOZI = {
   drzet: 2,
   kontrast: false, // vysoký kontrast: tmavší text a rámečky
   klid: false, // méně pohybu: bez animací (jako prefers-reduced-motion)
+  hlas: 1, // rychlost čtení nahlas (1 = normální), volbu v Nastavení přidá #22
 };
 
 function nacti() {

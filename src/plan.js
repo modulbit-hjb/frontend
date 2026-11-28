@@ -27,6 +27,13 @@ export function denACas(iso) {
   return `${d.charAt(0).toUpperCase() + d.slice(1)} · ${cas(iso)}`;
 }
 
+/** První věta textu (na krátký souhrn). „č. 3“ ani „24. 11.“ větu neukončí. */
+export const prvniVeta = (text) => (text ?? '').split(/(?<=[.!?])\s+(?=\p{Lu})/u)[0];
+
+/** Hodina (0–23) v čase pacienta. */
+export const hodina = (iso) =>
+  Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(iso ? new Date(iso) : new Date()));
+
 /** Je noc (20:00–6:00) v čase pacienta? */
 export function jeNoc(iso) {
   const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(iso ? new Date(iso) : new Date()));

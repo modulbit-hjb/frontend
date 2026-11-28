@@ -132,14 +132,16 @@ function Kolo({ label, hodnoty, value, onChange, format = String }) {
 }
 
 /**
- * @param value     ISO nebo null
- * @param onChange  (iso | null) => void
+ * @param value     ISO; null = „zatím nevíme“ (v kartě null = neznámé); undefined = nevyplněno
+ * @param onChange  (iso | null | undefined) => void; null = zvoleno „Zatím nevíme“, undefined = smazáno křížkem
  * @param prazdne   jde hodnotu smazat (nepovinné pole)
+ * @param nevime    jde zvolit „Zatím nevíme“ (výchozí: u nepovinného pole ano)
  */
-export default function CasVyber({ id, value, onChange, prazdne = true }) {
+export default function CasVyber({ id, value, onChange, prazdne = true, nevime = prazdne }) {
   const tedPacienta = useContext(CasPacientaContext);
   const [open, setOpen] = useState(false);
   const [nahoru, setNahoru] = useState(false); // málo místa pod polem → okénko nad ním
+  const [vpravo, setVpravo] = useState(false); // málo místa vpravo → okénko zarovnané k pravému okraji pole
   const obal = useRef(null);
   const mistni = doInputu(value); // „2026-11-28T13:00“ nebo ''
   const vychozi = mistni || doInputu(tedPacienta) || doInputu(new Date().toISOString());
@@ -150,6 +152,7 @@ export default function CasVyber({ id, value, onChange, prazdne = true }) {
     setMesic(rozloz(vychozi));
     const r = obal.current?.getBoundingClientRect();
     setNahoru(Boolean(r) && window.innerHeight - r.bottom < 470 && r.top > 470);
+    setVpravo(Boolean(r) && r.left + 600 > document.documentElement.clientWidth);
     const venku = (e) => !obal.current?.contains(e.target) && setOpen(false);
     const esc = (e) => e.key === 'Escape' && setOpen(false);
     document.addEventListener('pointerdown', venku);
@@ -162,6 +165,8 @@ export default function CasVyber({ id, value, onChange, prazdne = true }) {
   }, [open]);
 
   const nastav = (s) => onChange(zInputu(s));
+  const jeNevime = nevime && value === null; // čas zatím neznámý (ne jen nevyplněný)
+  const text = value ? popis.format(new Date(value)) : jeNevime ? 'Zatím nevíme' : null;
   const vybrane = mistni ? rozloz(mistni) : null;
   const zaklad = rozloz(vychozi);
 
@@ -186,27 +191,55 @@ export default function CasVyber({ id, value, onChange, prazdne = true }) {
 
   return (
     <div className="cv" ref={obal}>
-      <button id={id} type="button" className={`cv-tlacitko ${value ? '' : 'prazdne'}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3.5" y="5" width="17" height="15" rx="3" />
-          <path d="M3.5 10h17M8 3v4M16 3v4" />
-        </svg>
-        <span>{value ? popis.format(new Date(value)) : 'Vybrat datum a čas'}</span>
+      <button
+        id={id}
+        type="button"
+        className={`cv-tlacitko ${value ? '' : jeNevime ? 'nevime' : 'prazdne'}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {jeNevime ? (
+          // otazník = čas neznámý
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M9.4 9.4a2.7 2.7 0 1 1 3.8 2.5c-.8.4-1.2.9-1.2 1.7M12 17h.01" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="15" rx="3" />
+            <path d="M3.5 10h17M8 3v4M16 3v4" />
+          </svg>
+        )}
+        <span>{text ?? 'Vybrat datum a čas'}</span>
       </button>
-      {value && prazdne && (
-        <button type="button" className="cv-smazat" aria-label="Smazat čas" onClick={() => onChange(null)}>
+      {(value || jeNevime) && prazdne && (
+        <button type="button" className="cv-smazat" aria-label="Smazat čas" onClick={() => onChange(undefined)}>
           ×
         </button>
       )}
 
       {open && (
-        <div className={`cv-okno ${nahoru ? 'nahoru' : ''}`} role="dialog" aria-label="Vybrat datum a čas">
+        <div className={`cv-okno ${nahoru ? 'nahoru' : ''} ${vpravo ? 'vpravo' : ''}`} role="dialog" aria-label="Vybrat datum a čas">
           <div className="cv-rychle">
             {rychle.map(([label, s]) => (
               <button key={label} type="button" className="cv-chip" onClick={() => nastav(s)}>
                 {label}
               </button>
             ))}
+            {nevime && (
+              <button
+                type="button"
+                className={`cv-chip nevime ${jeNevime ? 'on' : ''}`}
+                aria-pressed={jeNevime}
+                onClick={() => {
+                  onChange(null);
+                  setOpen(false);
+                }}
+              >
+                ? Zatím nevíme
+              </button>
+            )}
           </div>
 
           <div className="cv-telo">
@@ -265,7 +298,7 @@ export default function CasVyber({ id, value, onChange, prazdne = true }) {
           </div>
 
           <div className="cv-paticka">
-            <span>{value ? popis.format(new Date(value)) : 'Zatím nevybráno'}</span>
+            <span>{text ?? 'Zatím nevybráno'}</span>
             <button type="button" className="s-btn s-btn-sm s-btn-primary" onClick={() => setOpen(false)}>
               Hotovo
             </button>

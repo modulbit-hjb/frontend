@@ -26,6 +26,18 @@
     .ok { border-color: #08683f; background: #ddf5e8; color: #0a5c3a; }
     .chyba { border-color: #a12818; background: #fde1dc; color: #8f2416; }
     [hidden] { display: none !important; }
+    h2 { margin: 0; font-size: 1.15rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 6px; border-top: 1px solid #e6e5f0; vertical-align: top; }
+    th { font-size: 0.85rem; color: #3f3c70; border-top: 0; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #f0f2fd; }
+    tr.budouci td { color: #6b6894; }
+    td.kdy { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .stitek { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+    .stitek.vi { background: #ddf5e8; color: #0a5c3a; }
+    .stitek.ceka { background: #ececf4; color: #3f3c70; }
+    .stitek.nikdy { background: #fdf0d5; color: #7a4a00; }
   </style>
 </head>
 <body>
@@ -61,6 +73,17 @@
     </section>
 
     <div id="zprava" class="zprava" hidden role="status"></div>
+
+    <section id="zaznamy" hidden>
+      <div>
+        <h2>Kdy se to nemocnice dozví</h2>
+        <div class="pozn">Údaje z karty podle času, kdy o nich nemocnice ví („známo od“). Pacient je uvidí, až jeho čas dojde k tomuto okamžiku. Klepnutím na řádek nastavíte čas simulace. Nové položky od sestry dostanou čas pacienta.</div>
+      </div>
+      <table>
+        <thead><tr><th>Ví od</th><th>Co</th><th>Pacient</th></tr></thead>
+        <tbody id="zaznamy-telo"></tbody>
+      </table>
+    </section>
   </main>
 
   <script>
@@ -101,6 +124,7 @@
     let okamziky = []; // ms, seřazené
     let ted = null;    // simulovaný čas vybraného pacienta v ms
     let pracuji = false;
+    let karta = null;  // poslední verze karty vybraného pacienta (pro „Kdy se to nemocnice dozví“)
 
     function zprava(text, ok) {
       const z = $('zprava');
@@ -140,6 +164,57 @@
       }
       s.disabled = pracuji || !vse.length;
       $('posuvnik-cas').textContent = '';
+      vykresliZaznamy();
+    }
+
+    // ---- kdy se to nemocnice dozví (znamo_od z karty) ----
+    const hodiny = new Intl.DateTimeFormat('cs-CZ', { timeZone: TZ, day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const za = (ms) => {
+      const min = Math.round(ms / MIN);
+      return min < 60 ? `za ${min} min` : min < 1440 ? `za ${Math.floor(min / 60)} h ${min % 60 ? (min % 60) + ' min' : ''}` : `za ${Math.round(min / 1440)} d`;
+    };
+    const STAVY = { zvazovano: 'zvažuje se', indikovano: 'indikováno', objednano: 'objednáno', pripravuje_se: 'připravuje se', transport: 'transport', probiha: 'probíhá', dokonceno: 'hotovo', zruseno: 'zrušeno', odlozeno: 'odloženo', vysledek_dostupny: 'výsledek dostupný', snimky_dostupne: 'snímky dostupné', povoleno: 'povoleno' };
+
+    /** Řádky: { t (ms), co, nikdy } ze všech částí karty, seřazené podle času. */
+    function zaznamyKarty(k) {
+      const r = [];
+      const pridej = (iso, co, nikdy) => { const t = Date.parse(iso); if (!Number.isNaN(t)) r.push({ t, co, nikdy }); };
+      pridej(k.pacient?.znamo_od, `Pacient: ${k.pacient?.jmeno ?? ''}`);
+      const d = k.hospitalizace?.pracovni_diagnoza;
+      if (d?.znamo_od) pridej(d.znamo_od, 'Pracovní diagnóza', d.sdeleni && d.sdeleni !== 'lze_sdelit' ? 'nesdělit' : null);
+      for (const o of k.ordinace ?? []) pridej(o.znamo_od, `${o.id} · ${o.nazev || o.typ}`);
+      for (const u of k.udalosti ?? []) {
+        const nikdy = u.sdeleni && u.sdeleni !== 'lze_sdelit' ? 'nesdělit' : null;
+        for (const h of u.historie ?? []) pridej(h.znamo_od ?? h.cas, `${u.id} · ${u.nazev || u.typ}: ${STAVY[h.stav] ?? h.stav}`, nikdy);
+      }
+      for (const v of k.vysledky ?? []) {
+        const osobne = v.sdeleni === 'az_po_osobnim_sdeleni';
+        const neuvolneno = v.sdeleni === 'po_uvolneni_lekarem' && !v.uvolneno_od;
+        pridej(v.znamo_od, `${v.id} · výsledek ${v.nazev || v.typ}`, osobne ? 'jen osobně' : neuvolneno ? 'neuvolněno' : null);
+        if (v.sdeleni === 'po_uvolneni_lekarem' && v.uvolneno_od) pridej(v.uvolneno_od, `${v.id} · lékař uvolnil výsledek`);
+      }
+      for (const p of k.pomucky ?? []) pridej(p.znamo_od, `${p.id} · ${p.nazev || 'pomůcka'}`);
+      return r.sort((a, b) => a.t - b.t);
+    }
+
+    function vykresliZaznamy() {
+      const telo = $('zaznamy-telo');
+      $('zaznamy').hidden = !vybrany() || !karta;
+      if (!karta) return;
+      telo.replaceChildren(...zaznamyKarty(karta).map((z) => {
+        const tr = document.createElement('tr');
+        const vi = ted != null && z.t <= ted;
+        tr.className = vi ? '' : 'budouci';
+        const td = (text, cls) => { const x = document.createElement('td'); if (cls) x.className = cls; x.textContent = text; return x; };
+        const stitek = document.createElement('span');
+        stitek.className = 'stitek ' + (z.nikdy ? 'nikdy' : vi ? 'vi' : 'ceka');
+        stitek.textContent = z.nikdy ? `neuvidí (${z.nikdy})` : vi ? 'vidí' : ted != null ? za(z.t - ted) : '–';
+        const tdS = document.createElement('td'); tdS.append(stitek);
+        tr.append(td(hodiny.format(new Date(z.t)), 'kdy'), td(z.co), tdS);
+        tr.title = 'Nastavit čas simulace na ' + kdy(z.t);
+        tr.addEventListener('click', () => nastav(z.t));
+        return tr;
+      }));
     }
 
     async function nactiPacienty() {
@@ -153,10 +228,12 @@
 
     async function nactiVybraneho() {
       const p = vybrany();
-      okamziky = []; ted = null;
+      okamziky = []; ted = null; karta = null;
       if (p) {
         ted = p.sim_cas ? Date.parse(p.sim_cas) : null;
-        okamziky = ((await api(`/pacienti/${p.id}/okamziky`)).okamziky ?? []).map(Date.parse).sort((a, b) => a - b);
+        const [o, k] = await Promise.all([api(`/pacienti/${p.id}/okamziky`), api(`/pacienti/${p.id}/karta`).catch(() => null)]);
+        okamziky = (o.okamziky ?? []).map(Date.parse).sort((a, b) => a - b);
+        karta = k?.karta ?? null;
       }
       vykresli();
     }
@@ -166,14 +243,22 @@
       if (!p || pracuji) return;
       pracuji = true; vykresli();
       try {
+        // Posun času se pacientovi ukáže hned: nový plán k tomuto času rovnou schválíme
+        // (plynutí času nepotvrzuje sestra). Když už čekaly neodeslané změny od sestry,
+        // neschvalujeme nic – odešly by i ty; pošle je sestra v náhledu (/sestra).
+        const predtim = ((await api('/pacienti')).pacienti ?? []).find((x) => x.id === p.id)?.stav_planu;
         const r = await api(`/pacienti/${p.id}/sim-cas`, 'PUT', { sim_cas: zInputu(doInputu(ms)), kdo: 'porota' });
         ted = Date.parse(r.sim_cas);
         p.sim_cas = r.sim_cas;
         const v = r.prepocet?.vysledek;
+        const cekaloNaSestru = predtim === 'ceka_na_schvaleni';
+        if (v === 'novy_koncept' && r.prepocet.plan_id && !cekaloNaSestru) {
+          await api(`/plany/${r.prepocet.plan_id}/schvalit`, 'POST', { schvalil: 'posun času' });
+        }
         zprava(`Čas nastaven na ${kdy(ted)}. ` + (
-          v === 'novy_koncept' ? `Plán se změnil (počet změn: ${r.prepocet.zmen}), čeká na schválení sestrou.`
-          : v === 'beze_zmeny' ? 'Plán se nezměnil.'
-          : v === 'koncept_beze_zmeny' ? 'Čekající koncept se nezměnil.' : ''), true);
+          cekaloNaSestru && v !== 'beze_zmeny' ? 'Čekají ale neodeslané změny od sestry – pacient plán uvidí, až je sestra pošle.'
+          : v === 'novy_koncept' ? `Pacient vidí plán k tomuto času (počet změn: ${r.prepocet.zmen}).`
+          : 'Plán se nezměnil.'), true);
       } catch (e) {
         zprava('Čas se nepodařilo nastavit: ' + e.message, false);
       } finally {

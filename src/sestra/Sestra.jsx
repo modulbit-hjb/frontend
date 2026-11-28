@@ -5,16 +5,23 @@
 //   #/upravit/{id}  upravit pacienta (uloží novou verzi karty)
 //   #/kod/{id}      kód pro tablet (6 číslic, 30 minut, jde vygenerovat znovu)
 //   #/udaj/{id}     nový údaj (živá změna od garanta)
+//   #/leky/{id}     léky: sestra odškrtává, že si je pacient vzal (tablet jen ukazuje)
+//   #/nahled/{id}   náhled změn → Poslat pacientovi (až pak je pacient uvidí); /novy = pak kód
 //
 // Archivovaného pacienta jde přidat znovu (stejná karta): vznikne nový pacient s verzí 1
 // a archivovaný zůstane v archivu. Obnovit ho pak nejde, dokud je aktivní ten nový.
 import { useCallback, useEffect, useState } from 'react';
-import { archivovat, nacistKartu, obnovit, otevrenaUpozorneni, plany, seznamPacientu } from './api.js';
+import { archivovat, nacistKartu, obnovit, otevrenaUpozorneni, plany, seznamPacientu, vyridit } from './api.js';
 import { kratce } from '../cas.js';
 import NovyPacient from './NovyPacient.jsx';
 import KodTabletu from './KodTabletu.jsx';
 import Poplach from './Poplach.jsx';
 import NovyUdaj from './NovyUdaj.jsx';
+import Nacitani, { Hodiny } from './Nacitani.jsx';
+import Nahled from './Nahled.jsx';
+import Leky from './Leky.jsx';
+import { StavNis } from './Nis.jsx';
+import { rozdilKarty } from './rozdilKarty.js';
 
 const STAV_PLANU = {
   ceka_na_schvaleni: { text: 'Čeká na schválení', tone: 'pozor' },
@@ -34,12 +41,11 @@ function useHash() {
 
 const jdi = (h) => (location.hash = h);
 
-/** Seznam pacientů (aktivní nebo archiv), obnovuje se každých 10 s. */
-/** Seznam pacientů (aktivní nebo archiv) + věty, kterým aktivní pacienti nerozumí.
+/** Seznam pacientů (aktivní nebo archiv) + věty, kterým aktivní pacienti nerozumí, a zavolání sestry.
  *  Obnovuje se hned po události z backendu (Poplach.jsx pošle „planno-zmena“) a každých 10 s. */
 function usePacienti(archiv) {
   const [pacienti, setPacienti] = useState(null);
-  const [nerozumi, setNerozumi] = useState({}); // pacient_id → [{ veta_text, vytvoreno_at }, …]
+  const [nerozumi, setNerozumi] = useState({}); // pacient_id → [{ typ, veta_text, vytvoreno_at, prijato_at }, …] (otevřená upozornění)
   const [chyba, setChyba] = useState(null);
   const nacti = useCallback(() => {
     seznamPacientu({ archiv })
@@ -52,7 +58,7 @@ function usePacienti(archiv) {
       otevrenaUpozorneni()
         .then((u) => {
           const m = {};
-          for (const x of u.filter((x) => x.typ === 'nerozumi')) (m[x.pacient_id] ??= []).push(x);
+          for (const x of u) (m[x.pacient_id] ??= []).push(x);
           setNerozumi(m);
         })
         .catch(() => {});
@@ -92,7 +98,7 @@ function PotvrditArchivaci({ pacient, onAno, onNe }) {
               await onAno();
             }}
           >
-            {busy ? 'Archivuji…' : 'Archivovat'}
+            {busy ? <><Hodiny /> Archivuji…</> : 'Archivovat'}
           </button>
         </div>
       </div>
@@ -100,7 +106,7 @@ function PotvrditArchivaci({ pacient, onAno, onNe }) {
   );
 }
 
-// --- ikona „nerozumí“: po kliknutí ukáže, čemu konkrétně -------------------------
+// --- ikony ve sloupci Upozornění: „Je mi špatně“ a „volá sestru / nerozumí“ --------
 
 const hodiny = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', hour: 'numeric', minute: '2-digit' });
 
@@ -120,43 +126,155 @@ async function upravitVetu(pacientId, vetaId) {
   jdi(`#/upravit/${pacientId}${zdroj ? `/${zdroj}` : ''}`);
 }
 
-function Nerozumi({ pacient, pocet, vety }) {
+/** Výstražný trojúhelník „Je mi špatně“: svítí červeně a je větší, dokud je upozornění otevřené.
+ *  Poplach přes celou obrazovku ukazuje Poplach.jsx; jeho „Jdu tam“ ho jen přijme. Vyřídit jde
+ *  tady: klik na trojúhelník → „Vyřízeno“. */
+function JeMiSpatne({ pacient, polozky, onZmena }) {
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(null);
+  const aktivni = polozky.length > 0;
+
+  async function vyrizeno(id) {
+    setBusy(id);
+    try {
+      await vyridit(id);
+    } catch {
+      // 409 = už vyřízené (jiná sestra / pacient odvolal) – stejně načteme znovu
+    }
+    setBusy(null);
+    setOpen(false);
+    onZmena();
+  }
+
   return (
     <span className="s-nerozumi-obal">
-      <button type="button" className="s-ikona-nerozumi" aria-expanded={open} onClick={() => setOpen(!open)} title="Čemu pacient nerozumí">
+      <button
+        type="button"
+        className={`s-ikona s-ikona-zle${aktivni ? ' on' : ''}`}
+        aria-expanded={aktivni ? open : undefined}
+        disabled={!aktivni}
+        onClick={() => setOpen(!open)}
+        aria-label={aktivni ? 'Pacientovi je špatně – zobrazit' : 'Je mi špatně – nehlásí'}
+        title={aktivni ? 'Pacientovi je špatně' : 'Je mi špatně: nehlásí'}
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="11" />
-          <path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.7M12 17.2h.01" />
+          <path className="s-ikona-tvar" d="M12 2.6 22.4 20.6H1.6z" />
+          <path className="s-ikona-znak" d="M12 9v5.2M12 17.4h.01" />
         </svg>
-        Nerozumí {pocet}
       </button>
-      {open && (
-        <div className="s-nerozumi-panel" role="dialog" aria-label={`Čemu ${pacient.jmeno} nerozumí`}>
+      {aktivni && open && (
+        <div className="s-nerozumi-panel s-panel-zle" role="dialog" aria-label={`${pacient.jmeno}: je mi špatně`}>
           <div className="s-nerozumi-hlava">
-            <strong>{pacient.jmeno} nerozumí:</strong>
+            <strong>{pacient.jmeno}: je mi špatně</strong>
             <button type="button" className="s-btn s-btn-text" onClick={() => setOpen(false)}>
               Zavřít
             </button>
           </div>
-          {vety.length ? (
-            <ul>
-              {vety.map((v) => (
-                <li key={v.id}>
-                  <p>„{v.veta_text}“</p>
-                  <div className="s-nerozumi-radek">
-                    <small>od {hodiny.format(new Date(v.vytvoreno_at))}</small>
-                    <button type="button" className="s-btn s-btn-sm" onClick={() => upravitVetu(pacient.id, v.veta_id)}>
-                      Upravit v kartě
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="s-pozn">Načítám…</p>
+          <ul>
+            {polozky.map((v) => (
+              <li key={v.id}>
+                <p>
+                  {v.prijato_at
+                    ? `Sestra jde od ${hodiny.format(new Date(v.prijato_at))}`
+                    : 'Zatím nikdo nejde'}
+                </p>
+                <div className="s-nerozumi-radek">
+                  <small>nahlášeno {hodiny.format(new Date(v.vytvoreno_at))}</small>
+                  <button type="button" className="s-btn s-btn-sm s-btn-primary" disabled={busy === v.id} onClick={() => vyrizeno(v.id)}>
+                    {busy === v.id ? <><Hodiny /> Potvrzuji…</> : 'Vyřízeno'}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="s-pozn">Svítí, dokud nekliknete na „Vyřízeno“.</p>
+        </div>
+      )}
+    </span>
+  );
+}
+
+/** Kolečko s otazníkem: pacient volá sestru nebo něčemu nerozumí. Rozsvítí se oranžově a zvětší
+ *  (bez obrazovky přes celou stránku). Klik ukáže, co pacient chce; zavolání jde vyřídit. */
+function Otaznik({ pacient, aktivni, polozky, onZmena }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(null);
+  const volani = polozky.filter((x) => x.typ === 'zavolat_sestru');
+  const vety = polozky.filter((x) => x.typ === 'nerozumi');
+
+  async function jduTam(id) {
+    setBusy(id);
+    try {
+      await vyridit(id);
+    } catch {
+      // 409 = už vyřízené (jiná sestra / pacient odvolal) – stejně načteme znovu
+    }
+    setBusy(null);
+    onZmena();
+  }
+
+  return (
+    <span className="s-nerozumi-obal">
+      <button
+        type="button"
+        className={`s-ikona s-ikona-otaznik${aktivni ? ' on' : ''}`}
+        aria-expanded={aktivni ? open : undefined}
+        disabled={!aktivni}
+        onClick={() => setOpen(!open)}
+        aria-label={aktivni ? 'Pacient chce sestru nebo něčemu nerozumí – zobrazit' : 'Volá sestru / nerozumí – nehlásí'}
+        title={aktivni ? 'Co pacient chce' : 'Volá sestru / nerozumí: nehlásí'}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle className="s-ikona-tvar" cx="12" cy="12" r="10.4" />
+          <path className="s-ikona-znak" d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.7M12 17.2h.01" />
+        </svg>
+      </button>
+      {aktivni && open && (
+        <div className="s-nerozumi-panel" role="dialog" aria-label={`Co chce ${pacient.jmeno}`}>
+          <div className="s-nerozumi-hlava">
+            <strong>{pacient.jmeno}</strong>
+            <button type="button" className="s-btn s-btn-text" onClick={() => setOpen(false)}>
+              Zavřít
+            </button>
+          </div>
+          {!polozky.length && <Nacitani />}
+          {volani.length > 0 && (
+            <>
+              <p className="s-panel-nadpis">Volá sestru</p>
+              <ul>
+                {volani.map((v) => (
+                  <li key={v.id}>
+                    {v.veta_text && <p>U věty: „{v.veta_text}“</p>}
+                    <div className="s-nerozumi-radek">
+                      <small>od {hodiny.format(new Date(v.vytvoreno_at))}</small>
+                      <button type="button" className="s-btn s-btn-sm s-btn-primary" disabled={busy === v.id} onClick={() => jduTam(v.id)}>
+                        {busy === v.id ? <><Hodiny /> Potvrzuji…</> : 'Jdu tam'}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
-          <p className="s-pozn">Zmizí, až pacient u věty dá „Rozumím“.</p>
+          {vety.length > 0 && (
+            <>
+              <p className="s-panel-nadpis">Nerozumí</p>
+              <ul>
+                {vety.map((v) => (
+                  <li key={v.id}>
+                    <p>„{v.veta_text}“</p>
+                    <div className="s-nerozumi-radek">
+                      <small>od {hodiny.format(new Date(v.vytvoreno_at))}</small>
+                      <button type="button" className="s-btn s-btn-sm" onClick={() => upravitVetu(pacient.id, v.veta_id)}>
+                        Upravit v kartě
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="s-pozn">Zmizí, až pacient u věty dá „Rozumím“.</p>
+            </>
+          )}
         </div>
       )}
     </span>
@@ -165,7 +283,7 @@ function Nerozumi({ pacient, pocet, vety }) {
 
 // --- tabulka pacientů (aktivní i archiv) ----------------------------------------
 
-function Tabulka({ pacienti, archiv, akce, nerozumi = {} }) {
+function Tabulka({ pacienti, archiv, akce, nerozumi = {}, onZmena }) {
   return (
     <table className="s-tabulka">
       <thead>
@@ -198,15 +316,29 @@ function Tabulka({ pacienti, archiv, akce, nerozumi = {} }) {
                 <td className="s-pozn">{kratce(p.archivovan_at)}</td>
               ) : (
                 <td>
-                  <span className={`s-stitek ${stav.tone}`}>{stav.text}</span>
+                  {p.stav_planu === 'ceka_na_schvaleni' ? (
+                    <a href={`#/nahled/${p.id}`} className={`s-stitek ${stav.tone} s-stitek-odkaz`}>
+                      {stav.text}
+                    </a>
+                  ) : (
+                    <span className={`s-stitek ${stav.tone}`}>{stav.text}</span>
+                  )}
                 </td>
               )}
               {!archiv && (
                 <td className="s-stred">
-                  <div className="s-znacky">
-                    {up.je_mi_zle > 0 && <span className="s-stitek chyba">Je mu/jí zle</span>}
-                    {up.zavolat_sestru > 0 && <span className="s-stitek pozor">Volá sestru</span>}
-                    {up.nerozumi > 0 && <Nerozumi pacient={p} pocet={up.nerozumi} vety={nerozumi[p.id] ?? []} />}
+                  <div className="s-znacky s-ikony">
+                    <JeMiSpatne
+                      pacient={p}
+                      polozky={(nerozumi[p.id] ?? []).filter((x) => x.typ === 'je_mi_zle')}
+                      onZmena={onZmena}
+                    />
+                    <Otaznik
+                      pacient={p}
+                      aktivni={up.zavolat_sestru > 0 || up.nerozumi > 0}
+                      polozky={(nerozumi[p.id] ?? []).filter((x) => x.typ !== 'je_mi_zle')}
+                      onZmena={onZmena}
+                    />
                   </div>
                 </td>
               )}
@@ -222,7 +354,8 @@ function Tabulka({ pacienti, archiv, akce, nerozumi = {} }) {
 
 // --- aktivní pacienti -----------------------------------------------------------
 
-function Pacienti({ zprava }) {
+/** @param odeslano  id pacienta, kterému sestra právě poslala plán → pod hláškou stav zápisu do NIS */
+function Pacienti({ zprava, odeslano }) {
   const { pacienti, nerozumi, chyba, nacti } = usePacienti(false);
   const [archivovany, setArchivovany] = useState(null);
   const [hlaska, setHlaska] = useState(null);
@@ -241,19 +374,32 @@ function Pacienti({ zprava }) {
           {hlaska?.text ?? zprava}
         </div>
       )}
+      {!hlaska && zprava && odeslano && <StavNis id={odeslano} />}
       {chyba && (
         <div className="s-box chyba" role="alert">
           Seznam pacientů se nepodařilo načíst: {chyba.message} Běží backend?
         </div>
       )}
 
+      {!pacienti && !chyba && <Nacitani text="Načítám pacienty…" />}
       {pacienti && !pacienti.length && <p className="s-prazdno">Zatím tu nikdo není. Přidejte prvního pacienta.</p>}
       {pacienti?.length > 0 && (
         <Tabulka
           pacienti={pacienti}
           nerozumi={nerozumi}
+          onZmena={nacti}
           akce={(p) => (
             <>
+              {p.stav_planu === 'ceka_na_schvaleni' && (
+                <a href={`#/nahled/${p.id}`} className="s-btn s-btn-sm s-btn-primary">
+                  Náhled a odeslání
+                </a>
+              )}
+              {p.stav_planu === 'schvaleno' && (
+                <a href={`#/leky/${p.id}`} className="s-btn s-btn-sm">
+                  Léky
+                </a>
+              )}
               <a href={`#/kod/${p.id}`} className="s-btn s-btn-sm">
                 Kód pro tablet
               </a>
@@ -335,6 +481,7 @@ function Archiv() {
         </div>
       )}
 
+      {!pacienti && !chyba && <Nacitani text="Načítám archiv…" />}
       {pacienti && !pacienti.length && <p className="s-prazdno">Archiv je prázdný.</p>}
       {pacienti?.length > 0 && (
         <Tabulka
@@ -342,7 +489,7 @@ function Archiv() {
           pacienti={pacienti}
           akce={(p) => (
             <button type="button" className="s-btn s-btn-sm" disabled={busy === p.id} onClick={() => obnov(p)}>
-              {busy === p.id ? 'Obnovuji…' : 'Obnovit'}
+              {busy === p.id ? <><Hodiny /> Obnovuji…</> : 'Obnovit'}
             </button>
           )}
         />
@@ -371,13 +518,35 @@ function Upravit({ id, zvyraznit, onUlozeno }) {
       </div>
     );
   }
-  if (!data) return <p className="s-pozn">Načítám kartu…</p>;
-  return <NovyPacient key={id} upravit={data} simCas={simCas} pacientId={id} onSimCas={setSimCas} zvyraznit={zvyraznit} onUlozeno={onUlozeno} />;
+  if (!data) return <Nacitani text="Načítám kartu…" />;
+
+  // Nová verze karty z NIS → stejně jako po uložení: náhled s tím, co se v kartě změnilo.
+  async function zNis(r) {
+    const { karta } = await nacistKartu(id);
+    onUlozeno({
+      verze: r.verze,
+      zmenyKarty: rozdilKarty(data.karta, karta),
+      zprava: `Karta načtená z nemocničního systému, verze ${r.verze}.`,
+    });
+  }
+
+  return (
+    <NovyPacient
+      key={id}
+      upravit={data}
+      simCas={simCas}
+      pacientId={id}
+      onSimCas={setSimCas}
+      zvyraznit={zvyraznit}
+      onUlozeno={onUlozeno}
+      onAktualizovanoZNis={zNis}
+    />
+  );
 }
 
 // --- kód pro tablet ------------------------------------------------------------
 
-function Kod({ id, novy, zprava }) {
+function Kod({ id, novy, zprava, odeslano }) {
   const { pacienti } = usePacienti(false);
   const pacient = pacienti?.find((p) => p.id === id) ?? (novy?.id === id ? novy : null);
   return (
@@ -393,7 +562,8 @@ function Kod({ id, novy, zprava }) {
           {zprava}
         </div>
       )}
-      {pacient ? <KodTabletu pacient={pacient} /> : <p className="s-pozn">Načítám pacienta…</p>}
+      {odeslano === id && <StavNis id={id} />}
+      {pacient ? <KodTabletu pacient={pacient} /> : <Nacitani text="Načítám pacienta…" />}
     </>
   );
 }
@@ -404,11 +574,16 @@ export default function Sestra() {
   const hash = useHash();
   const [zprava, setZprava] = useState(null);
   const [novy, setNovy] = useState(null); // právě přidaný pacient { id, jmeno }
+  const [zmenyKarty, setZmenyKarty] = useState(null); // po úpravě: { id, verze, zmeny } pro náhled
+  const [odeslano, setOdeslano] = useState(null); // id pacienta, kterému právě odešel plán → stav zápisu do NIS
   const [, stranka, id, zdroj] = hash.split('/');
 
   // Hláška po uložení platí jen do dalšího přepnutí na jinou stránku než seznam / kód.
   useEffect(() => {
-    if (!['', 'kod'].includes(stranka ?? '')) setZprava(null);
+    if (!['', 'kod', 'nahled'].includes(stranka ?? '')) {
+      setZprava(null);
+      setOdeslano(null);
+    }
   }, [stranka]);
 
   let obsah;
@@ -417,10 +592,10 @@ export default function Sestra() {
       <NovyPacient
         onUlozeno={(r) => {
           setZprava(r.zprava);
-          if (r.novy) {
-            setNovy({ id: r.pacient_id, jmeno: r.jmeno });
-            jdi(`#/kod/${r.pacient_id}`);
-          } else jdi('#/');
+          if (r.novy) setNovy({ id: r.pacient_id, jmeno: r.jmeno });
+          // Změněný plán nejdřív do náhledu; pacient ho uvidí až po „Poslat pacientovi“.
+          if (r.zmena) jdi(`#/nahled/${r.pacient_id}${r.novy ? '/novy' : ''}`);
+          else jdi(r.novy ? `#/kod/${r.pacient_id}` : '#/');
         }}
       />
     );
@@ -431,12 +606,31 @@ export default function Sestra() {
         zvyraznit={zdroj}
         onUlozeno={(r) => {
           setZprava(r.zprava);
-          jdi('#/');
+          // Po úpravě vždy náhled: změny v kartě (i jen jméno nebo věk) a případně nový plán.
+          setZmenyKarty({ id, verze: r.verze, zmeny: r.zmenyKarty });
+          jdi(`#/nahled/${id}`);
         }}
       />
     );
   } else if (stranka === 'kod' && id) {
-    obsah = <Kod id={id} novy={novy} zprava={zprava} />;
+    obsah = <Kod id={id} novy={novy} zprava={zprava} odeslano={odeslano} />;
+  } else if (stranka === 'nahled' && id) {
+    obsah = (
+      <Nahled
+        key={id}
+        id={id}
+        novy={zdroj === 'novy'}
+        zmenyKarty={zmenyKarty?.id === id ? zmenyKarty : null}
+        onPoslano={({ jmeno }) => {
+          setZprava(`Změny jsou odeslané. ${jmeno} je uvidí na tabletu.`);
+          setZmenyKarty(null);
+          setOdeslano(id);
+          jdi(zdroj === 'novy' ? `#/kod/${id}` : '#/');
+        }}
+      />
+    );
+  } else if (stranka === 'leky' && id) {
+    obsah = <Leky key={id} id={id} />;
   } else if (stranka === 'archiv') {
     obsah = <Archiv />;
   } else if (stranka === 'udaj' && id) {
@@ -445,13 +639,13 @@ export default function Sestra() {
         id={id}
         onHotovo={(r) => {
           const zmena = r.prepocet?.vysledek && r.prepocet.vysledek !== 'beze_zmeny';
-          setZprava(`Údaj ${r.id} uložen. ${zmena ? 'Plán se změnil a čeká na schválení.' : 'Plán se nezměnil.'}`);
-          jdi('#/'); // stránka #/detail neexistuje, hláška se ukáže v seznamu
+          setZprava(`Údaj ${r.id} uložen. ${zmena ? 'Plán se změnil a čeká na odeslání pacientovi.' : 'Plán se nezměnil.'}`);
+          jdi(zmena ? `#/nahled/${id}` : '#/');
         }}
       />
     );
   } else {
-    obsah = <Pacienti zprava={zprava} />;
+    obsah = <Pacienti zprava={zprava} odeslano={odeslano} />;
   }
 
   const vArchivu = stranka === 'archiv';

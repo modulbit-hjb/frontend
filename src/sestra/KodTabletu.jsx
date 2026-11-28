@@ -2,6 +2,7 @@
 // Pacient ho zadá při prvním otevření aplikace.
 import { useEffect, useState } from 'react';
 import { vytvoritKod } from './api.js';
+import { Hodiny } from './Nacitani.jsx';
 
 const hodiny = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', hour: 'numeric', minute: '2-digit' });
 
@@ -72,7 +73,7 @@ export default function KodTabletu({ pacient }) {
         </>
       )}
       <button type="button" className="s-btn" onClick={novy} disabled={busy}>
-        {busy ? 'Generuji…' : 'Vygenerovat nový kód'}
+        {busy ? <><Hodiny /> Generuji…</> : 'Vygenerovat nový kód'}
       </button>
     </div>
   );

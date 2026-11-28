@@ -29,11 +29,7 @@ Při `npm run dev` je service worker vypnutý. Vyzkoušet: `npm run build && npm
 
 ## Vzorové karty s aktuálními daty (`karty/`)
 
-Karty pacientů 001–005 ze zadání, posunuté tak, aby pobyt začínal **dnes** (vzory v `../backend/sample-patients` začínají 23. 11. 2026 a čtou je testy backendu, proto se nemění). Posunuté jsou všechny časy, data v textech („do 29. 11.“) i dny v týdnu. Na jiný den (např. den prezentace):
-
-```bash
-python3 scripts/posun_karty.py 2026-11-29
-```
+Karty pacientů 001–005 ze zadání, posunuté tak, aby pobyt začínal **dnes** (vzory v `../backend/sample-patients` začínají 23. 11. 2026 a čtou je testy backendu, proto se nemění). Posunuté jsou všechny časy, data v textech („do 29. 11.“) i dny v týdnu.
 
 Nahrát přes sestru (Přidat pacienta → Vybrat soubor `karty/…json`), nebo všechny najednou do běžícího backendu:
 
@@ -58,11 +54,11 @@ U každého pacienta v seznamu:
 
 Sekce **Archiv** (`#/archiv`, nahoře v hlavičce): archivovaní pacienti a **Obnovit** – vrátí se se všemi verzemi karty, jak byly. Když kartu archivovaného pacienta nahrajete znovu přes Přidat pacienta, vznikne nový pacient s **verzí 1** a archivovaný zůstane v archivu (obnovit ho pak jde, až toho nového archivujete).
 
-**Čas pacienta:** pacient vidí jen to, co se do jeho („simulovaného“) času stalo. Nový pacient začíná v čase `pacient.znamo_od` z karty, tedy na začátku pobytu, kdy toho v plánu moc není. V úpravě pacienta je **Posunout čas pacienta na…** (`PUT /api/pacienti/{id}/sim-cas`), backend plán přepočítá a frontend ho schválí. Nové položky ve formuláři se předvyplní na čas pacienta. U každé položky je vidět, kdy ji pacient uvidí (šedě), nebo proč ji neuvidí nikdy či co vypadá jako chyba v datu (žlutě).
+**Čas pacienta:** pacient vidí jen to, co se do jeho („simulovaného“) času stalo. Nový pacient začíná v čase `pacient.znamo_od` z karty, tedy na začátku pobytu, kdy toho v plánu moc není. Všechno kolem simulovaného času je na stránce simulace (níž), ne ve formuláři sestry: posun času i „kdy se to nemocnice dozvěděla“ (`znamo_od`). Ve formuláři se pole `znamo_od` neukazují (ve `schema.js` mají `simulace: true`), hodnota v kartě zůstane a nová položka dostane čas pacienta. U položky je jen upozornění, když ji pacient neuvidí nikdy (chybí krok průběhu, sdělení jen osobně, neuvolněný výsledek).
 
-**Formulář:** položky se přidávají tlačítky podle typu (+ Lék, + Lačnění, + Vyšetření, + Operace…). Technická pole (ID, kdy se to nemocnice dozvěděla…) jsou schovaná v „Pokročilé“. Vyšetření a události mají **Průběh** po krocích (objednáno → připravuje se → hotovo), nová událost dostane první krok sama.
+**Formulář:** položky se přidávají tlačítky podle typu (+ Lék, + Lačnění, + Vyšetření, + Operace…). Technická pole (ID, ordinoval…) jsou schovaná v „Pokročilé“. Vyšetření a události mají **Průběh** po krocích (objednáno → připravuje se → hotovo), nová událost dostane první krok sama.
 
-**Uložení = schválení:** po uložení (nový pacient i úprava) frontend nový plán rovnou schválí (`POST /api/plany/{id}/schvalit`), takže ho tablet hned ukáže i s „Co se změnilo“. Náhled a úprava vět před schválením zatím nejsou.
+**Náhled a odeslání pacientovi** (`#/nahled/{id}`, `src/sestra/Nahled.jsx`): uložení (nový pacient, úprava karty, nový údaj) plán neschválí. Když se plán změnil, sestra skončí na náhledu: co pacient uvidí jako „Co se změnilo“ (věty `oblast: zmena`), porovnání se současným plánem podle `klic` (nové / změněno / zmizí) a celý nový plán, kde jde opravit text věty (`PATCH /api/vety/{id}`). Pacient změny uvidí až po **Poslat pacientovi** (`POST /api/plany/{id}/schvalit`), do té doby tablet ukazuje „Váš plán se mění, zeptejte se sestry“. U nového pacienta pak následuje kód pro tablet. V seznamu je u pacienta s čekajícími změnami **Náhled a odeslání** (a štítek „Čeká na schválení“ je odkaz).
 
 Pole formuláře jsou v `src/sestra/schema.js` podle formátu karty v backendu (`internal/karta/model.go`). Co ve formuláři není (např. hodnoty laboratoře), odejde beze změny. Stejné ID karty jako u stávajícího pacienta přidá novou verzi karty.
 
@@ -70,14 +66,14 @@ Potřebuje běžící backend (`../backend/FRONTEND.md`); `npm run dev` přepos�
 
 ## Ovládání simulace (`/simulace.html`)
 
-Pro porotu a tým. Čisté HTML + CSS + malý skript v jednom souboru `public/simulace.html` (bez Reactu). Výběr pacienta, krokování po událostech (◀ ▶), posuvník a přesný čas. Čas se ukládá na serveru u pacienta (`PUT /api/pacienti/{id}/sim-cas`), takže tablet pacienta ho hned dožene. Vybraný pacient je v URL (`?p=…`). Potřebuje běžící backend.
+Pro porotu a tým. Čisté HTML + CSS + malý skript v jednom souboru `public/simulace.html` (bez Reactu). Výběr pacienta, krokování po událostech (◀ ▶), posuvník a přesný čas. Čas se ukládá na serveru u pacienta (`PUT /api/pacienti/{id}/sim-cas`) a nový plán k tomuto času se rovnou schválí (jako „posun času“), takže tablet pacienta ho hned dožene. Když čekají neodeslané změny od sestry, neschválí se nic. Pod tím je **Kdy se to nemocnice dozví**: všechny údaje z karty (ordinace, kroky událostí, výsledky a jejich uvolnění, pomůcky) seřazené podle `znamo_od` se štítkem „vidí“ / „za 45 min“ / „neuvidí“ vůči aktuálnímu času; klepnutí na řádek nastaví čas. Vybraný pacient je v URL (`?p=…`). Potřebuje běžící backend.
 
 ## Stránky pacienta (dole navigace)
 
 **Párování:** při prvním otevření (a když sestra tablet odebere) tablet ukáže jen „Zadejte kód od sestry“. Kód pošle na `POST /api/pacient/parovani`, backend nastaví cookie a tablet si to pamatuje. Kód jde poslat i v adrese `/?kod=123456`. Jméno a pokoj v hlavičce jsou z backendu. **`/?demo=1`** párování přeskočí (vývoj UI bez backendu).
 
 - **Domů** (`#/`): logo, jméno a pokoj → případně „Váš plán se mění…“ → **Co se změnilo** (po schválení nového plánu, zmizí po „Rozumím“) → **Další vás čeká** (čas a popis) → rozbalovací **Plán stravy** (jídlo a pití teď + pokyny podle času + dieta), **Léky** (podle času, odškrtávání `PUT …/vzato`). Velké **Je mi špatně** (`POST /api/pacient/upozorneni`, jde odvolat) plave nad spodní navigací na všech obrazovkách.
-- **Celý plán** (`#/plan`): všechny věty po oblastech. U každé **Rozumím / Nerozumím** (`POST /api/pacient/vety/{id}/reakce`): Nerozumím ukáže jednodušší vysvětlení, po 3. pokusu (nebo když varianty dojdou) „Zavolat sestru“. Sestře se u pacienta rozsvítí oranžová ikona „Nerozumí N“ a pod jménem věty, kterým nerozumí; Rozumím ji zhasne.
+- **Celý plán** (`#/plan`): všechny věty po oblastech. U každé věty čas: výrazně kdy událost bude (`cas`) / odkdy pokyn začne (`od`), jinak slabě šedě `kdy` od backendu (kdy se to stalo / odkdy platí). U každé **Rozumím / Nerozumím** (`POST /api/pacient/vety/{id}/reakce`): Nerozumím ukáže jednodušší vysvětlení, po 3. pokusu (nebo když varianty dojdou) „Zavolat sestru“. Sestře se u pacienta rozsvítí oranžová ikona „Nerozumí N“ a pod jménem věty, kterým nerozumí; Rozumím ji zhasne.
 - **Nastavení** (`#/nastaveni`): velikost písma (Normální / Velké / Extra velké) a jazyk, jako v PillGaze.
 
 Všechno je ze skutečného plánu `GET /api/pacient/plan` (texty vět schválené sestrou, tablet nic nedomýšlí), obnovuje se přes SSE `/api/pacient/udalosti` a pro jistotu každých 30 s. Rozdělení na obrazovky je v `src/plan.js`, stav tabletu v `src/tablet.jsx`. Pití zvlášť od jídla backend schválně nevrací (v kartě je jen ve volném textu), proto je obojí v Plánu stravy. `?demo=1` ukáže ukázkový plán z `src/demo.js` (Petr Dvořák, 23. 11. ve 21:00).
@@ -103,4 +99,4 @@ src/styles/tokens.css barvy a písmo z repa design (neměnit tady)
 src/styles/app.css    styly
 ```
 
-Zatím chybí: hlas, Rozumím / Nerozumím, náhled plánu pro sestru před schválením.
+Zatím chybí: hlas.

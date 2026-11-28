@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import CasVyber, { CasPacientaContext } from './CasVyber.jsx';
 import { doplnit, nacistKartu, seznamPacientu } from './api.js';
 import { STAVY_UDALOSTI_SEZNAM, TYPY_ORDINACI, TYPY_UDALOSTI } from './schema.js';
+import { Hodiny } from './Nacitani.jsx';
 
 export default function NovyUdaj({ id, onHotovo }) {
   const [udalosti, setUdalosti] = useState([]); // události z karty pro výběr
@@ -153,7 +154,7 @@ export default function NovyUdaj({ id, onHotovo }) {
         </div>
 
         <button type="submit" className="s-btn s-btn-primary" disabled={odesilam}>
-          {odesilam ? 'Ukládám…' : 'Uložit a přepočítat plán'}
+          {odesilam ? <><Hodiny /> Ukládám…</> : 'Uložit a přepočítat plán'}
         </button>
       </form>
     </CasPacientaContext.Provider>

@@ -7,6 +7,13 @@
 //   volby.povinne  – backend bez něj kartu odmítne
 //   volby.moznosti – hodnoty pro select ([hodnota, popisek])
 //   volby.pro      – jen pro tyto typy položky (např. jen u léku)
+//   volby.simulace – „kdy se to nemocnice dozvěděla“ (znamo_od): ve formuláři se neukazuje,
+//                    hodnota v kartě zůstane a nová položka dostane čas pacienta; vidět je
+//                    na stránce simulace (/simulace.html)
+//   volby.pokrocile – schované v rozbalovacím „Pokročilé“ / „Další údaje“
+//                     (povinné pole, které je prázdné, se ukáže vždy)
+
+import { doInputu, zInputu } from '../cas.js';
 
 const SDELENI = [
   ['lze_sdelit', 'Lze sdělit'],
@@ -46,27 +53,27 @@ export const PACIENT = [
   ['jmeno', 'Jméno a příjmení', 'text', { povinne: true }],
   ['vek', 'Věk', 'number'],
   ['pohlavi', 'Pohlaví', 'select', { moznosti: [['muž', 'Muž'], ['žena', 'Žena']] }],
-  ['jazyk', 'Jazyk', 'text', { napoveda: 'cs, en, uk…' }],
+  ['jazyk', 'Jazyk', 'text', { napoveda: 'cs, en, uk…', pokrocile: true }],
   ['alergie', 'Alergie', 'text'],
-  ['chronicka_onemocneni', 'Chronická onemocnění', 'lines', { napoveda: 'Každé na nový řádek' }],
-  ['pravidelne_leky', 'Pravidelné léky', 'textarea'],
-  ['komunikace', 'Komunikace', 'textarea', { napoveda: 'Např. nedoslýchavost' }],
-  ['znamo_od', 'Známo od', 'datetime', { povinne: true }],
+  ['chronicka_onemocneni', 'Chronická onemocnění', 'lines', { napoveda: 'Každé na nový řádek', pokrocile: true }],
+  ['pravidelne_leky', 'Pravidelné léky', 'textarea', { pokrocile: true }],
+  ['komunikace', 'Komunikace', 'textarea', { napoveda: 'Např. nedoslýchavost', pokrocile: true }],
+  ['znamo_od', 'Známo od', 'datetime', { povinne: true, simulace: true, pokrocile: true }],
 ];
 
 export const HOSPITALIZACE = [
-  ['pracoviste', 'Pracoviště', 'text'],
+  ['pracoviste', 'Pracoviště', 'text', { pokrocile: true }],
   ['oddeleni', 'Oddělení a pokoj', 'text', { napoveda: 'Pokoj se čte z textu „…, pokoj 9“' }],
   ['prijeti', 'Přijetí', 'text', { napoveda: 'Čas (2026-11-23T13:00:00+01:00) nebo volný text' }],
-  ['vstupni_obtize', 'Vstupní obtíže', 'textarea'],
-  ['dosavadni_prubeh', 'Dosavadní průběh', 'textarea'],
+  ['vstupni_obtize', 'Vstupní obtíže', 'textarea', { pokrocile: true }],
+  ['dosavadni_prubeh', 'Dosavadní průběh', 'textarea', { pokrocile: true }],
   ['operace', 'Operace', 'textarea'],
 ];
 
 export const DIAGNOZA = [
   ['text', 'Pracovní diagnóza', 'textarea'],
   ['sdeleni', 'Smí se sdělit', 'select', { moznosti: SDELENI }],
-  ['znamo_od', 'Známo od', 'datetime'],
+  ['znamo_od', 'Známo od', 'datetime', { simulace: true }],
 ];
 
 export const ORDINACE = [
@@ -85,7 +92,7 @@ export const ORDINACE = [
   ['duvod', 'Důvod', 'textarea'],
   ['platnost_od', 'Od kdy platí', 'datetime', { povinne: true }],
   ['platnost_do', 'Do kdy (nepovinné)', 'datetime'],
-  ['znamo_od', 'Kdy se to nemocnice dozvěděla', 'datetime', { povinne: true, pokrocile: true, napoveda: 'Pacient to uvidí nejdřív od tohoto času.' }],
+  ['znamo_od', 'Kdy se to nemocnice dozvěděla', 'datetime', { povinne: true, simulace: true }],
   ['ordinoval', 'Ordinoval', 'text', { pokrocile: true }],
 ];
 
@@ -115,7 +122,7 @@ export const VYSLEDEK = [
   ['nazev', 'Název', 'text'],
   ['sdeleni', 'Smí se sdělit', 'select', { povinne: true, moznosti: SDELENI }],
   ['uvolneno_od', 'Lékař uvolnil od', 'datetime', { napoveda: 'Bez toho pacient výsledek „po uvolnění lékařem“ neuvidí.' }],
-  ['znamo_od', 'Kdy byl výsledek hotový', 'datetime', { povinne: true, pokrocile: true }],
+  ['znamo_od', 'Kdy byl výsledek hotový', 'datetime', { povinne: true, simulace: true }],
   ['zaver_lekare', 'Závěr lékaře', 'textarea'],
   ['text', 'Text', 'textarea'],
   ['poznamka', 'Poznámka', 'textarea'],
@@ -128,7 +135,7 @@ export const POMUCKA = [
   ['stav', 'Stav', 'select', { moznosti: [['aktivni', 'Aktivní'], ['odstraneno', 'Odstraněno']] }],
   ['zavedeno', 'Zavedeno', 'datetime'],
   ['odstraneno', 'Odstraněno', 'datetime'],
-  ['znamo_od', 'Známo od', 'datetime', { povinne: true, pokrocile: true }],
+  ['znamo_od', 'Známo od', 'datetime', { povinne: true, simulace: true }],
 ];
 
 /**
@@ -164,7 +171,8 @@ export const STAVY_UDALOSTI_SEZNAM = STAVY_UDALOSTI;
 /** Prázdná karta pro ruční vyplnění. */
 export const prazdnaKarta = () => ({
   verze_formatu: '0.1',
-  pacient: { id: '', jmeno: '', znamo_od: null },
+  // Pole „Známo od“ formulář neukazuje (simulace) → ručně zadaný pacient je známý od teď.
+  pacient: { id: '', jmeno: '', znamo_od: zInputu(doInputu(new Date().toISOString())) },
   hospitalizace: {},
   ordinace: [],
   udalosti: [],

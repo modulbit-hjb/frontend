@@ -1,13 +1,15 @@
-// Poplach „Je mi špatně“ (a „Zavolat sestru“) přes celou obrazovku sestry.
+// Poplach „Je mi špatně“ přes celou obrazovku sestry. („Zavolat sestru“ obrazovku nemá, jen se
+// rozsvítí oranžová ikona s otazníkem ve sloupci Upozornění – Sestra.jsx.)
 // Chodí živě přes SSE /api/udalosti, pro jistotu se upozornění načítají i každých 10 s.
-// Zmizí, až sestra klikne „Jdu tam“ (POST /api/upozorneni/{id}/vyridit) – pak zmizí i na
-// tabletu – nebo když ho pacient odvolá. Obnovení stránky ho nesmaže (je v backendu).
+// Zmizí, až sestra klikne „Jdu tam“ (POST /api/upozorneni/{id}/prijmout, tablet ukáže „Sestra už jde“)
+// nebo když ho pacient odvolá. Upozornění tím ale nekončí: červený trojúhelník v tabulce svítí dál,
+// dokud ho sestra nevyřídí (Sestra.jsx). Obnovení stránky poplach nesmaže (je v backendu).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { otevrenaUpozorneni, vyridit } from './api.js';
+import { otevrenaUpozorneni, prijmout, vyridit } from './api.js';
+import { Hodiny } from './Nacitani.jsx';
 
 const TYPY = {
   je_mi_zle: { nadpis: 'Je mi špatně', trida: 'zle' },
-  zavolat_sestru: { nadpis: 'Pacient volá sestru', trida: 'vola' },
 };
 
 const hodiny = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', hour: 'numeric', minute: '2-digit' });
@@ -46,7 +48,7 @@ export default function Poplach({ onZmena }) {
 
   const nacti = useCallback(async () => {
     try {
-      const u = (await otevrenaUpozorneni()).filter((x) => TYPY[x.typ]);
+      const u = (await otevrenaUpozorneni()).filter((x) => TYPY[x.typ] && !x.prijato_at);
       // Nové upozornění → pípnout.
       if (u.some((x) => !znamaId.current.has(x.id))) pipni();
       znamaId.current = new Set(u.map((x) => x.id));
@@ -62,9 +64,9 @@ export default function Poplach({ onZmena }) {
     let es;
     if (typeof EventSource !== 'undefined') {
       es = new EventSource('/api/udalosti');
-      ['pripojeno', 'upozorneni', 'upozorneni_vyrizeno'].forEach((e) => es.addEventListener(e, nacti));
-      // Cokoli se změní (reakce pacienta, plán, upozornění) → stránka sestry se hned obnoví.
-      ['upozorneni', 'upozorneni_vyrizeno', 'reakce', 'plan', 'pacient'].forEach((e) =>
+      ['pripojeno', 'upozorneni', 'upozorneni_prijato', 'upozorneni_vyrizeno'].forEach((e) => es.addEventListener(e, nacti));
+      // Cokoli se změní (reakce pacienta, plán, upozornění, zápis do NIS) → stránka sestry se hned obnoví.
+      ['upozorneni', 'upozorneni_prijato', 'upozorneni_vyrizeno', 'reakce', 'plan', 'pacient', 'iris', 'vzato'].forEach((e) =>
         es.addEventListener(e, () => {
           window.dispatchEvent(new Event('planno-zmena'));
           onZmena?.();
@@ -104,9 +106,11 @@ export default function Poplach({ onZmena }) {
   async function jduTam() {
     setBusy(true);
     try {
-      await vyridit(prvni.id);
-    } catch {
-      // 409 = už vyřízené (jiná sestra / pacient odvolal) – stejně načteme znovu
+      await prijmout(prvni.id);
+    } catch (e) {
+      // 404 = starší backend bez „prijmout“ → aspoň vyřídit, ať poplach nezůstane viset.
+      // 409 = už vyřízené (jiná sestra / pacient odvolal) – stejně načteme znovu.
+      if (e.status === 404) await vyridit(prvni.id).catch(() => {});
     }
     setBusy(false);
     nacti();
@@ -130,7 +134,7 @@ export default function Poplach({ onZmena }) {
         </p>
         {prvni.veta_text && <p className="poplach-veta">U věty: „{prvni.veta_text}“</p>}
         <button type="button" className="poplach-btn" onClick={jduTam} disabled={busy} autoFocus>
-          {busy ? 'Potvrzuji…' : 'Jdu tam'}
+          {busy ? <><Hodiny /> Potvrzuji…</> : 'Jdu tam'}
         </button>
         {upozorneni.length > 1 && <p className="poplach-dalsi">Další upozornění: {upozorneni.length - 1}</p>}
       </div>

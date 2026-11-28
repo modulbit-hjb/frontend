@@ -1,6 +1,7 @@
 // „Je mi špatně“: velké plovoucí tlačítko nad spodní navigací, na všech stránkách pacienta (src/App.jsx).
-// Stisk → „Sestra o vás ví“ (jde odvolat). Když sestra v poplachu klikne „Jdu tam“ (upozornění vyřídí),
-// ukáže se na minutu „Sestra už jde k vám“, pak se tlačítko vrátí. V demu sestra „přijme“ po 5 s.
+// Stisk → „Sestra o vás ví“ (jde odvolat). Když sestra v poplachu klikne „Jdu tam“ (upozornění přijme)
+// nebo ho rovnou vyřídí, ukáže se na minutu „Sestra už jde k vám“, pak se tlačítko vrátí. Přijaté upozornění
+// je u sestry otevřené, dokud ho nevyřídí; nový stisk ji upozorní znovu. V demu sestra „přijme“ po 5 s.
 // Tlačítko se musí podržet DRZET_MS (náhodný dotek nic nepošle). Mezi stavy (tlačítko → „Sestra o vás ví“
 // → „Sestra už jde“) starý obsah odjede nahoru a nový plynule přijede zespodu (komponenta Prechod).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -72,11 +73,20 @@ export default function JeMiSpatne() {
   useEffect(() => {
     if (demo) return;
     mojeUpozorneni()
-      .then((u) => setOtevrene(u.find((x) => x.typ === 'je_mi_zle')?.id ?? null))
+      .then((u) => {
+        const x = u.find((x) => x.typ === 'je_mi_zle');
+        // Přijaté („Jdu tam“) = sestra už jde; čerstvě přijaté ukázat i po obnovení stránky.
+        if (x?.prijato_at) {
+          setOtevrene(null);
+          if (Date.now() - Date.parse(x.prijato_at) < JDE_MS) setJde(true);
+        } else {
+          setOtevrene(x?.id ?? null);
+        }
+      })
       .catch(() => {});
   }, [demo, vyrizeno]);
 
-  // Sestra vyřídila právě naše „Je mi špatně“ (ne odvolání pacientem) → „Sestra už jde k vám“.
+  // Sestra přijala nebo vyřídila právě naše „Je mi špatně“ (ne odvolání pacientem) → „Sestra už jde k vám“.
   useEffect(() => {
     if (!vyrizeni || vyrizeni.odvolano || vyrizeni.typ !== 'je_mi_zle') return;
     if (otevrene && (otevrene === true || vyrizeni.upozorneni_id === otevrene)) {

@@ -1,6 +1,8 @@
-// Sdílené kousky UI tabletu: rozbalovací menu, „Zobrazit více“, značka smí/nesmí, řádky seznamů, lék.
+// Sdílené kousky UI tabletu: rozbalovací menu, „Zobrazit více“, značka smí/nesmí, řádky seznamů, lék,
+// ikony oblastí a oblasti plánu v pořadí (Domů i Celý plán).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from './i18n/index.js';
+import { OBLASTI } from './plan.js';
 
 // „Co se změnilo“ po schválení nového plánu (Domů i Celý plán). Zmizí po „Rozumím“ až do
 // dalšího schválení; klíč je `schvaleno_at` plánu, takže odkliknutí platí na obou stránkách.
@@ -138,29 +140,16 @@ export const Polozka = ({ ano, nazev, stav, plain, children }) => (
 
 /**
  * Lék z plánu (věta `leky`, nebo premedikace v `priprava`). Struktura je v `veta.lek`
- * (z karty), odškrtnout jde jen věta s `vzato !== null`.
+ * (z karty). „Vzato“ odškrtává jen sestra na své stanici, tablet stav jen ukazuje.
  */
-export function Lek({ veta, onVzato }) {
+export function Lek({ veta }) {
   const ano = smi(veta.stav);
-  const lzeOdskrtnout = veta.vzato !== null && veta.vzato !== undefined;
-  const hotovo = lzeOdskrtnout && veta.vzato;
+  const hotovo = veta.vzato === true;
   const nazev = veta.nazev ?? veta.text;
   const stavText = hotovo ? t('lek.vzato') : ano === true ? t('lek.vezmete') : ano === false ? t('lek.neberte') : t('lek.zeptejteSe');
   return (
     <li className={`polozka plain lek ${ano === true ? 'ano' : ano === false ? 'ne' : 'nevim'} ${hotovo ? 'hotovo' : ''}`}>
-      {lzeOdskrtnout ? (
-        <button
-          type="button"
-          className="odskrtnout"
-          aria-pressed={hotovo}
-          aria-label={t(hotovo ? 'lek.zrusit' : 'lek.odskrtnout', { nazev })}
-          onClick={() => onVzato(veta, !hotovo)}
-        >
-          {hotovo ? <Znacka ano /> : <span className="kolecko" aria-hidden="true" />}
-        </button>
-      ) : (
-        <Znacka ano={ano} />
-      )}
+      <Znacka ano={hotovo ? true : ano} />
       <div className="polozka-text">
         <p className="radek-hlava">
           <span className="radek-nazev">
@@ -186,3 +175,76 @@ export function Lek({ veta, onVzato }) {
     </li>
   );
 }
+
+// Pruh „Teď smíte / nesmíte“ (Domů i Celý plán): velké slovo, pod ním volitelně co se změní.
+// Jediné místo, kde barva nese význam smí / nesmí (lačnění je bezpečnostní údaj), vždy se slovem.
+const HRNEK = 'M5 8h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2M5 21h12';
+const IKONA_PRUHU = {
+  true: HRNEK,
+  false: `${HRNEK}M3 3l18 18`, // přeškrtnutý hrnek
+  null: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 17h.01',
+};
+export function PruhJidla({ ano, detail, velky = false }) {
+  const trida = ano === true ? 'ano' : ano === false ? 'ne' : 'nevim';
+  return (
+    <span className={`pruh-jidla ${trida} ${velky ? 'velky' : ''}`}>
+      <svg className="pruh-ikona" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={IKONA_PRUHU[ano]} />
+      </svg>
+      <span className="pruh-text">
+        <span className="pruh-hlavni">{t(ano === true ? 'jidlo.smite' : ano === false ? 'jidlo.nesmite' : 'jidlo.zeptejteSe')}</span>
+        {detail && <span className="pruh-detail">{detail}</span>}
+      </span>
+    </span>
+  );
+}
+
+// Ikony oblastí (čárové, 24×24). Jen ozdoba vedle nadpisu, význam nese text.
+export const IKONY_OBLASTI = {
+  jidlo_piti: 'M5 8h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2M5 21h12',
+  dieta: 'M12 8c-3-2-7 0-7 5s3 8 5 8c1 0 1.5-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5zM12 8c0-2 1-4 3-5',
+  mobilita: 'M13 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM7 12l3-3 4 1 2 3M11 9.5 9.5 15l3.5 2.5V21M9.5 15 7 21',
+  operace: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  priprava: 'M8 4H6.5A1.5 1.5 0 0 0 5 5.5v14A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-14A1.5 1.5 0 0 0 17.5 4H16M9 3h6v3H9zM9 13l2 2 4-4',
+  konzilia: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6',
+  odbery: 'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',
+  ct_uzv: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  leky: 'M10.5 20.5a4.95 4.95 0 0 1-7-7l6-6a4.95 4.95 0 0 1 7 7zM8.5 8.5l7 7',
+  vysledky: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4',
+};
+export const Ikona = ({ d, className }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
+
+/**
+ * Věc, kterou ještě nevíme: stav `nevime` od backendu, nebo věta, která sama říká, že čas
+ * zatím nevíme („Ultrazvuk: objednáno. Přesný čas zatím nevíme.“).
+ */
+export const nejiste = (v) => v.stav === 'nevime' || /\bnevíme\b/i.test(v.text ?? '');
+
+/** Popisek k otazníku: „Ještě nevíme“ (jestli bude), nebo „Čas ještě nevíme“ (bude, ale nevíme kdy). */
+export const nevimeText = (v) => t(v.stav === 'nevime' ? 'stitek.nevime' : 'stitek.casNevime');
+
+/**
+ * Oblasti plánu (výsledek `rozdel`) v pevném pořadí → [{ o, vety }]. Ve větách oblasti je to,
+ * co ještě nevíme, na konci; oblasti, kde nevíme nic, jsou na konci seznamu.
+ */
+export function oblastiPlanu(p) {
+  const oblasti = OBLASTI.map((o) => {
+    const vety = p.vse.filter((v) => v.oblast === o);
+    return { o, vety: [...vety.filter((v) => !nejiste(v)), ...vety.filter(nejiste)] };
+  }).filter((x) => x.vety.length);
+  return [...oblasti.filter((x) => !x.vety.every(nejiste)), ...oblasti.filter((x) => x.vety.every(nejiste))];
+}
+
+/** Celý plán nahlas: upozornění, co se změnilo, pak oblasti v pořadí (název oblasti, její věty). */
+export const nahlasPlanu = (p, oblasti) => [
+  ...(p.upozorneni ? [{ text: p.upozorneni }] : []),
+  ...(p.zmeny.length ? [{ text: t('zmeny.nadpis') }, ...p.zmeny.map((v) => ({ text: v.text }))] : []),
+  ...oblasti.flatMap(({ o, vety }) => [{ text: t(`oblast.${o}`) }, ...vety.map((v) => ({ text: v.text, veta: v.id }))]),
+];
+
+// Kterou kartu Celého plánu otevřít po klepnutí na dlaždici na Domů (Celý plán ji po načtení smaže).
+export const cilKarty = { o: null };

@@ -6,6 +6,7 @@
 //   - /?demo=1 → ukázková data bez backendu (src/demo.js).
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { BezKlice, Nesparovano, ja as apiJa, plan as apiPlan, sparuj } from './api.js';
+import { pouzijVychozi } from './automatika.js';
 import { demoJa, demoPlan } from './demo.js';
 import { t } from './i18n/index.js';
 
@@ -16,8 +17,8 @@ export const TabletProvider = TabletContext.Provider;
 /**
  * → { stav: 'nacitam' | 'nesparovano' | 'bez-klice' | 'sparovano' | 'chyba',
  *     demo, ja, plan, chybaKodu, vyrizeno, vyrizeni, sparovano(data), obnov(), setPlan }
- * `vyrizeno` se zvýší, když sestra vyřídí (nebo pacient odvolá) upozornění,
- * `vyrizeni` = data té poslední události ({upozorneni_id, typ, odvolano}).
+ * `vyrizeno` se zvýší, když sestra upozornění přijme („Jdu tam“) nebo vyřídí (nebo ho pacient odvolá),
+ * `vyrizeni` = data té poslední události ({upozorneni_id, typ, odvolano} nebo {upozorneni_id, typ, prijato: true}).
  */
 export function useTabletStav() {
   const demo = new URLSearchParams(location.search).has('demo');
@@ -35,6 +36,7 @@ export function useTabletStav() {
     try {
       const j = await apiJa();
       if (ted !== posledni.current) return; // mezitím přišlo novější načtení
+      pouzijVychozi(j); // písmo, kontrast, hlas podle karty (#43)
       setJa(j);
       // Bez přístupového klíče (nebo PINu místo něj) se pacient na plán nedostane, ani s platnou cookie (#46).
       // Starší backend pole `passkey` nemá → pustit dál jako dřív.
@@ -82,15 +84,19 @@ export function useTabletStav() {
     const es = new EventSource('/api/pacient/udalosti');
     es.addEventListener('pripojeno', obnov);
     es.addEventListener('plan', obnov);
-    es.addEventListener('upozorneni_vyrizeno', (e) => {
+    es.addEventListener('vzato', obnov); // sestra odškrtla lék
+    // SSE data jsou obálka {typ: 'upozorneni_vyrizeno', data: {upozorneni_id, typ, odvolano}}
+    const naUpozorneni = (navic) => (e) => {
       try {
-        // SSE data jsou obálka {typ: 'upozorneni_vyrizeno', data: {upozorneni_id, typ, odvolano}}
-        setVyrizeni(JSON.parse(e.data).data ?? null);
+        const d = JSON.parse(e.data).data;
+        setVyrizeni(d ? { ...d, ...navic } : null);
       } catch {
         setVyrizeni(null);
       }
       setVyrizeno((x) => x + 1);
-    });
+    };
+    es.addEventListener('upozorneni_vyrizeno', naUpozorneni({}));
+    es.addEventListener('upozorneni_prijato', naUpozorneni({ prijato: true })); // sestra klikla „Jdu tam“
     es.addEventListener('odparovano', () => {
       es.close();
       setStav('nesparovano');
@@ -103,6 +109,7 @@ export function useTabletStav() {
   }, [demo, stav, obnov]);
 
   const sparovano = (data) => {
+    pouzijVychozi(data);
     setJa(data);
     setChybaKodu(null);
     obnov();

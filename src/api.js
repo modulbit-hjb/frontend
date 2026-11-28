@@ -44,8 +44,6 @@ export const nastavPin = (pin) => api('/pacient/pin', { metoda: 'POST', telo: { 
 /** Poslední schválený plán → { meni_se, upozorneni?, schvaleno_at, sim_cas, dalsi, vety: [...] } */
 export const plan = () => api('/pacient/plan');
 
-/** Odškrtnout / zrušit odškrtnutí léku (jen věty s vzato !== null). */
-export const vzato = (vetaId, hodnota) => api(`/pacient/vety/${vetaId}/vzato`, { metoda: 'PUT', telo: { vzato: hodnota } });
 
 /** „Je mi špatně“ / „Zavolat sestru“ (volitelně k větě) → { upozorneni: { id, … }, novy } */
 export const upozorni = (typ, vetaId) => api('/pacient/upozorneni', { metoda: 'POST', telo: vetaId ? { typ, veta_id: vetaId } : { typ } });

@@ -19,7 +19,7 @@ Tohle (`frontend`) je **hlavní produkční repo**. Vedle něj ve workspace `Hac
 
 React 18 + Vite, obyčejné CSS (`src/styles/app.css` + `tokens.css` z design repa). Žádný UI framework, žádný router.
 
-**Drž to malé a přehledné.** Tablet pacienta (`/`, `src/App.jsx` + `src/pages/`) ukazuje skutečný plán z backendu (`src/tablet.jsx`, `src/plan.js`); `?demo=1` = ukázkový plán z `src/demo.js`. Sestra je na `/sestra` (`src/sestra/`). Pořadí na Domů: malé logo → Co se změnilo → „Další vás čeká“ → rozbalovací Plán stravy, Léky. Velké červené „Je mi špatně“ (`src/JeMiSpatne.jsx`) plave nad spodní navigací na všech obrazovkách. Nové věci přidávej, jen když o ně uživatel požádá.
+**Drž to malé a přehledné.** Tablet pacienta (`/`, `src/App.jsx` + `src/pages/`) ukazuje skutečný plán z backendu (`src/tablet.jsx`, `src/plan.js`); `?demo=1` = ukázkový plán z `src/demo.js`. Sestra je na `/sestra` (`src/sestra/`). Pořadí na Domů: pozdrav + „Poslechněte si svůj plán“ → Co se změnilo → „Další vás čeká“ (s odpočtem „Za …“ a „Potom“) → Plán stravy → „Na první pohled“ (dlaždice oblastí, klepnutí otevře kartu v Celém plánu) → rozbalovací Léky → „Potřebujete něco?“ (nespěchavé zavolání sestry, `src/ZavolatSestru.jsx`) → odkaz na Celý plán. Velké červené „Je mi špatně“ (`src/JeMiSpatne.jsx`) plave nad spodní navigací na všech obrazovkách. Nové věci přidávej, jen když o ně uživatel požádá.
 
 - `npm install`, `npm run dev`, `npm run build`
 - tablet zobrazuje `text` vět z backendu tak, jak je (schválený sestrou), barví podle `stav`, řadí podle `cas`/`od`. Nic nedomýšlet. Kontrakt: `../backend/API.md`, `../backend/FRONTEND.md`.

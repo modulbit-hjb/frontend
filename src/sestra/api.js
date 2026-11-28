@@ -19,7 +19,7 @@ async function api(cesta, { metoda = 'GET', telo, typ = 'application/json' } = {
     const zprava =
       data.error ||
       (r.status >= 500 ? 'Server neodpovídá.' : r.status === 404 ? 'Backend tuhle funkci nezná – je potřeba ho přestavět.' : r.statusText);
-    throw Object.assign(new Error(zprava), { status: r.status, chyby: data.chyby ?? [] });
+    throw Object.assign(new Error(zprava), { status: r.status, chyby: data.chyby ?? [], odBackendu: Boolean(data.error) });
   }
   return data;
 }
@@ -54,11 +54,62 @@ export const nahratKartu = (karta) => api('/karty', { metoda: 'POST', telo: kart
  *  varovani „fhir: …“ = výchozí hodnoty, které import doplnil (např. sdeleni) */
 export const nahratFhir = (bundle) => api('/karty', { metoda: 'POST', telo: bundle, typ: 'application/fhir+json' });
 
+// --- ručně psané listy (OCR), popis v ../backend/API.md „Ručně psané listy (OCR)“ ---
+
+/** Pošle fotky listů ke čtení (FormData, pole „foto“). → { id, stav: 'cte', listu } ; 503 = backend běží bez OCR */
+export async function poslatRukopis(fotky) {
+  const telo = new FormData();
+  for (const [blob, nazev] of fotky) telo.append('foto', blob, nazev);
+  let r;
+  try {
+    r = await fetch('/api/rukopis', { method: 'POST', body: telo });
+  } catch {
+    throw Object.assign(new Error('Server neodpovídá.'), { status: 0 });
+  }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const zprava = data.error || (r.status === 413 ? 'Fotky jsou dohromady moc velké.' : r.status === 404 ? 'Backend tuhle funkci nezná – je potřeba ho přestavět.' : r.statusText);
+    throw Object.assign(new Error(zprava), { status: r.status, chyby: [], odBackendu: Boolean(data.error) });
+  }
+  return data;
+}
+
+/** Stav čtení → { stav: 'cte'|'prevadi'|'hotovo'|'chyba', listu, precteno, karta, chyby, varovani, chyba, cena_usd } */
+export const stavRukopisu = (id) => api(`/rukopis/${id}`);
+
+/** Adresa n-té nahrané fotky (od 1), jak ji četl model. */
+export const fotoRukopisu = (id, n) => `/api/rukopis/${id}/foto/${n}`;
+
+// --- nemocniční systém (InterSystems IRIS, FHIR R4), popis v ../backend/API.md „Pacienti z IRIS (NIS)“ ---
+// Všechno vrací 503, když backend běží bez IRIS (pak se nic z toho neukazuje), 502 = IRIS neodpovídá.
+
+/** Pacienti z nemocničního systému. Bez q hospitalizovaní, s q hledání podle jména / identifikátoru.
+ *  → [{ fhir_id, karta_id, jmeno, pohlavi, rocnik, hospitalizace, v_aplikaci }] */
+export const pacientiZNis = (q = '') => api(`/iris/pacienti${q ? `?q=${encodeURIComponent(q)}` : ''}`).then((d) => d.pacienti ?? []);
+
+/** Import pacienta z IRIS → stejná odpověď jako nahratFhir. 404 = v IRIS není, 422 = z dat nejde složit karta (err.chyby) */
+export const importZNis = (fhirId) => api(`/iris/pacienti/${encodeURIComponent(fhirId)}/import`, { metoda: 'POST', telo: {} });
+
+/** Znovu načte kartu z IRIS. → { zmena: false } nic nového, jinak { pacient_id, verze, varovani, prepocet } ; 404 = IRIS ho nezná */
+export const aktualizovatZNis = (id) => api(`/pacienti/${id}/iris/aktualizovat`, { metoda: 'POST', telo: {} });
+
+/** Poslední zápis do IRIS → { fhir_id, souhrn, chyba, cas, probiha } ; souhrn null = od startu backendu žádný */
+export const stavNis = (id) => api(`/pacienti/${id}/iris`);
+
+/** Zapsat do IRIS hned (po chybě) → { odeslano, zapsano, smazano, beze_zmeny, cas } */
+export const odeslatDoNis = (id) => api(`/pacienti/${id}/iris/odeslat`, { metoda: 'POST', telo: KDO });
+
+/** Backend běží bez IRIS (503), nebo je starší a cestu nezná (404) → o nemocničním systému nic neukazovat. */
+export const bezNis = (e) => e?.status === 503 || (e?.status === 404 && !e.odBackendu);
+
 /** Otevřená upozornění od pacientů („je mi zle“ první) →
  *  [{ id, pacient_id, jmeno, pokoj, typ: 'je_mi_zle'|'zavolat_sestru'|'nerozumi', veta_text, vytvoreno_at }] */
 export const otevrenaUpozorneni = () => api('/upozorneni').then((d) => d.upozorneni ?? []);
 
-/** Sestra jde za pacientem → upozornění zmizí sestře i na tabletu. */
+/** „Jdu tam“ v poplachu: poplach zmizí, tablet ukáže „Sestra už jde“, upozornění trvá do vyřízení. */
+export const prijmout = (id) => api(`/upozorneni/${id}/prijmout`, { metoda: 'POST', telo: { kdo: 'sestra' } });
+
+/** Vyřízeno → upozornění zmizí sestře i na tabletu. */
 export const vyridit = (id) => api(`/upozorneni/${id}/vyridit`, { metoda: 'POST', telo: { vyridil: 'sestra' } });
 
 /** Posune „teď“ pacienta (simulovaný čas). Backend plán přepočítá.
@@ -66,8 +117,27 @@ export const vyridit = (id) => api(`/upozorneni/${id}/vyridit`, { metoda: 'POST'
 export const posunoutCas = (id, simCas) => api(`/pacienti/${id}/sim-cas`, { metoda: 'PUT', telo: { sim_cas: simCas, kdo: 'sestra' } });
 
 /** Schválí koncept plánu → pacient ho uvidí (i s větami „co se změnilo“). */
-export const schvalit = (planId) => api(`/plany/${planId}/schvalit`, { metoda: 'POST', telo: { schvalil: 'sestra' } });
+export const schvalit = (planId, schvalil = 'sestra') => api(`/plany/${planId}/schvalit`, { metoda: 'POST', telo: { schvalil } });
+
+/** Pacient si vzal lék (true) / zrušit odškrtnutí (false). Jen věty schváleného plánu s vzato !== null.
+ *  Odškrtává jen sestra, tablet stav jen ukazuje. → { pacient_id, veta_id, ordinace_id, vzato, den } ; 409 = lék začne později nebo se plán změnil */
+export const vzato = (vetaId, hodnota) => api(`/vety/${vetaId}/vzato`, { metoda: 'PUT', telo: { vzato: hodnota, kdo: 'sestra' } });
 
 export const doplnit = (pacientId, udaj) => api(`/pacienti/${pacientId}/doplneny`, {metoda:'POST', telo: udaj});
 /** Oprava textu věty v konceptu (před odesláním pacientovi). U schváleného plánu vrátí 409. */
 export const upravitVetu = (vetaId, text) => api(`/vety/${vetaId}`, { metoda: 'PATCH', telo: { text, kdo: 'sestra' } });
+
+/**
+ * Posun času pacienta, který se pacientovi ukáže hned (simulace = plyne čas, ne změna od sestry):
+ * nový plán k tomuto času se rovnou schválí. Výjimka: když už čekaly neodeslané změny od sestry,
+ * nic se neschválí (odešly by i ty) a plán zůstane v náhledu k potvrzení.
+ * → { sim_cas, prepocet, ukazano, cekaNaSestru }
+ */
+export async function posunoutCasAUkazat(id, simCas) {
+  const predtim = (await seznamPacientu()).find((p) => p.id === id)?.stav_planu;
+  const r = await posunoutCas(id, simCas);
+  const cekaloNaSestru = predtim === 'ceka_na_schvaleni';
+  const novyPlan = r.prepocet?.vysledek === 'novy_koncept' && r.prepocet.plan_id;
+  if (novyPlan && !cekaloNaSestru) await schvalit(r.prepocet.plan_id, 'posun času');
+  return { ...r, ukazano: Boolean(novyPlan && !cekaloNaSestru), cekaNaSestru: cekaloNaSestru && r.prepocet?.vysledek !== 'beze_zmeny' };
+}

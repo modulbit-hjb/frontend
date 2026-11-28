@@ -29,11 +29,7 @@ Při `npm run dev` je service worker vypnutý. Vyzkoušet: `npm run build && npm
 
 ## Vzorové karty s aktuálními daty (`karty/`)
 
-Karty pacientů 001–005 ze zadání, posunuté tak, aby pobyt začínal **dnes** (vzory v `../backend/sample-patients` začínají 23. 11. 2026 a čtou je testy backendu, proto se nemění). Posunuté jsou všechny časy, data v textech („do 29. 11.“) i dny v týdnu. Na jiný den (např. den prezentace):
-
-```bash
-python3 scripts/posun_karty.py 2026-11-29
-```
+Karty pacientů 001–005 ze zadání, posunuté tak, aby pobyt začínal **dnes** (vzory v `../backend/sample-patients` začínají 23. 11. 2026 a čtou je testy backendu, proto se nemění). Posunuté jsou všechny časy, data v textech („do 29. 11.“) i dny v týdnu.
 
 Nahrát přes sestru (Přidat pacienta → Vybrat soubor `karty/…json`), nebo všechny najednou do běžícího backendu:
 

@@ -2,6 +2,7 @@
 // Čte `text` vět tak, jak přišly z backendu (schválené sestrou), nic nepřidává. Logika je v src/hlas.js.
 import { useEffect } from 'react';
 import { t } from './i18n/index.js';
+import { useTablet } from './tablet.jsx';
 import { prehraj, prepniPomalu, stavHlasu, umiCist, useHlas, zastav } from './hlas.js';
 
 const Ikona = ({ d }) => (
@@ -19,13 +20,18 @@ const IKONY = {
 /**
  * id: jednoznačné jméno přehrávače (např. 'plan', 'karta-leky'),
  * polozky: [{ text, veta? }] – co přečíst, `veta` = id věty (pro zvýraznění v seznamu),
+ * oblast: co chtít od serverového hlasu (GET /api/pacient/hlas?oblast=…), bez ní celý plán,
  * nazev: co se čte (pro čtečku obrazovky), upozornit: ukázat hlášku, když zařízení číst neumí.
  */
-export default function Prehravac({ id, polozky, nazev, upozornit = false }) {
+export default function Prehravac({ id, polozky, nazev, oblast, upozornit = false }) {
+  const { demo } = useTablet();
   const h = useHlas();
   const hraje = h.kdo === id;
   const cte = hraje ? h.polozky[h.index] : null;
   const obsah = polozky.map((p) => p.text).join('\n');
+  // Demo nemá backend → rovnou hlas prohlížeče.
+  const zvuk = demo ? null : `/api/pacient/hlas${oblast ? `?oblast=${encodeURIComponent(oblast)}` : ''}`;
+  const spust = () => prehraj(id, polozky, zvuk);
 
   // Při odchodu ze stránky nebo když přijde nový plán se čtení zastaví (ať nečte starý text).
   useEffect(
@@ -35,7 +41,7 @@ export default function Prehravac({ id, polozky, nazev, upozornit = false }) {
     [id, obsah],
   );
 
-  if (!umiCist()) return upozornit ? <p className="pozn">{t('hlas.neumi')}</p> : null;
+  if (!zvuk && !umiCist()) return upozornit ? <p className="pozn">{t('hlas.neumi')}</p> : null;
   if (!polozky.length) return null;
 
   return (
@@ -45,12 +51,12 @@ export default function Prehravac({ id, polozky, nazev, upozornit = false }) {
           type="button"
           className={`prehravac-btn hlavni ${hraje ? 'on' : ''}`}
           aria-label={`${t(hraje ? 'hlas.zastavit' : 'hlas.prehrat')}: ${nazev}`}
-          onClick={() => (hraje ? zastav() : prehraj(id, polozky))}
+          onClick={() => (hraje ? zastav() : spust())}
         >
           <Ikona d={IKONY[hraje ? 'zastavit' : 'prehrat']} />
           {t(hraje ? 'hlas.zastavit' : 'hlas.prehrat')}
         </button>
-        <button type="button" className="prehravac-btn" aria-label={`${t('hlas.znovu')}: ${nazev}`} onClick={() => prehraj(id, polozky)}>
+        <button type="button" className="prehravac-btn" aria-label={`${t('hlas.znovu')}: ${nazev}`} onClick={spust}>
           <Ikona d={IKONY.znovu} />
           {t('hlas.znovu')}
         </button>
@@ -59,10 +65,20 @@ export default function Prehravac({ id, polozky, nazev, upozornit = false }) {
           {t('hlas.pomaleji')}
         </button>
       </div>
+      {hraje && h.nacita && (
+        <p className="prehravac-cte" role="status">
+          {t('hlas.chystam')}
+        </p>
+      )}
       {cte && (
         <p className="prehravac-cte">
           <span>{t('hlas.cteSe')}</span>
           {cte.text}
+        </p>
+      )}
+      {h.chyba === id && (
+        <p className="pozn" role="alert">
+          {t('hlas.neumi')}
         </p>
       )}
     </div>

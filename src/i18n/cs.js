@@ -85,6 +85,7 @@ export default {
   'hlas.znovu': 'Znovu',
   'hlas.pomaleji': 'Pomaleji',
   'hlas.cteSe': 'Čtu:',
+  'hlas.chystam': 'Chystám čtení…',
   'hlas.neumi': 'Tento tablet neumí číst nahlas. Když si nejste jistí, zeptejte se sestry.',
 
   // Celý plán

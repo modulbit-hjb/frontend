@@ -185,7 +185,7 @@ function Karta({ o, vety, stav, children }) {
       </h2>
       <div className="den-telo" inert={open ? undefined : ''}>
         <div className="den-obsah">
-          <Prehravac id={`karta-${o}`} nazev={t(`oblast.${o}`)} polozky={vety.map((v) => ({ text: v.text, veta: v.id }))} />
+          <Prehravac id={`karta-${o}`} oblast={o} nazev={t(`oblast.${o}`)} polozky={vety.map((v) => ({ text: v.text, veta: v.id }))} />
           {children}
         </div>
       </div>

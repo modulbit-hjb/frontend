@@ -188,12 +188,6 @@ export default {
   'lang.label': 'Jazyk',
 
   // Zámek tabletu (Face ID / otisk prstu / kód zařízení)
-  'zamek.label': 'Zámek',
-  'zamek.nazev': 'Zamykat appku',
-  'zamek.popis': 'Odemknete obličejem, otiskem prstu nebo kódem tabletu. „Je mi špatně“ funguje i zamčené.',
-  'zamek.neumi': 'Tento tablet zámek neumí. Potřebuje zapnutý zámek obrazovky.',
-  'zamek.chybaZapnout': 'Zámek se nepodařilo zapnout. Zkuste to znovu.',
-  'zamek.zruseno': 'Ověření bylo zrušené. Zkuste to znovu.',
   'zamek.nadpis': 'Tablet je zamčený',
   'zamek.popisZamceno': 'Odemkněte ho obličejem, otiskem prstu nebo kódem tabletu.',
   'zamek.odemknout': 'Odemknout',

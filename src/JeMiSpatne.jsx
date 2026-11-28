@@ -1,20 +1,64 @@
 // „Je mi špatně“: velké plovoucí tlačítko nad spodní navigací, na všech stránkách pacienta (src/App.jsx).
 // Stisk → „Sestra o vás ví“ (jde odvolat). Když sestra v poplachu klikne „Jdu tam“ (upozornění vyřídí),
 // ukáže se na minutu „Sestra už jde k vám“, pak se tlačítko vrátí. V demu sestra „přijme“ po 5 s.
-import { useEffect, useRef, useState } from 'react';
+// Tlačítko se musí podržet DRZET_MS (náhodný dotek nic nepošle). Mezi stavy (tlačítko → „Sestra o vás ví“
+// → „Sestra už jde“) starý obsah odjede nahoru a nový plynule přijede zespodu (komponenta Prechod).
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from './i18n/index.js';
 import { useTablet } from './tablet.jsx';
 import { mojeUpozorneni, odvolat, upozorni } from './api.js';
+import { useNastaveni } from './nastaveni.js';
 
 const JDE_MS = 60000; // jak dlouho ukazovat „Sestra už jde k vám“
 const DEMO_PRIJETI_MS = 5000;
+const PRECHOD_MS = 700; // celý přechod: příjezd 140 ms zpoždění + 520 ms (app.css .vrstva.prijezd), pak úklid
+
+/**
+ * Přechod mezi stavy: když se změní `klic`, předchozí obsah se ještě chvíli vykreslí a odjede nahoru,
+ * nový přijede zespodu. Obě vrstvy leží v jedné buňce gridu přes sebe (app.css .prechod).
+ */
+function Prechod({ klic, children }) {
+  const minule = useRef({ klic, obsah: children });
+  const [odjizdi, setOdjizdi] = useState(null);
+
+  // Před vykreslením na obrazovku: změnil se klíč → zapamatovat si, co tu bylo, ať to může odjet.
+  useLayoutEffect(() => {
+    if (minule.current.klic !== klic) setOdjizdi(minule.current);
+    minule.current = { klic, obsah: children };
+  });
+
+  // Časovač místo animationend → funguje i s vypnutými animacemi (prefers-reduced-motion).
+  useEffect(() => {
+    if (!odjizdi) return undefined;
+    const id = setTimeout(() => setOdjizdi(null), PRECHOD_MS);
+    return () => clearTimeout(id);
+  }, [odjizdi]);
+
+  return (
+    <div className="prechod">
+      {odjizdi && (
+        <div key={`pryc-${odjizdi.klic}`} className="vrstva odjezd" inert="" aria-hidden="true">
+          {odjizdi.obsah}
+        </div>
+      )}
+      <div key={klic} className={`vrstva ${odjizdi ? 'prijezd' : ''}`}>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 /** Je mi špatně: odešle upozornění sestře, jde odvolat. Po obnovení stránky zůstane „Sestra o vás ví“. */
 export default function JeMiSpatne() {
   const { demo, vyrizeno, vyrizeni } = useTablet();
+  const { drzet } = useNastaveni(); // jak dlouho držet (vteřiny, Nastavení); délku výplně dostane CSS přes --drzet
+  const DRZET_MS = drzet * 1000;
   const [otevrene, setOtevrene] = useState(null); // id otevřeného upozornění (demo: true)
   const [jde, setJde] = useState(false); // sestra upozornění přijala („Jdu tam“)
   const [chyba, setChyba] = useState(false);
+  const [drzi, setDrzi] = useState(false); // prst je právě na tlačítku
+  const [kratce, setKratce] = useState(false); // pustil dřív → nápověda „držte déle“
+  const casovac = useRef(null);
   const ref = useRef(null);
 
   // Výška plovoucího bloku → --spatne-vyska, aby pod ním šel dorolovat konec stránky (app.css .app).
@@ -70,37 +114,96 @@ export default function JeMiSpatne() {
     }
   }
 
+  // Podržení: po DRZET_MS se upozornění odešle. Puštění dřív = nic se neposílá, jen nápověda.
+  function zacni() {
+    if (casovac.current) return;
+    setKratce(false);
+    setDrzi(true);
+    casovac.current = setTimeout(() => {
+      casovac.current = null;
+      setDrzi(false);
+      navigator.vibrate?.(200);
+      poslat();
+    }, DRZET_MS);
+  }
+  function pust() {
+    if (!casovac.current) return;
+    clearTimeout(casovac.current);
+    casovac.current = null;
+    setDrzi(false);
+    setKratce(true);
+  }
+  useEffect(() => () => clearTimeout(casovac.current), []);
+
+  const klavesa = (e) => e.key === 'Enter' || e.key === ' ';
+
   async function zrusit() {
     if (!demo && typeof otevrene === 'string') await odvolat(otevrene).catch(() => {}); // 409 = už vyřízené
     setOtevrene(null);
   }
 
+  const stav = jde ? 'jde' : otevrene ? 'vi' : 'tlacitko';
+
   return (
     <div className="spatne-plovouci" ref={ref}>
       <div className="spatne-plovouci-obsah">
-        {jde ? (
-          <div className="zavolano jde" role="status">
-            <p className="zavolano-text">{t('spatne.jde')}</p>
-          </div>
-        ) : otevrene ? (
-          <div className="zavolano" role="status">
-            <p className="zavolano-text">{t('spatne.zavolano')}</p>
-            <button type="button" className="odvolat" onClick={zrusit}>
-              {t('spatne.odvolat')}
-            </button>
-          </div>
-        ) : (
-          <>
-            {chyba && (
-              <p className="parovani-chyba" role="alert">
-                {t('spatne.chyba')}
-              </p>
-            )}
-            <button type="button" className="spatne" onClick={poslat}>
-              {t('spatne.tlacitko')}
-            </button>
-          </>
-        )}
+        <Prechod klic={stav}>
+          {stav === 'jde' ? (
+            <div className="zavolano jde" role="status">
+              <p className="zavolano-text">{t('spatne.jde')}</p>
+            </div>
+          ) : stav === 'vi' ? (
+            <div className="zavolano" role="status">
+              <p className="zavolano-text">{t('spatne.zavolano')}</p>
+              <button type="button" className="odvolat" onClick={zrusit}>
+                {t('spatne.odvolat')}
+              </button>
+            </div>
+          ) : (
+            <>
+              {chyba && (
+                <p className="parovani-chyba" role="alert">
+                  {t('spatne.chyba')}
+                </p>
+              )}
+              {/* Pointer capture: když prst při držení sklouzne mimo tlačítko, počítá se dál. */}
+              <button
+                type="button"
+                className={`spatne ${drzi ? 'drzi' : ''}`}
+                style={{ '--drzet': `${DRZET_MS}ms` }}
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return;
+                  try {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  } catch {
+                    /* bez capture se počítá jen nad tlačítkem */
+                  }
+                  zacni();
+                }}
+                onPointerUp={pust}
+                onPointerCancel={pust}
+                onKeyDown={(e) => {
+                  if (!klavesa(e)) return;
+                  e.preventDefault();
+                  if (!e.repeat) zacni();
+                }}
+                onKeyUp={(e) => {
+                  if (!klavesa(e)) return;
+                  e.preventDefault();
+                  pust();
+                }}
+                onBlur={pust}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <span className="spatne-naplneni" aria-hidden="true" />
+                <span className="spatne-text">{t('spatne.tlacitko')}</span>
+                <span className="spatne-pod" aria-live="polite">
+                  {t(drzi ? 'spatne.drzte' : kratce ? 'spatne.kratce' : 'spatne.podrzte', { kolik: t(`vteriny.${drzet}`) })}
+                </span>
+              </button>
+            </>
+          )}
+        </Prechod>
       </div>
     </div>
   );

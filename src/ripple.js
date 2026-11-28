@@ -5,12 +5,14 @@
 // Prvek s třídou "no-ripple" (nebo uvnitř něj) vlnu nedostane.
 // Do <input>/<select>/<textarea> vložit kroužek nejde, ty vlnu nemají.
 
+import { bezPohybu } from './nastaveni.js';
+
 const SELECTOR = 'button, a[href], summary, [role="button"], [role="radio"], label:has(input[type="checkbox"], input[type="radio"])';
 
 document.addEventListener('pointerdown', (event) => {
   const target = event.target.closest(SELECTOR);
   if (!target || target.disabled || target.closest('.no-ripple')) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (bezPohybu()) return;
 
   // Kroužek se měří od tlačítka, takže tlačítko nesmí mít position: static.
   if (getComputedStyle(target).position === 'static') target.style.position = 'relative';

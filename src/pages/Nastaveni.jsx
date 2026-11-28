@@ -1,7 +1,9 @@
-// Nastavení: velikost písma a jazyk (stejně jako v PillGaze).
+// Nastavení: velikost písma, zobrazení (kontrast, méně pohybu), karty Celého plánu,
+// podržení „Je mi špatně“ a jazyk. Vše se ukládá v tabletu (pismo.js, nastaveni.js, i18n/).
 import { useState } from 'react';
 import { FONT_SIZES, applyFontSize, loadFontSize } from '../pismo.js';
 import { LANGUAGES, setLang, t, useLang } from '../i18n/index.js';
+import { DRZET_VOLBY, nastav, useNastaveni } from '../nastaveni.js';
 
 function FontSizeSwitch() {
   const [size, setSize] = useState(loadFontSize);
@@ -66,6 +68,86 @@ function LanguageSwitch() {
   );
 }
 
+// Zapnout / vypnout: řádek s fajfkou (výběr není poznat jen podle barvy), název a krátký popis.
+function Vypinac({ klic, zapnuto }) {
+  return (
+    <button type="button" role="switch" aria-checked={zapnuto} className={`volba volba-jazyk volba-vypinac ${zapnuto ? 'on' : ''}`} onClick={() => nastav({ [klic]: !zapnuto })}>
+      <span className="fajfka" aria-hidden="true">
+        {zapnuto ? '✓' : ''}
+      </span>
+      <span className="volba-popis">
+        <span className="volba-nazev">{t(`${klic}.nazev`)}</span>
+        <span className="pozn">{t(`${klic}.popis`)}</span>
+      </span>
+    </button>
+  );
+}
+
+function Zobrazeni() {
+  const { kontrast, klid } = useNastaveni();
+  return (
+    <div className="prepinac" role="group" aria-labelledby="zobrazeni-label">
+      <span id="zobrazeni-label" className="prepinac-label">
+        {t('zobrazeni.label')}
+      </span>
+      <div className="prepinac-jazyk">
+        <Vypinac klic="kontrast" zapnuto={kontrast} />
+        <Vypinac klic="klid" zapnuto={klid} />
+      </div>
+    </div>
+  );
+}
+
+// Celý plán: karty oblastí zavřené (přehled) nebo hned otevřené. Platí při dalším otevření stránky.
+function KartySwitch() {
+  const { karty } = useNastaveni();
+  return (
+    <div className="prepinac" role="group" aria-labelledby="karty-label">
+      <span id="karty-label" className="prepinac-label">
+        {t('karty.label')}
+      </span>
+      <div className="prepinac-dva">
+        {['zavrene', 'otevrene'].map((k) => (
+          <button key={k} type="button" className={`volba ${karty === k ? 'on' : ''}`} aria-pressed={karty === k} onClick={() => nastav({ karty: k })}>
+            {/* Náhled: zavřená karta = jeden pruh, otevřená = pruh s řádky pod ním */}
+            <span className={`volba-karta ${k}`} aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="volba-nazev">{t(`karty.${k}`)}</span>
+            <span className="pozn">{t(`karty.${k}Popis`)}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DrzetSwitch() {
+  const { drzet } = useNastaveni();
+  return (
+    <div className="prepinac" role="group" aria-labelledby="drzet-label" aria-describedby="drzet-popis">
+      <span id="drzet-label" className="prepinac-label">
+        {t('drzet.label')}
+      </span>
+      <p id="drzet-popis" className="pozn">
+        {t('drzet.popis')}
+      </p>
+      <div className="prepinac-font">
+        {DRZET_VOLBY.map((s) => (
+          <button key={s} type="button" className={`volba ${drzet === s ? 'on' : ''}`} aria-pressed={drzet === s} onClick={() => nastav({ drzet: s })}>
+            <span className="volba-vzorek vzorek-1" aria-hidden="true">
+              {s} s
+            </span>
+            <span className="volba-nazev">{t(`drzet.${s}`)}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Nastaveni() {
   return (
     <>
@@ -74,6 +156,9 @@ export default function Nastaveni() {
         <p className="podnadpis">{t('settings.subtitle')}</p>
       </div>
       <FontSizeSwitch />
+      <Zobrazeni />
+      <KartySwitch />
+      <DrzetSwitch />
       <LanguageSwitch />
     </>
   );

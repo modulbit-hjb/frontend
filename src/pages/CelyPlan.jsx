@@ -7,8 +7,9 @@ import { useEffect, useState } from 'react';
 import { t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
 import { OBLASTI, cas, den, rozdel } from '../plan.js';
-import { Vice, Znacka, smi } from '../components.jsx';
+import { Stav, Vice, Znacka, smi } from '../components.jsx';
 import { reaguj, upozorni } from '../api.js';
+import { nastaveni } from '../nastaveni.js';
 
 // Ikony oblastí (čárové, 24×24). Jen ozdoba vedle nadpisu, význam nese text.
 const IKONY_OBLASTI = {
@@ -142,6 +143,33 @@ function RozumimVsemu({ vety }) {
   );
 }
 
+/**
+ * Karta oblasti, rozbalovací jako menu na Domů (výška přes grid 0fr → 1fr).
+ * Tlačítko je uvnitř <h2>, takže nadpis zůstává v osnově stránky. Zavřený obsah je `inert`
+ * (Tab na skrytá tlačítka nevede), ale zůstává připojený → reakce u vět se neztratí.
+ */
+function Karta({ o, vety, stav, children }) {
+  // Výchozí stav podle Nastavení (Celý plán: karty zavřené / otevřené).
+  const [open, setOpen] = useState(() => nastaveni().karty === 'otevrene');
+  const vseRozumi = vety.some((v) => v.id) && vety.every((v) => !v.id || v.reakce === 'rozumim');
+  return (
+    <section className={`den ${open ? 'open' : ''}`} aria-label={t(`oblast.${o}`)}>
+      <h2 className="den-nadpis">
+        <button type="button" className="den-hlava" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Ikona className="den-ikona" d={IKONY_OBLASTI[o]} />
+          <span className="den-nazev">{t(`oblast.${o}`)}</span>
+          {vseRozumi && <Znacka ano male />}
+          <span className="menu-sipka" aria-hidden="true" />
+          {stav && <span className="den-stav">{stav}</span>}
+        </button>
+      </h2>
+      <div className="den-telo" inert={open ? undefined : ''}>
+        <div className="den-obsah">{children}</div>
+      </div>
+    </section>
+  );
+}
+
 export default function CelyPlan() {
   const { plan, ja } = useTablet();
   const ted = plan?.sim_cas ?? ja?.sim_cas;
@@ -150,6 +178,12 @@ export default function CelyPlan() {
   const sReakci = p.vse.filter((v) => v.id);
   const celkem = sReakci.length;
   const rozumi = sReakci.filter((v) => v.reakce === 'rozumim').length;
+
+  // Lačnění musí být vidět i u sbalené karty → stav jídla do hlavičky „Jídlo a pití“.
+  const souhrnSmi = smi(p.jidlo.souhrn?.stav);
+  const stavJidla = p.jidlo.souhrn && (
+    <Stav ano={souhrnSmi}>{t(souhrnSmi === true ? 'jidlo.smite' : souhrnSmi === false ? 'jidlo.nesmite' : 'jidlo.zeptejteSe')}</Stav>
+  );
 
   // Čas u věty: kdy událost proběhne (cas), nebo odkdy pokyn platí (od).
   const kdy = (v) => {
@@ -195,16 +229,10 @@ export default function CelyPlan() {
         </section>
       )}
 
-      {OBLASTI.filter((o) => p.vse.some((v) => v.oblast === o)).map((o, i) => {
+      {OBLASTI.filter((o) => p.vse.some((v) => v.oblast === o)).map((o) => {
         const vety = p.vse.filter((v) => v.oblast === o);
-        const vseRozumi = vety.some((v) => v.id) && vety.every((v) => !v.id || v.reakce === 'rozumim');
         return (
-          <section key={o} className="den" aria-label={t(`oblast.${o}`)} style={{ '--i': i }}>
-            <h2 className="den-nadpis">
-              <Ikona className="den-ikona" d={IKONY_OBLASTI[o]} />
-              {t(`oblast.${o}`)}
-              {vseRozumi && <Znacka ano male />}
-            </h2>
+          <Karta key={o} o={o} vety={vety} stav={o === 'jidlo_piti' && stavJidla}>
             <ol className="den-body">
               {vety.map((v) => {
                 const k = kdy(v);
@@ -230,7 +258,7 @@ export default function CelyPlan() {
                 );
               })}
             </ol>
-          </section>
+          </Karta>
         );
       })}
     </>

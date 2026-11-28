@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { t, useLang } from './i18n/index.js';
 import { TabletProvider, useTabletStav } from './tablet.jsx';
 import Parovani from './pages/Parovani.jsx';
+import PristupovyKlic from './pages/PristupovyKlic.jsx';
 import Domu from './pages/Domu.jsx';
 import CelyPlan from './pages/CelyPlan.jsx';
 import Nastaveni from './pages/Nastaveni.jsx';
@@ -49,6 +50,7 @@ export default function App() {
 
   if (parovani.stav === 'nacitam') return <p className="nacitam">{t('parovani.nacitam')}</p>;
   if (parovani.stav === 'nesparovano') return <Parovani onSparovano={parovani.sparovano} chybaNaZacatku={parovani.chybaKodu} />;
+  if (parovani.stav === 'bez-klice') return <PristupovyKlic onHotovo={parovani.obnov} />;
   if (parovani.stav === 'chyba') {
     return (
       <main className="parovani">

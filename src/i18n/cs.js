@@ -15,6 +15,19 @@ export default {
   'parovani.chybaSpojeni': 'Nepodařilo se spojit se serverem.',
   'parovani.znovu': 'Zkusit znovu',
 
+  // Přístupový klíč (passkey) hned po spárování. Pro pacienta bez cizích slov.
+  'klic.nadpis': 'Vytvořte si přístupový klíč',
+  'klic.popis': 'Bez klíče se do plánu nedostanete. Tablet vás požádá o otisk prstu, obličej nebo kód, kterým ho odemykáte.',
+  'klic.vytvorit': 'Vytvořit klíč',
+  'klic.cekam': 'Čekám na tablet…',
+  'klic.znovu': 'Zkusit znovu',
+  'klic.zruseno': 'Klíč se nevytvořil. Bez něj se do plánu nedostanete.',
+  'klic.chyba': 'Klíč se nepodařilo uložit.',
+  'klic.offline': 'Nepodařilo se spojit se serverem.',
+  'klic.neumi': 'Tento tablet klíč vytvořit neumí.',
+  'klic.sestra': 'Zavolejte prosím sestru.',
+  'klic.nejde': 'Když to nejde, zavolejte prosím sestru.',
+
   // Zobrazit více / méně u dlouhých textů
   'vice.vice': 'Zobrazit více',
   'vice.mene': 'Zobrazit méně',

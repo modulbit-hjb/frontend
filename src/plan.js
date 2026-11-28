@@ -20,6 +20,13 @@ export function den(iso, ted) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+/** „Pondělí 23. 11. · 16:50“ (pro „teď“ pacienta v hlavičce) */
+export function denACas(iso) {
+  if (!iso) return null;
+  const d = fmtDatum.format(new Date(iso));
+  return `${d.charAt(0).toUpperCase() + d.slice(1)} · ${cas(iso)}`;
+}
+
 /** Je noc (20:00–6:00) v čase pacienta? */
 export function jeNoc(iso) {
   const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(iso ? new Date(iso) : new Date()));

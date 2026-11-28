@@ -14,7 +14,7 @@
 .s-header img { display: block; width: auto; }
 .s-role { color: var(--text-muted); font-family: var(--font-brand); font-weight: 700; }
 
-.s-main { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+.s-main { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
 
 /* Nadpis stránky + tlačítko vpravo nahoře */
 .s-hlava { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -155,9 +155,11 @@
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 
-/* Akce u pacienta v seznamu: tlačítka se při zúžení okna zalomí pod sebe (stránka nesmí jezdit do strany) */
-.s-akce { text-align: right; }
-.s-akce .s-btn { margin: 3px 0 3px 6px; white-space: nowrap; }
+/* Akce u pacienta v seznamu: na širokém okně v jednom řádku. Na užším jdou pod údaje (media níž),
+   stránka nesmí jezdit do strany. Jméno pacienta se nesmí smrsknout na pár písmen. */
+.s-akce { white-space: nowrap; text-align: right; }
+@media (min-width: 1241px) { .s-tabulka td:nth-child(2) { min-width: 200px; } }
+.s-akce .s-btn { margin-left: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Kód pro tablet */
@@ -626,9 +628,9 @@ button.s-ikona:focus-visible { outline: 3px solid var(--focus-ring); outline-off
 .s-lek-akce { display: flex; align-items: center; gap: 8px; }
 
 /* Seznam pacientů na užším okně (tablet, polovina monitoru): údaje v jednom řádku, tlačítka
-   pod nimi přes celou šířku – tabulka se tak vejde a stránka nejezdí do strany. Pod 640 px
-   převezme kartové rozložení pro telefon (níž). */
-@media (min-width: 641px) and (max-width: 960px) {
+   pod nimi přes celou šířku – tabulka se tak vejde a stránka nejezdí do strany. Nad 1240 px se
+   celá tabulka vejde do jednoho řádku (.s-main má max. 1280 px). Pod 640 px převezme kartové rozložení pro telefon (níž). */
+@media (min-width: 641px) and (max-width: 1240px) {
   .s-tabulka thead { display: none; }
   .s-tabulka, .s-tabulka tbody { display: block; }
   .s-tabulka tr {

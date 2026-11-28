@@ -1,10 +1,11 @@
 // Stav tabletu pro celou aplikaci: spárování, kdo jsem a plán z backendu.
 //   - nespárovaný tablet (401) → zadání kódu od sestry,
+//   - spárovaný bez přístupového klíče i PINu (passkey: false / 403) → vytvoření klíče, plán se nenačítá,
 //   - plán se načte po spárování a znovu po každé události ze SSE (nový plán,
 //     schválení, posun času), pro jistotu i každých 30 s,
 //   - /?demo=1 → ukázková data bez backendu (src/demo.js).
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Nesparovano, ja as apiJa, plan as apiPlan, sparuj } from './api.js';
+import { BezKlice, Nesparovano, ja as apiJa, plan as apiPlan, sparuj } from './api.js';
 import { pouzijVychozi } from './automatika.js';
 import { demoJa, demoPlan } from './demo.js';
 import { t } from './i18n/index.js';
@@ -14,7 +15,7 @@ export const useTablet = () => useContext(TabletContext);
 export const TabletProvider = TabletContext.Provider;
 
 /**
- * → { stav: 'nacitam' | 'nesparovano' | 'sparovano' | 'chyba',
+ * → { stav: 'nacitam' | 'nesparovano' | 'bez-klice' | 'sparovano' | 'chyba',
  *     demo, ja, plan, chybaKodu, vyrizeno, vyrizeni, sparovano(data), obnov(), setPlan }
  * `vyrizeno` se zvýší, když sestra upozornění přijme („Jdu tam“) nebo vyřídí (nebo ho pacient odvolá),
  * `vyrizeni` = data té poslední události ({upozorneni_id, typ, odvolano} nebo {upozorneni_id, typ, prijato: true}).
@@ -33,14 +34,26 @@ export function useTabletStav() {
     if (demo) return;
     const ted = ++posledni.current;
     try {
-      const [j, p] = await Promise.all([apiJa(), apiPlan()]);
+      const j = await apiJa();
       if (ted !== posledni.current) return; // mezitím přišlo novější načtení
       pouzijVychozi(j); // písmo, kontrast, hlas podle karty (#43)
       setJa(j);
+      // Bez přístupového klíče (nebo PINu místo něj) se pacient na plán nedostane, ani s platnou cookie (#46).
+      // Starší backend pole `passkey` nemá → pustit dál jako dřív.
+      if (j.passkey === false && !j.pin) {
+        setPlan(null);
+        setStav('bez-klice');
+        return;
+      }
+      const p = await apiPlan();
+      if (ted !== posledni.current) return;
       setPlan(p);
       setStav('sparovano');
     } catch (e) {
-      setStav(e instanceof Nesparovano ? 'nesparovano' : (s) => (s === 'sparovano' ? s : 'chyba'));
+      if (ted !== posledni.current) return;
+      if (e instanceof Nesparovano) setStav('nesparovano');
+      else if (e instanceof BezKlice) setStav('bez-klice');
+      else setStav((s) => (s === 'sparovano' ? s : 'chyba'));
     }
   }, [demo]);
 

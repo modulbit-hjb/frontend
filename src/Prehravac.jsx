@@ -59,6 +59,7 @@ export default function Prehravac({ id, polozky, nazev, upozornit = false }) {
           {t('hlas.pomaleji')}
         </button>
       </div>
+      {h.chyba === id && <p className="pozn" role="status">{t('hlas.chyba')}</p>}
       {cte && (
         <p className="prehravac-cte">
           <span>{t('hlas.cteSe')}</span>

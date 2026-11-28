@@ -14,10 +14,13 @@ const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
 /** Umí tenhle prohlížeč číst nahlas? */
 export const umiCist = () => Boolean(synth && typeof window.SpeechSynthesisUtterance === 'function');
 
-// kdo = id přehrávače, který hraje (null = ticho), polozky = [{ text, veta? }], index = čtená položka
-let stav = { kdo: null, polozky: [], index: -1, pomalu: false };
+// kdo = id přehrávače, který hraje (null = ticho), polozky = [{ text, veta? }], index = čtená položka,
+// chyba = id přehrávače, kterému se hlas nepodařilo pustit (ukáže hlášku)
+let stav = { kdo: null, polozky: [], index: -1, pomalu: false, chyba: null };
 // Každé spuštění dostane nové číslo. Konec staré promluvy (po cancel()) se tak ignoruje.
 let beh = 0;
+// Právě čtená promluva. Chrome ji jinak může uklidit dřív, než dočte, a pak nepřijde onend.
+let aktualni = null;
 const posluchaci = new Set();
 
 function zmen(zmena) {
@@ -64,9 +67,13 @@ function rekni(i, cislo) {
   if (hlas) u.voice = hlas;
   u.rate = rychlost();
   u.onend = () => rekni(i + 1, cislo);
-  u.onerror = () => {
-    if (cislo === beh) zastav();
+  u.onerror = (e) => {
+    if (cislo !== beh || e.error === 'interrupted' || e.error === 'canceled') return;
+    const kdo = stav.kdo;
+    zastav();
+    zmen({ chyba: kdo }); // hlas nejde (např. zařízení nemá češtinu) → říct to, ne mlčet
   };
+  aktualni = u;
   synth.speak(u);
 }
 
@@ -76,7 +83,7 @@ export function prehraj(kdo, polozky, od = 0) {
   const cislo = ++beh;
   synth.cancel();
   synth.resume(); // Chrome občas zůstane „pozastavený“
-  zmen({ kdo, polozky, index: od });
+  zmen({ kdo, polozky, index: od, chyba: null });
   rekni(od, cislo);
 }
 
@@ -84,6 +91,7 @@ export function prehraj(kdo, polozky, od = 0) {
 export function zastav() {
   ++beh;
   synth?.cancel();
+  aktualni = null;
   zmen({ kdo: null, polozky: [], index: -1 });
 }
 

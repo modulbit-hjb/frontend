@@ -1,11 +1,10 @@
 // Domů: (plán se mění) → co se změnilo → další vás čeká → plán stravy, léky.
 // „Je mi špatně“ plave nad navigací na všech stránkách (src/JeMiSpatne.jsx).
 // Všechno z GET /api/pacient/plan (src/tablet.jsx). Text vět je od backendu, schválený sestrou.
-import { useEffect, useState } from 'react';
 import { t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
 import { cas, den, jeNoc, rozdel } from '../plan.js';
-import { Lek, Menu, Polozka, Stav, Vice, Znacka, smi } from '../components.jsx';
+import { Lek, Menu, Polozka, Stav, Vice, Zmeny, Znacka, smi } from '../components.jsx';
 import { vzato as apiVzato } from '../api.js';
 
 /** „Dnes“ / „Zítra“ / „Úterý 24. 11.“ */
@@ -25,48 +24,6 @@ function odKdy(od, ted) {
 function noc(ted) {
   const vynutit = new URLSearchParams(location.search).get('noc');
   return vynutit !== null ? vynutit === '1' : jeNoc(ted);
-}
-
-const VIDEL_KEY = 'planno-videl-zmeny';
-function videlZmeny(klic) {
-  try {
-    return localStorage.getItem(VIDEL_KEY) === klic;
-  } catch {
-    return false;
-  }
-}
-
-/** „Co se změnilo“ po schválení nového plánu. Zmizí po „Rozumím“ (do dalšího schválení). */
-function Zmeny({ zmeny, klic }) {
-  const [videl, setVidel] = useState(() => videlZmeny(klic));
-  useEffect(() => setVidel(videlZmeny(klic)), [klic]);
-  if (!zmeny.length || videl) return null;
-  return (
-    <section className="zmeny" aria-labelledby="zmeny-nadpis">
-      <h2 id="zmeny-nadpis">{t('zmeny.nadpis')}</h2>
-      <ul>
-        {zmeny.map((z) => (
-          <li key={z.id ?? z.text}>
-            <Vice>{z.text}</Vice>
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        className="odvolat"
-        onClick={() => {
-          try {
-            localStorage.setItem(VIDEL_KEY, klic);
-          } catch {
-            /* nic */
-          }
-          setVidel(true);
-        }}
-      >
-        {t('zmeny.rozumim')}
-      </button>
-    </section>
-  );
 }
 
 export default function Domu() {

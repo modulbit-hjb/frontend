@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
 import { OBLASTI, cas, den, rozdel } from '../plan.js';
-import { Vice, Znacka, smi } from '../components.jsx';
+import { Vice, Zmeny, Znacka, smi } from '../components.jsx';
 import { reaguj, upozorni } from '../api.js';
 
 // Ikony oblastí (čárové, 24×24). Jen ozdoba vedle nadpisu, význam nese text.
@@ -182,18 +182,7 @@ export default function CelyPlan() {
         </p>
       )}
 
-      {p.zmeny.length > 0 && (
-        <section className="zmeny" aria-labelledby="zmeny-plan">
-          <h2 id="zmeny-plan">{t('zmeny.nadpis')}</h2>
-          <ul>
-            {p.zmeny.map((z) => (
-              <li key={z.id ?? z.text}>
-                <Vice>{z.text}</Vice>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Zmeny zmeny={p.zmeny} klic={plan?.schvaleno_at ?? ''} />
 
       {OBLASTI.filter((o) => p.vse.some((v) => v.oblast === o)).map((o, i) => {
         const vety = p.vse.filter((v) => v.oblast === o);

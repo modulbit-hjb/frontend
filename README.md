@@ -10,10 +10,11 @@ npm run dev      # http://localhost:5173
 ### Docker
 
 ```bash
-docker compose up --build    # http://localhost:8080
+cd ../backend && docker compose --profile tunnel up -d --build   # nejdřív backend, vytváří síť backend_default
+cd ../frontend && docker compose up -d --build                    # http://127.0.0.1:8081
 ```
 
-`Dockerfile` postaví Vite build v Node a servíruje ho přes nginx (bez roota, port 8080), stejně jako PillGaze. Nastavení nginx je v `nginx.conf`, blok `/api/` pro budoucí backend je tam zakomentovaný.
+`Dockerfile` postaví Vite build v Node a servíruje ho přes nginx (bez roota, port 8080 v kontejneru, na hostu 8081), stejně jako PillGaze. Frontend se připojuje do sítě `backend_default`: nginx v `nginx.conf` posílá `/api/` na `backend:8080` a Cloudflare Tunnel míří na `frontend:8080`. Když se složka backendu jmenuje jinak, nastav `BACKEND_NETWORK=<složka>_default`.
 
 ### PWA (přidat na plochu, funguje bez internetu)
 

@@ -1,9 +1,11 @@
-// Nastavení: velikost písma, zobrazení (kontrast, méně pohybu), karty Celého plánu,
+// Nastavení: velikost písma, zobrazení (kontrast, méně pohybu), rychlost hlasu, karty Celého plánu,
 // podržení „Je mi špatně“ a jazyk. Vše se ukládá v tabletu (pismo.js, nastaveni.js, i18n/).
+// Písmo, kontrast a hlas mají výchozí hodnotu podle karty pacienta (automatika.js, #43).
 import { useState } from 'react';
 import { FONT_SIZES, applyFontSize, loadFontSize } from '../pismo.js';
 import { LANGUAGES, setLang, t, useLang } from '../i18n/index.js';
-import { DRZET_VOLBY, nastav, useNastaveni } from '../nastaveni.js';
+import { DRZET_VOLBY, HLAS_VOLBY, nastav, useNastaveni } from '../nastaveni.js';
+import { rucne, useDuvody } from '../automatika.js';
 import { ZamekVolba } from '../Zamek.jsx';
 
 function FontSizeSwitch() {
@@ -23,6 +25,7 @@ function FontSizeSwitch() {
             onClick={() => {
               setSize(key);
               applyFontSize(key);
+              rucne('pismo');
             }}
           >
             {/* Písmeno „A“ v rostoucí velikosti jako náhled + slovní popis */}
@@ -72,7 +75,16 @@ function LanguageSwitch() {
 // Zapnout / vypnout: řádek s fajfkou (výběr není poznat jen podle barvy), název a krátký popis.
 function Vypinac({ klic, zapnuto }) {
   return (
-    <button type="button" role="switch" aria-checked={zapnuto} className={`volba volba-jazyk volba-vypinac ${zapnuto ? 'on' : ''}`} onClick={() => nastav({ [klic]: !zapnuto })}>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={zapnuto}
+      className={`volba volba-jazyk volba-vypinac ${zapnuto ? 'on' : ''}`}
+      onClick={() => {
+        nastav({ [klic]: !zapnuto });
+        rucne(klic);
+      }}
+    >
       <span className="fajfka" aria-hidden="true">
         {zapnuto ? '✓' : ''}
       </span>
@@ -96,6 +108,45 @@ function Zobrazeni() {
         <Vypinac klic="klid" zapnuto={klid} />
       </div>
     </div>
+  );
+}
+
+// Rychlost čtení nahlas (#22). U nedoslýchavého pacienta je výchozí „Pomaleji“ podle karty.
+function HlasSwitch() {
+  const { hlas } = useNastaveni();
+  return (
+    <div className="prepinac" role="group" aria-labelledby="hlas-label">
+      <span id="hlas-label" className="prepinac-label">
+        {t('rychlost.label')}
+      </span>
+      <div className="prepinac-dva">
+        {HLAS_VOLBY.map((r) => (
+          <button
+            key={r}
+            type="button"
+            className={`volba ${hlas === r ? 'on' : ''}`}
+            aria-pressed={hlas === r}
+            onClick={() => {
+              nastav({ hlas: r });
+              rucne('hlas');
+            }}
+          >
+            <span className="volba-nazev">{t(`rychlost.${r === 1 ? 'normalni' : 'pomaleji'}`)}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Proč je tablet nastavený, jak je: „Podle vaší karty: větší písmo, pomalejší čtení.“
+function PodleKarty() {
+  const d = useDuvody();
+  if (d.length === 0) return null;
+  return (
+    <p className="pozn podle-karty" role="note">
+      {t('podleKarty.uvod')} {d.map((x) => t(`podleKarty.${x}`)).join(', ')}. {t('podleKarty.zmena')}
+    </p>
   );
 }
 
@@ -156,8 +207,10 @@ export default function Nastaveni() {
         <h1 className="nadpis">{t('settings.title')}</h1>
         <p className="podnadpis">{t('settings.subtitle')}</p>
       </div>
+      <PodleKarty />
       <FontSizeSwitch />
       <Zobrazeni />
+      <HlasSwitch />
       <KartySwitch />
       <DrzetSwitch />
       <ZamekVolba />

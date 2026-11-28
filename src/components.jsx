@@ -1,6 +1,49 @@
 // Sdílené kousky UI tabletu: rozbalovací menu, „Zobrazit více“, značka smí/nesmí, řádky seznamů, lék.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from './i18n/index.js';
+
+// „Co se změnilo“ po schválení nového plánu (Domů i Celý plán). Zmizí po „Rozumím“ až do
+// dalšího schválení; klíč je `schvaleno_at` plánu, takže odkliknutí platí na obou stránkách.
+const VIDEL_KEY = 'planno-videl-zmeny';
+function videlZmeny(klic) {
+  try {
+    return localStorage.getItem(VIDEL_KEY) === klic;
+  } catch {
+    return false;
+  }
+}
+
+export function Zmeny({ zmeny, klic }) {
+  const [videl, setVidel] = useState(() => videlZmeny(klic));
+  useEffect(() => setVidel(videlZmeny(klic)), [klic]);
+  if (!zmeny.length || videl) return null;
+  return (
+    <section className="zmeny" aria-labelledby="zmeny-nadpis">
+      <h2 id="zmeny-nadpis">{t('zmeny.nadpis')}</h2>
+      <ul>
+        {zmeny.map((z) => (
+          <li key={z.id ?? z.text}>
+            <Vice>{z.text}</Vice>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        className="odvolat"
+        onClick={() => {
+          try {
+            localStorage.setItem(VIDEL_KEY, klic);
+          } catch {
+            /* nic */
+          }
+          setVidel(true);
+        }}
+      >
+        {t('zmeny.rozumim')}
+      </button>
+    </section>
+  );
+}
 
 // Rozbalovací menu s animací (výška přes grid 0fr → 1fr).
 export function Menu({ nadpis, stav, children }) {

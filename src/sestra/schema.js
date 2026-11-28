@@ -24,6 +24,7 @@ export const TYPY_UDALOSTI = [
   ['prijem', 'Příjem'], ['operace', 'Operace'], ['vizita', 'Vizita'], ['kontrola', 'Kontrola'],
   ['konzilium', 'Konzilium'], ['souhlas', 'Souhlas'], ['mobilizace', 'Mobilizace'], ['cennosti', 'Cennosti'],
   ['edukace', 'Edukace'], ['propusteni', 'Propuštění'], ['strava', 'Strava'], ['priprava', 'Příprava'],
+  ['jine', 'Jiné'],
 ];
 
 const STAVY_UDALOSTI = [

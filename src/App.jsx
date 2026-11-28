@@ -8,6 +8,7 @@ import Domu from './pages/Domu.jsx';
 import CelyPlan from './pages/CelyPlan.jsx';
 import Nastaveni from './pages/Nastaveni.jsx';
 import JeMiSpatne from './JeMiSpatne.jsx';
+import { denACas } from './plan.js';
 
 const STRANKY = {
   '#/': { nazev: 'nav.domu', Stranka: Domu },
@@ -62,15 +63,20 @@ export default function App() {
   }
 
   const kdo = parovani.ja ?? {};
+  // „Teď“ pacienta (simulovaný čas): při posunu času je hned vidět, že se plán posunul.
+  const ted = denACas(parovani.plan?.sim_cas ?? kdo.sim_cas);
 
   return (
     <TabletProvider value={parovani}>
       <div className="app">
         <header className="hlavicka">
           <img src="/logo/planno.svg" alt="planno" height="32" />
-          <span>
-            {kdo.jmeno}
-            {kdo.pokoj && <>, {t('hlavicka.pokoj', { cislo: kdo.pokoj })}</>}
+          <span className="hlavicka-kdo">
+            <span>
+              {kdo.jmeno}
+              {kdo.pokoj && <>, {t('hlavicka.pokoj', { cislo: kdo.pokoj })}</>}
+            </span>
+            {ted && <span className="hlavicka-ted">{ted}</span>}
           </span>
         </header>
         <main key={hash} className={`obsah${smer ? (smer > 0 ? ' prijezd-zprava' : ' prijezd-zleva') : ''}`}>

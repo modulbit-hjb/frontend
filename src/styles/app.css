@@ -43,6 +43,8 @@ p, h1 { margin: 0; }
   font-size: var(--fs-small);
 }
 .hlavicka img { display: block; width: auto; }
+.hlavicka-kdo { display: grid; justify-items: end; text-align: right; }
+.hlavicka-ted { color: var(--text); font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); }
 
 .nadpis { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); }
 .podnadpis { color: var(--text-muted); margin-top: 4px; }

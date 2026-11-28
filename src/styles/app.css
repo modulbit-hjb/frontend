@@ -30,6 +30,22 @@ p, h1 { margin: 0; }
 @keyframes prijezd-zprava { from { transform: translateX(48px); opacity: 0; } }
 @keyframes prijezd-zleva { from { transform: translateX(-48px); opacity: 0; } }
 
+/* Postupné skládání: bloky stránky (karty, nadpis, přepínače) vyjedou zespodu jeden po druhém.
+   Platí pro všechny stránky pacienta, protože stránky vracejí bloky přímo do <main class="obsah">.
+   Zpoždění podle pořadí, od 11. bloku dál už se nepřidává (dlouhý plán nečeká). */
+.obsah > * { animation: skladani 420ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+.obsah > :nth-child(2) { --i: 1; }
+.obsah > :nth-child(3) { --i: 2; }
+.obsah > :nth-child(4) { --i: 3; }
+.obsah > :nth-child(5) { --i: 4; }
+.obsah > :nth-child(6) { --i: 5; }
+.obsah > :nth-child(7) { --i: 6; }
+.obsah > :nth-child(8) { --i: 7; }
+.obsah > :nth-child(9) { --i: 8; }
+.obsah > :nth-child(10) { --i: 9; }
+.obsah > :nth-child(n + 11) { --i: 10; }
+@keyframes skladani { from { opacity: 0; transform: translateY(16px); } }
+
 /* Hlavička: malé logo, vpravo kdo */
 .hlavicka {
   display: flex;
@@ -42,8 +58,8 @@ p, h1 { margin: 0; }
   color: var(--text-muted);
   font-size: var(--fs-small);
 }
-.hlavicka img { display: block; width: auto; }
-.hlavicka-kdo { display: grid; justify-items: end; text-align: right; }
+.hlavicka img { display: block; width: auto; flex: none; }
+.hlavicka-kdo { display: grid; justify-items: end; min-width: 0; text-align: right; text-wrap: balance; }
 .hlavicka-ted { color: var(--text); font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); }
 
 .nadpis { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); }
@@ -139,7 +155,7 @@ html[data-font='xlarge'] .app {
 }
 .menu-hlava:hover, .menu.open .menu-hlava { background: var(--krem); }
 .menu-hlava:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
-.menu-nadpis { flex: 1; font-family: var(--font-brand); font-weight: 700; font-size: var(--fs-lead); }
+.menu-nadpis { flex: 1; min-width: 0; font-family: var(--font-brand); font-weight: 700; font-size: var(--fs-lead); }
 .menu-sipka {
   width: 12px;
   height: 12px;
@@ -161,6 +177,7 @@ html[data-font='xlarge'] .app {
   min-height: 0;
   overflow: hidden;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   padding: 0 24px;
   opacity: 0;
@@ -169,7 +186,8 @@ html[data-font='xlarge'] .app {
 .menu.open .menu-obsah { opacity: 1; padding: 16px 24px 24px; transition-delay: 60ms, 0ms; }
 
 .seznam { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.radek-hlava { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.radek-hlava { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
+.radek-nazev { min-width: 0; overflow-wrap: anywhere; }
 .radek-nazev { font-weight: 700; }
 .pozn { color: var(--text-muted); font-size: var(--fs-small); font-weight: 400; }
 
@@ -184,7 +202,7 @@ html[data-font='xlarge'] .app {
 }
 .polozka.ano { background: var(--ok-bg); }
 .polozka.ne { background: var(--lacneni-bg); }
-.polozka-text { display: grid; gap: 2px; }
+.polozka-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 /* Co pacient nesmí, má i ztmavený název, ať se to nedá přehlédnout */
 .polozka.ne .radek-nazev { color: var(--lacneni-text); }
 
@@ -292,11 +310,37 @@ html[data-font='xlarge'] .app {
   justify-items: center; /* uprostřed, ne přes celou šířku */
   gap: 8px;
 }
-.spatne-plovouci-obsah > * { pointer-events: auto; width: min(100%, 400px); }
-.spatne-plovouci-obsah > .spatne { width: min(85%, 400px); }
+.spatne-plovouci-obsah > * { pointer-events: auto; }
+
+/* Přechod mezi stavy (src/JeMiSpatne.jsx Prechod): obě vrstvy v jedné buňce, zarovnané dolů.
+   Starý obsah odjede nahoru a zmizí, nový přijede zespodu. */
+.prechod { display: grid; width: 100%; }
+.vrstva {
+  grid-area: 1 / 1;
+  align-self: end;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.vrstva > * { width: min(100%, 400px); }
+.vrstva > .spatne { width: min(85%, 400px); }
+.vrstva.odjezd { animation: odjezd 450ms cubic-bezier(0.55, 0, 0.75, 0.3) forwards; pointer-events: none; }
+.vrstva.prijezd { animation: prijezd 520ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both; }
+@keyframes odjezd { to { transform: translateY(-70%) scale(0.96); opacity: 0; } }
+@keyframes prijezd { from { transform: translateY(50%); opacity: 0; } }
+
 .spatne {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-content: center;
+  gap: 2px;
   min-height: 96px;
-  padding: 0 24px;
+  padding: 8px 24px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none; /* bez menu „kopírovat“ při podržení na iPadu */
+  touch-action: none;
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--lacneni-border);
@@ -308,6 +352,20 @@ html[data-font='xlarge'] .app {
   box-shadow: 0 10px 28px color-mix(in srgb, var(--lacneni-border) 40%, transparent);
 }
 .spatne:hover { background: var(--lacneni-text); }
+.spatne:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; }
+.spatne-text, .spatne-pod { position: relative; } /* nad výplní */
+.spatne-pod { font-family: var(--font-body); font-weight: 700; font-size: var(--fs-small); opacity: 0.92; }
+/* Výplň při držení: zleva doprava za DRZET_MS. Animace (ne transition) → běží i s prefers-reduced-motion,
+   protože tady nese informaci „jak dlouho ještě držet“. Puštění = výplň zmizí hned. */
+.spatne-naplneni {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--lacneni-text) 55%, black);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.spatne.drzi .spatne-naplneni { animation: naplnit var(--drzet, 2000ms) linear forwards; }
+@keyframes naplnit { to { transform: scaleX(1); } }
 .spatne-plovouci .zavolano { box-shadow: 0 10px 28px color-mix(in srgb, var(--lacneni-border) 25%, transparent); }
 .spatne-plovouci .parovani-chyba {
   background: var(--surface);
@@ -359,7 +417,7 @@ html[data-font='xlarge'] .app {
 .navigace-obsah {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   max-width: 480px;
   margin: 0 auto;
@@ -378,6 +436,8 @@ html[data-font='xlarge'] .app {
   font-family: var(--font-brand);
   font-weight: 700;
   font-size: var(--fs-small);
+  line-height: 1.2;
+  text-align: center;
   transition: background-color 150ms ease, color 150ms ease;
   -webkit-tap-highlight-color: transparent;
 }
@@ -451,6 +511,9 @@ html[data-font='xlarge'] .app {
   font-family: var(--font-brand);
   font-weight: 700;
   font-size: var(--fs-body);
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .volba:hover:not(:disabled) { border-color: var(--rano-700); }
@@ -480,8 +543,38 @@ html[data-font='xlarge'] .app {
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
-  .prijezd-zprava, .prijezd-zleva { animation: none; }
+  .prijezd-zprava, .prijezd-zleva, .obsah > *, .vrstva.odjezd, .vrstva.prijezd { animation: none; }
+  .vrstva.odjezd { visibility: hidden; }
 }
+/* Nastavení → Méně pohybu: totéž jako prefers-reduced-motion, jen zapnuté v appce (src/nastaveni.js).
+   Výplň „Je mi špatně“ zůstává, ukazuje, jak dlouho ještě držet. */
+html[data-pohyb='klid'] * { transition: none !important; animation: none !important; }
+html[data-pohyb='klid'] .vrstva.odjezd { visibility: hidden; }
+html[data-pohyb='klid'] .spatne.drzi .spatne-naplneni { animation: naplnit var(--drzet, 2000ms) linear forwards !important; }
+
+/* Nastavení → Vysoký kontrast: vedlejší text stejně tmavý jako hlavní, dekorativní čáry a rámečky
+   tmavé (místo krémových), rámečky karet silnější. Jen přemapování tokenů, žádné nové barvy. */
+html[data-kontrast='vysoky'] {
+  --text-muted: var(--ink-900);
+  --ink-700: var(--ink-900);
+  --krem-200: var(--ink-400);
+  --border: var(--ink-400);
+  --control-border: var(--ink-900);
+}
+html[data-kontrast='vysoky'] :is(.den, .menus, .zmeny, .volba, .reakce-btn) { border-width: 2px; }
+html[data-kontrast='vysoky'] .den { box-shadow: none; }
+
+/* Nastavení: dvě volby vedle sebe, vypínač s popisem, náhled karty */
+.prepinac > .pozn { margin: -4px 0 0; }
+.prepinac-dva { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.prepinac-dva .volba { padding: 14px 10px; gap: 6px; }
+.volba-popis { display: grid; gap: 2px; text-align: left; }
+.volba-vypinac { padding-block: 12px; }
+.volba-karta { display: grid; gap: 4px; width: 64px; margin-bottom: 4px; }
+.volba-karta i { display: block; height: 10px; border-radius: 4px; background: var(--rano-100); }
+.volba-karta i:first-child { height: 14px; background: var(--rano-700); }
+.volba-karta.zavrene i:not(:first-child) { display: none; }
+
 
 /* Párování tabletu: zadání kódu od sestry (první otevření) */
 .nacitam { padding: 40px 16px; text-align: center; color: var(--text-muted); }
@@ -508,7 +601,7 @@ html[data-font='xlarge'] .app {
   color: var(--text);
   font-family: var(--font-brand);
   font-weight: 800;
-  font-size: 3rem;
+  font-size: clamp(2rem, 12vw, 3rem);
   letter-spacing: 0.3em;
   text-align: center;
 }
@@ -646,10 +739,7 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
   border-radius: 20px;
   padding: 20px 20px 8px;
   box-shadow: 0 1px 2px rgb(20 18 63 / 0.04), 0 6px 20px -12px rgb(20 18 63 / 0.18);
-  animation: den-vyjet 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--i, 0) * 60ms);
 }
-@keyframes den-vyjet { from { opacity: 0; transform: translateY(14px); } }
 .den-nadpis {
   display: flex;
   align-items: center;
@@ -669,7 +759,32 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
   background: var(--rano-50);
   color: var(--rano-700);
 }
-.den-nadpis .znacka { margin-left: auto; }
+.den-nadpis .znacka { flex: none; }
+
+/* Rozbalení karty: tlačítko přes celou hlavičku, stav jídla na vlastním řádku pod názvem */
+.den { padding-bottom: 20px; transition: padding-bottom 280ms ease; }
+.den.open { padding-bottom: 8px; }
+.den-nadpis { margin: 0; }
+.den-hlava {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--tap-min);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  cursor: pointer;
+}
+.den-hlava:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 6px; border-radius: 14px; }
+.den-nazev { flex: 1; min-width: 0; }
+.den-hlava .menu-sipka { flex: none; margin: 0 6px; }
+.den.open .menu-sipka { transform: translateY(3px) rotate(225deg); }
+.den-stav { flex-basis: 100%; padding-left: 56px; font-family: var(--font-body); font-size: var(--fs-body); font-weight: 700; letter-spacing: 0; }
+.den-telo { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 280ms ease; }
+.den.open .den-telo { grid-template-rows: 1fr; }
+.den-obsah { min-height: 0; overflow: hidden; opacity: 0; transition: opacity 200ms ease; }
+.den.open .den-obsah { opacity: 1; transition-delay: 60ms; padding-top: 4px; }
 
 /* Věta: štítky (čas, stav) nad textem, obsah na celou šířku */
 .bod {
@@ -792,6 +907,84 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .den { animation: none; }
   .pokrok-pruh span, .bod, .reakce-btn { transition: none; }
+}
+
+/* ── Telefony a úzké displeje ──────────────────────────────────────────────
+   Na šířku tabletu se nic nemění. Na telefonu menší vnitřní okraje, stav v hlavičce menu
+   pod nadpis a nižší „Je mi špatně“, ať plovoucí lišta nezabere třetinu obrazovky. */
+@media (max-width: 480px) {
+  .app { padding-top: 12px; }
+  .hlavicka { margin-bottom: 16px; }
+  .obsah { gap: 16px; }
+  .nadpis { font-size: 1.75rem; line-height: 1.15; }
+  .plan-hlava .nadpis { font-size: 2rem; }
+
+  .dalsi { padding: 16px 16px 20px; }
+  .dalsi-cas { font-size: 3rem; }
+  .zmeny, .zavolano { padding: 16px; }
+  .plan-upozorneni { padding: 14px 16px; font-size: var(--fs-body); }
+
+  /* Hlavička menu: nadpis a šipka nahoře, stav jídla na vlastním řádku pod nimi */
+  .menu-hlava {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 12px 16px;
+  }
+  .menu-hlava > :not(.menu-nadpis):not(.menu-sipka) { grid-row: 2; grid-column: 1 / -1; justify-self: start; white-space: normal; }
+  .menu-sipka { grid-row: 1; grid-column: 2; }
+  .menu-obsah { padding: 0 16px; }
+  .menu.open .menu-obsah { padding: 12px 16px 20px; }
+  .polozka { padding: 12px; gap: 12px; }
+  .osa-bod.ted { padding: 12px 16px 6px; }
+
+  .den { padding: 16px 16px 16px; }
+  .den.open { padding-bottom: 4px; }
+  .den-nadpis { font-size: 1.375rem; gap: 10px; }
+  .den-ikona { width: 40px; height: 40px; padding: 9px; }
+  .den-stav { padding-left: 50px; }
+  .bod.rozumi, .bod.nerozumi, .bod.ted { margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; }
+  .rozumim-vsemu { font-size: var(--fs-body); padding: 0 16px; }
+
+  /* Je mi špatně: přes celou šířku, nižší */
+  .vrstva > .spatne { width: 100%; }
+  .spatne { min-height: 76px; padding: 8px 16px; font-size: var(--fs-lead); }
+
+  .volba { min-height: 80px; padding: 8px 4px; font-size: var(--fs-small); }
+  .volba-jazyk { padding: 8px 14px; font-size: var(--fs-body); }
+}
+
+/* Velmi úzké (≤ 360 px, malé telefony, zvětšení v systému): navigace se vejde i s „Nastavení“ */
+@media (max-width: 360px) {
+  .navigace-obsah { gap: 4px; padding: 6px 8px; }
+  .navigace a { padding: 6px 2px; font-size: 1rem; }
+  .navigace-pozadi { top: 6px; bottom: 6px; left: 8px; width: calc((100% - 24px) / 3); transform: translateX(calc(var(--aktivni) * (100% + 4px))); }
+  .navigace a svg { width: 24px; height: 24px; }
+  .dalsi-cas { font-size: 2.5rem; }
+  .dalsi-cas span { margin-left: 8px; }
+  /* Zvětšení písma na malém telefonu mírnější, jinak zbude sloupec kolem 200 px */
+  html[data-font='large'] .app { zoom: 1.08; }
+  html[data-font='xlarge'] .app { zoom: 1.16; }
+}
+
+/* Tři volby vedle sebe (velikost písma, podržení) se v úzkém sloupci řadí pod sebe jako řádky */
+.prepinac { container-type: inline-size; }
+@container (max-width: 340px) {
+  .prepinac-font { grid-template-columns: minmax(0, 1fr); }
+  .prepinac-font .volba { flex-direction: row; justify-content: flex-start; gap: 14px; min-height: var(--tap-min); padding: 8px 16px; font-size: var(--fs-body); }
+  .prepinac-font .volba-vzorek { min-width: 1.6em; text-align: center; }
+  .prepinac-dva { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Telefon na šířku / nízký displej: plovoucí tlačítko a navigace co nejnižší */
+@media (max-height: 520px) {
+  .spatne { min-height: 60px; padding: 6px 16px; font-size: var(--fs-body); }
+  .spatne-pod { font-size: 1rem; }
+  /* Navigace: ikona vedle popisku, lišta 56 px místo 80 */
+  .navigace-obsah { padding: 4px 16px; }
+  .navigace a { grid-auto-flow: column; align-items: center; gap: 8px; min-height: 48px; padding: 4px 8px; }
+  .navigace-pozadi { top: 4px; bottom: 4px; }
+  .spatne-plovouci { bottom: calc(57px + 8px + env(safe-area-inset-bottom)); }
+  .app { padding-bottom: calc(57px + 8px + env(safe-area-inset-bottom) + var(--spatne-vyska, 60px) + 16px); }
 }

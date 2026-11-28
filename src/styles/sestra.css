@@ -499,3 +499,58 @@ button.s-ikona-nerozumi:focus-visible { outline: 3px solid var(--focus-ring); ou
 .s-cas-posun .cv { min-width: 260px; }
 @media (prefers-reduced-motion: reduce) { .cv-okno { animation: none; } .cv-kolo-polozka { transition: none; } }
 .cv-okno.nahoru { top: auto; bottom: calc(100% + 6px); }
+
+/* Výběr času: stav „Zatím nevíme“ (čas neznámý, v kartě null) – přerušovaný rámeček + otazník */
+.cv-tlacitko.nevime { border-style: dashed; border-color: var(--pozor-border); background: var(--pozor-bg); color: var(--pozor-text); }
+.cv-tlacitko.nevime svg { stroke: var(--pozor-text); }
+.cv-chip.nevime { border-style: dashed; border-color: var(--pozor-border); background: var(--surface); color: var(--pozor-text); }
+.cv-chip.nevime:hover, .cv-chip.nevime.on { background: var(--pozor-bg); }
+
+/* Načítání: hodiny s točícími se ručičkami (src/sestra/Nacitani.jsx) */
+.s-hodiny { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.s-hodiny line { transform-origin: 12px 12px; }
+.s-hodiny-minutova { animation: s-hodiny-tik 1.2s linear infinite; }
+.s-hodiny-hodinova { animation: s-hodiny-tik 14.4s linear infinite; }
+@keyframes s-hodiny-tik { to { transform: rotate(360deg); } }
+.s-hodiny.velke { width: 40px; height: 40px; stroke-width: 1.6; color: var(--rano-700); }
+.s-nacitani { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 32px 0; color: var(--text-muted); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  .s-hodiny-minutova, .s-hodiny-hodinova { animation: none; }
+  .s-hodiny-minutova { transform: rotate(60deg); }
+}
+.cv-okno.vpravo { left: auto; right: 0; }
+
+/* Náhled změn před odesláním pacientovi (src/sestra/Nahled.jsx) */
+.s-box.pozor { border-color: var(--pozor-border); background: var(--pozor-bg); color: var(--pozor-text); }
+.s-stitek-odkaz { text-decoration: none; }
+.s-stitek-odkaz:hover { text-decoration: underline; }
+.s-nahled-zmeny, .s-nahled-rozdil, .s-nahled-oblast ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.s-nahled-veta, .s-nahled-rozdil li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.s-nahled-veta > p, .s-nahled-rozdil li > p { margin: 0; grid-column: 2; }
+.s-nahled-uprava p { margin: 0; }
+.s-nahled-veta > .s-stitek, .s-nahled-rozdil .s-stitek { grid-column: 1; grid-row: 1; justify-self: start; }
+.s-nahled-veta:not(:has(> .s-stitek)) > p { grid-column: 1 / 3; }
+.s-nahled-upravit { grid-column: 3; grid-row: 1; font-size: 0.9rem; }
+.s-nahled-uprava { grid-column: 1 / -1; display: grid; gap: 8px; }
+.s-nahled-uprava textarea { width: 100%; padding: 10px 12px; border: 2px solid var(--control-border); border-radius: 10px; font: inherit; resize: vertical; }
+.s-nahled-uprava textarea:focus { outline: none; border-color: var(--rano-700); box-shadow: 0 0 0 3px var(--focus-ring); }
+.s-nahled-tlacitka { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-nahled-rozdil small { grid-column: 2; grid-row: 1; color: var(--text-muted); align-self: center; }
+.s-nahled-rozdil li.pridano { border-color: var(--ok-border); }
+.s-nahled-rozdil li.zmeneno { border-color: var(--pozor-border); }
+.s-nahled-rozdil del { color: var(--text-muted); }
+.s-nahled-cely > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+.s-nahled-cely > summary::before { content: '▸'; color: var(--rano-700); transition: transform 120ms; }
+.s-nahled-cely[open] > summary::before { transform: rotate(90deg); }
+.s-nahled-cely > summary h2 { display: inline; }
+.s-nahled-oblast { display: grid; gap: 8px; }
+.s-nahled-oblast h3 { margin: 6px 0 0; }

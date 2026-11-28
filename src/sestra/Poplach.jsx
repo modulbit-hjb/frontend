@@ -4,6 +4,7 @@
 // tabletu – nebo když ho pacient odvolá. Obnovení stránky ho nesmaže (je v backendu).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { otevrenaUpozorneni, vyridit } from './api.js';
+import { Hodiny } from './Nacitani.jsx';
 
 const TYPY = {
   je_mi_zle: { nadpis: 'Je mi špatně', trida: 'zle' },
@@ -130,7 +131,7 @@ export default function Poplach({ onZmena }) {
         </p>
         {prvni.veta_text && <p className="poplach-veta">U věty: „{prvni.veta_text}“</p>}
         <button type="button" className="poplach-btn" onClick={jduTam} disabled={busy} autoFocus>
-          {busy ? 'Potvrzuji…' : 'Jdu tam'}
+          {busy ? <><Hodiny /> Potvrzuji…</> : 'Jdu tam'}
         </button>
         {upozorneni.length > 1 && <p className="poplach-dalsi">Další upozornění: {upozorneni.length - 1}</p>}
       </div>

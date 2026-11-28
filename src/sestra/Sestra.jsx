@@ -5,6 +5,7 @@
 //   #/upravit/{id}  upravit pacienta (uloží novou verzi karty)
 //   #/kod/{id}      kód pro tablet (6 číslic, 30 minut, jde vygenerovat znovu)
 //   #/udaj/{id}     nový údaj (živá změna od garanta)
+//   #/nahled/{id}   náhled změn → Poslat pacientovi (až pak je pacient uvidí); /novy = pak kód
 //
 // Archivovaného pacienta jde přidat znovu (stejná karta): vznikne nový pacient s verzí 1
 // a archivovaný zůstane v archivu. Obnovit ho pak nejde, dokud je aktivní ten nový.
@@ -15,6 +16,8 @@ import NovyPacient from './NovyPacient.jsx';
 import KodTabletu from './KodTabletu.jsx';
 import Poplach from './Poplach.jsx';
 import NovyUdaj from './NovyUdaj.jsx';
+import Nacitani, { Hodiny } from './Nacitani.jsx';
+import Nahled from './Nahled.jsx';
 
 const STAV_PLANU = {
   ceka_na_schvaleni: { text: 'Čeká na schválení', tone: 'pozor' },
@@ -92,7 +95,7 @@ function PotvrditArchivaci({ pacient, onAno, onNe }) {
               await onAno();
             }}
           >
-            {busy ? 'Archivuji…' : 'Archivovat'}
+            {busy ? <><Hodiny /> Archivuji…</> : 'Archivovat'}
           </button>
         </div>
       </div>
@@ -154,7 +157,7 @@ function Nerozumi({ pacient, pocet, vety }) {
               ))}
             </ul>
           ) : (
-            <p className="s-pozn">Načítám…</p>
+            <Nacitani />
           )}
           <p className="s-pozn">Zmizí, až pacient u věty dá „Rozumím“.</p>
         </div>
@@ -198,7 +201,13 @@ function Tabulka({ pacienti, archiv, akce, nerozumi = {} }) {
                 <td className="s-pozn">{kratce(p.archivovan_at)}</td>
               ) : (
                 <td>
-                  <span className={`s-stitek ${stav.tone}`}>{stav.text}</span>
+                  {p.stav_planu === 'ceka_na_schvaleni' ? (
+                    <a href={`#/nahled/${p.id}`} className={`s-stitek ${stav.tone} s-stitek-odkaz`}>
+                      {stav.text}
+                    </a>
+                  ) : (
+                    <span className={`s-stitek ${stav.tone}`}>{stav.text}</span>
+                  )}
                 </td>
               )}
               {!archiv && (
@@ -247,6 +256,7 @@ function Pacienti({ zprava }) {
         </div>
       )}
 
+      {!pacienti && !chyba && <Nacitani text="Načítám pacienty…" />}
       {pacienti && !pacienti.length && <p className="s-prazdno">Zatím tu nikdo není. Přidejte prvního pacienta.</p>}
       {pacienti?.length > 0 && (
         <Tabulka
@@ -254,6 +264,11 @@ function Pacienti({ zprava }) {
           nerozumi={nerozumi}
           akce={(p) => (
             <>
+              {p.stav_planu === 'ceka_na_schvaleni' && (
+                <a href={`#/nahled/${p.id}`} className="s-btn s-btn-sm s-btn-primary">
+                  Náhled a odeslání
+                </a>
+              )}
               <a href={`#/kod/${p.id}`} className="s-btn s-btn-sm">
                 Kód pro tablet
               </a>
@@ -335,6 +350,7 @@ function Archiv() {
         </div>
       )}
 
+      {!pacienti && !chyba && <Nacitani text="Načítám archiv…" />}
       {pacienti && !pacienti.length && <p className="s-prazdno">Archiv je prázdný.</p>}
       {pacienti?.length > 0 && (
         <Tabulka
@@ -342,7 +358,7 @@ function Archiv() {
           pacienti={pacienti}
           akce={(p) => (
             <button type="button" className="s-btn s-btn-sm" disabled={busy === p.id} onClick={() => obnov(p)}>
-              {busy === p.id ? 'Obnovuji…' : 'Obnovit'}
+              {busy === p.id ? <><Hodiny /> Obnovuji…</> : 'Obnovit'}
             </button>
           )}
         />
@@ -371,7 +387,7 @@ function Upravit({ id, zvyraznit, onUlozeno }) {
       </div>
     );
   }
-  if (!data) return <p className="s-pozn">Načítám kartu…</p>;
+  if (!data) return <Nacitani text="Načítám kartu…" />;
   return <NovyPacient key={id} upravit={data} simCas={simCas} pacientId={id} onSimCas={setSimCas} zvyraznit={zvyraznit} onUlozeno={onUlozeno} />;
 }
 
@@ -393,7 +409,7 @@ function Kod({ id, novy, zprava }) {
           {zprava}
         </div>
       )}
-      {pacient ? <KodTabletu pacient={pacient} /> : <p className="s-pozn">Načítám pacienta…</p>}
+      {pacient ? <KodTabletu pacient={pacient} /> : <Nacitani text="Načítám pacienta…" />}
     </>
   );
 }
@@ -408,7 +424,7 @@ export default function Sestra() {
 
   // Hláška po uložení platí jen do dalšího přepnutí na jinou stránku než seznam / kód.
   useEffect(() => {
-    if (!['', 'kod'].includes(stranka ?? '')) setZprava(null);
+    if (!['', 'kod', 'nahled'].includes(stranka ?? '')) setZprava(null);
   }, [stranka]);
 
   let obsah;
@@ -417,10 +433,10 @@ export default function Sestra() {
       <NovyPacient
         onUlozeno={(r) => {
           setZprava(r.zprava);
-          if (r.novy) {
-            setNovy({ id: r.pacient_id, jmeno: r.jmeno });
-            jdi(`#/kod/${r.pacient_id}`);
-          } else jdi('#/');
+          if (r.novy) setNovy({ id: r.pacient_id, jmeno: r.jmeno });
+          // Změněný plán nejdřív do náhledu; pacient ho uvidí až po „Poslat pacientovi“.
+          if (r.zmena) jdi(`#/nahled/${r.pacient_id}${r.novy ? '/novy' : ''}`);
+          else jdi(r.novy ? `#/kod/${r.pacient_id}` : '#/');
         }}
       />
     );
@@ -431,12 +447,24 @@ export default function Sestra() {
         zvyraznit={zdroj}
         onUlozeno={(r) => {
           setZprava(r.zprava);
-          jdi('#/');
+          jdi(r.zmena ? `#/nahled/${id}` : '#/');
         }}
       />
     );
   } else if (stranka === 'kod' && id) {
     obsah = <Kod id={id} novy={novy} zprava={zprava} />;
+  } else if (stranka === 'nahled' && id) {
+    obsah = (
+      <Nahled
+        key={id}
+        id={id}
+        novy={zdroj === 'novy'}
+        onPoslano={({ jmeno }) => {
+          setZprava(`Změny jsou odeslané. ${jmeno} je uvidí na tabletu.`);
+          jdi(zdroj === 'novy' ? `#/kod/${id}` : '#/');
+        }}
+      />
+    );
   } else if (stranka === 'archiv') {
     obsah = <Archiv />;
   } else if (stranka === 'udaj' && id) {
@@ -445,8 +473,8 @@ export default function Sestra() {
         id={id}
         onHotovo={(r) => {
           const zmena = r.prepocet?.vysledek && r.prepocet.vysledek !== 'beze_zmeny';
-          setZprava(`Údaj ${r.id} uložen. ${zmena ? 'Plán se změnil a čeká na schválení.' : 'Plán se nezměnil.'}`);
-          jdi('#/'); // stránka #/detail neexistuje, hláška se ukáže v seznamu
+          setZprava(`Údaj ${r.id} uložen. ${zmena ? 'Plán se změnil a čeká na odeslání pacientovi.' : 'Plán se nezměnil.'}`);
+          jdi(zmena ? `#/nahled/${id}` : '#/');
         }}
       />
     );

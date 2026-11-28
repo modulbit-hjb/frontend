@@ -7,6 +7,8 @@
 //   #/udaj/{id}     nový údaj (živá změna od garanta)
 //   #/leky/{id}     léky: sestra odškrtává, že si je pacient vzal (tablet jen ukazuje)
 //   #/nahled/{id}   náhled změn → Poslat pacientovi (až pak je pacient uvidí); /novy = pak kód
+//   #/prehled       přehled oddělení: upozornění, jídlo a pití, další výkon, seřazeno podle naléhavosti
+//   #/historie/{id} historie změn (auditní stopa): kdo co kdy, u opravy věty text před a po
 //
 // Archivovaného pacienta jde přidat znovu (stejná karta): vznikne nový pacient s verzí 1
 // a archivovaný zůstane v archivu. Obnovit ho pak nejde, dokud je aktivní ten nový.
@@ -20,6 +22,9 @@ import NovyUdaj from './NovyUdaj.jsx';
 import Nacitani, { Hodiny } from './Nacitani.jsx';
 import Nahled from './Nahled.jsx';
 import Leky from './Leky.jsx';
+import Historie from './Historie.jsx';
+import Jmeno from './Jmeno.jsx';
+import Prehled from './Prehled.jsx';
 import { StavNis } from './Nis.jsx';
 import { rozdilKarty } from './rozdilKarty.js';
 
@@ -409,6 +414,9 @@ function Pacienti({ zprava, odeslano }) {
               <a href={`#/udaj/${p.id}`} className="s-btn s-btn-sm">
                 Nový údaj
               </a>
+              <a href={`#/historie/${p.id}`} className="s-btn s-btn-sm">
+                Historie
+              </a>
               <button type="button" className="s-btn s-btn-sm" onClick={() => setArchivovany(p)}>
                 Archivovat
               </button>
@@ -488,9 +496,14 @@ function Archiv() {
           archiv
           pacienti={pacienti}
           akce={(p) => (
-            <button type="button" className="s-btn s-btn-sm" disabled={busy === p.id} onClick={() => obnov(p)}>
-              {busy === p.id ? <><Hodiny /> Obnovuji…</> : 'Obnovit'}
-            </button>
+            <>
+              <button type="button" className="s-btn s-btn-sm" disabled={busy === p.id} onClick={() => obnov(p)}>
+                {busy === p.id ? <><Hodiny /> Obnovuji…</> : 'Obnovit'}
+              </button>
+              <a href={`#/historie/${p.id}`} className="s-btn s-btn-sm">
+                Historie
+              </a>
+            </>
           )}
         />
       )}
@@ -631,6 +644,10 @@ export default function Sestra() {
     );
   } else if (stranka === 'leky' && id) {
     obsah = <Leky key={id} id={id} />;
+  } else if (stranka === 'prehled') {
+    obsah = <Prehled />;
+  } else if (stranka === 'historie' && id) {
+    obsah = <Historie key={id} id={id} />;
   } else if (stranka === 'archiv') {
     obsah = <Archiv />;
   } else if (stranka === 'udaj' && id) {
@@ -649,6 +666,7 @@ export default function Sestra() {
   }
 
   const vArchivu = stranka === 'archiv';
+  const vPrehledu = stranka === 'prehled';
   return (
     <div className="s-app">
       <header className="s-header">
@@ -657,13 +675,17 @@ export default function Sestra() {
         </a>
         <span className="s-role">Sestra</span>
         <nav className="s-nav" aria-label="Sekce">
-          <a href="#/" aria-current={!vArchivu ? 'page' : undefined}>
+          <a href="#/" aria-current={!vArchivu && !vPrehledu ? 'page' : undefined}>
             Pacienti
+          </a>
+          <a href="#/prehled" aria-current={vPrehledu ? 'page' : undefined}>
+            Přehled
           </a>
           <a href="#/archiv" aria-current={vArchivu ? 'page' : undefined}>
             Archiv
           </a>
         </nav>
+        <Jmeno />
       </header>
       <main className="s-main">{obsah}</main>
       {/* „Je mi špatně“ přes celou obrazovku, na každé stránce sestry */}

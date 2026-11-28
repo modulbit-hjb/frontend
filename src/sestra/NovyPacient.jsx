@@ -375,13 +375,9 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
       onUlozeno({
         pacient_id: r.pacient_id,
         jmeno: karta.pacient.jmeno,
-<<<<<<< HEAD
-        novy: r.verze === 1,
-        zmena,
-=======
         // Pacient z FHIR je nový, i když tohle uložení je už jeho verze 2.
         novy: r.verze === 1 || r.pacient_id === zFhir?.pacient_id,
->>>>>>> 25037b20b3763c2326f34b4264cb4f9c75bd1083
+        zmena,
         zprava: `${karta.pacient.jmeno} uložen(a), karta ${r.karta_id} verze ${r.verze}.${plan}${varovani}`,
       });
     } catch (err) {

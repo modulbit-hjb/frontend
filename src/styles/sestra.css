@@ -823,6 +823,9 @@ button.s-ikona:focus-visible { outline: 3px solid var(--focus-ring); outline-off
 .s-prehled { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
 .s-prehled th { text-align: left; font-family: var(--font-brand); font-size: 0.85rem; color: var(--text-muted); padding: 10px 14px; background: var(--ink-50); border-bottom: 1px solid var(--border); }
 .s-prehled td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.s-prehled td:nth-child(2) { min-width: 12em; }
+/* červený řádek „je mi špatně“: červené štítky by splynuly s pozadím */
+.s-prehled .s-radek-zle .s-stitek.chyba { box-shadow: inset 0 0 0 1.5px var(--lacneni-border); }
 .s-prehled tr:last-child td { border-bottom: 0; }
 .s-prehled-stitky { display: flex; flex-wrap: wrap; gap: 4px; }
 .s-prehled-bunka { display: grid; gap: 4px; justify-items: start; }

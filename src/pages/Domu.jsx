@@ -107,9 +107,6 @@ export default function Domu() {
   const kOdskrtnuti = p.skupinyLeku.flatMap((s) => s.vety).filter((v) => v.vzato !== null && v.vzato !== undefined);
   const vzatoLeku = kOdskrtnuti.filter((v) => v.vzato).length;
 
-  // Pokrok z Celého plánu (Rozumím u vět).
-  const sReakci = p.vse.filter((v) => v.id);
-
   // Oblasti plánu (stejné pořadí jako Celý plán) → přehrávač celého plánu a dlaždice.
   const oblasti = oblastiPlanu(p);
   const nahlas = nahlasPlanu(p, oblasti);
@@ -119,7 +116,6 @@ export default function Domu() {
     .map(({ o, vety }) => ({ o, vety: o === 'priprava' ? vety.filter((v) => !v.lek) : vety }))
     .filter(({ vety }) => vety.length);
   const za = p.dalsi && zaKolik(p.dalsi.cas ?? p.dalsi.od, ted);
-  const rozumi = sReakci.filter((v) => v.reakce === 'rozumim').length;
 
   // Pod velkým „Teď smíte / nesmíte“ text souhrnu, jen když neříká totéž („Teď nesmíte jíst.“).
   const souhrnText = p.jidlo.souhrn?.text;
@@ -211,8 +207,15 @@ export default function Domu() {
               // Bez značky a bez „Teď … Nesmíte“ (to říká pruh nahoře). Čas jen u pokynu, který začne později.
               <li key={v.id ?? v.text} className={`polozka bez-znacky ${smi(v.stav) === true ? 'ano' : smi(v.stav) === false ? 'ne' : 'nevim'}`}>
                 <div className="polozka-text">
-                  {v.od && Date.parse(v.od) > tedMs && <p className="radek-nazev">{odKdy(v.od, ted)}</p>}
-                  <Vice>{v.text}</Vice>
+                  {/* Pokyn, který začne později: jen „Od 0:00 · Zítra · Nejíst od půlnoci“, celý text po rozbalení.
+                      Co platí teď, je vidět celé (lačnění je bezpečnostní údaj). */}
+                  {v.od && Date.parse(v.od) > tedMs ? (
+                    <Vice skryte nahled={<p className="radek-nazev">{odKdy(v.od, ted)}{v.nazev ? ` · ${v.nazev}` : ''}</p>}>
+                      {v.text}
+                    </Vice>
+                  ) : (
+                    <Vice>{v.text}</Vice>
+                  )}
                 </div>
               </li>
             ))}
@@ -270,18 +273,12 @@ export default function Domu() {
 
       <ZavolatSestru />
 
-      {/* Odkaz na Celý plán s pokrokem „Rozumíte X z Y“ */}
+      {/* Odkaz na Celý plán */}
       <a className="na-plan" href="#/plan">
         <span className="na-plan-text">
           <span className="na-plan-nadpis">{t('domu.celyPlan')}</span>
-          {sReakci.length > 0 && <span className="na-plan-pokrok">{t('plan.pokrok', { n: rozumi, celkem: sReakci.length })}</span>}
         </span>
         <span className="na-plan-sipka" aria-hidden="true" />
-        {sReakci.length > 0 && (
-          <span className="pokrok-pruh" aria-hidden="true">
-            <span style={{ width: `${(rozumi / sReakci.length) * 100}%` }} />
-          </span>
-        )}
       </a>
     </>
   );

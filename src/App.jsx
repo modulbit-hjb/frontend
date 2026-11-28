@@ -6,6 +6,9 @@ import { TabletProvider, useTabletStav } from './tablet.jsx';
 import Parovani from './pages/Parovani.jsx';
 import PristupovyKlic from './pages/PristupovyKlic.jsx';
 import Domu from './pages/Domu.jsx';
+import DomuDite from './pages/DomuDite.jsx';
+import CelyPlanDite from './pages/CelyPlanDite.jsx';
+import Polstik from './Polstik.jsx';
 import CelyPlan from './pages/CelyPlan.jsx';
 import Nastaveni from './pages/Nastaveni.jsx';
 import JeMiSpatne from './JeMiSpatne.jsx';
@@ -49,7 +52,6 @@ export default function App() {
   useLang(); // po změně jazyka se překreslí celá appka
   const parovani = useTabletStav();
   const zamek = useZamek();
-  const { Stranka } = STRANKY[hash];
 
   if (parovani.stav === 'nacitam') return <p className="nacitam">{t('parovani.nacitam')}</p>;
   if (parovani.stav === 'nesparovano') return <Parovani onSparovano={parovani.sparovano} chybaNaZacatku={parovani.chybaKodu} />;
@@ -85,6 +87,8 @@ export default function App() {
   const dite = Boolean(parovani.plan?.dite ?? kdo.dite);
   nastavDite(dite);
   document.documentElement.toggleAttribute('data-dite', dite);
+  // Dítě má vlastní Můj den a Celý plán (kniha dne s Polštíkem), Nastavení je společné.
+  const Stranka = (dite && { '#/': DomuDite, '#/plan': CelyPlanDite }[hash]) || STRANKY[hash].Stranka;
   // „Teď“ pacienta (simulovaný čas): při posunu času je hned vidět, že se plán posunul.
   const ted = denACas(parovani.plan?.sim_cas ?? kdo.sim_cas);
 
@@ -93,6 +97,7 @@ export default function App() {
       <div className="app">
         <header className="hlavicka">
           <img src="/logo/planno.svg" alt="planno" height="32" />
+          {dite && <Polstik nalada="stoji" className="hlavicka-polstik" />}
           <span className="hlavicka-kdo">
             <span>
               {kdo.jmeno}

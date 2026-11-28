@@ -1370,3 +1370,295 @@ html[data-dite] .plan-hlava .nadpis, html[data-dite] .plan-hlava .podnadpis { pa
   .dalsi-polstik { width: 64px; }
   html[data-dite] .dalsi-label, html[data-dite] .dalsi-cas { padding-right: 66px; }
 }
+.polstik-pusa-otevrena { fill: var(--ink-900); stroke: var(--ink-900); stroke-width: 2; stroke-linejoin: round; }
+.polstik-hvezda { fill: var(--slunce-400); stroke: var(--ink-900); stroke-width: 2; stroke-linejoin: round; }
+.polstik-jiskra { fill: none; stroke: var(--slunce-400); stroke-width: 3; stroke-linecap: round; }
+.polstik-otaznik circle { fill: var(--rano-600); }
+.polstik-otaznik text { fill: var(--white); font-family: var(--font-brand); font-weight: 800; font-size: 17px; }
+/* radost: poskočí a hvězdička se zatřpytí */
+.polstik-raduje .polstik-postava { animation: polstik-skok 420ms ease-out 2; }
+@keyframes polstik-skok { 50% { transform: translateY(-7px); } }
+.polstik-hvezdy { transform-box: fill-box; transform-origin: center; animation: polstik-trpyt 600ms ease-out; }
+@keyframes polstik-trpyt { from { transform: scale(0.3); opacity: 0; } }
+.polstik-premysli .polstik-otaznik { animation: polstik-trpyt 500ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .polstik-raduje .polstik-postava, .polstik-hvezdy, .polstik-premysli .polstik-otaznik { animation: none; }
+}
+
+/* ---------- Dětské Domů (src/pages/DomuDite.jsx) ---------- */
+html[data-dite] body {
+  background:
+    radial-gradient(140% 420px at 50% -120px, var(--rano-100), transparent 70%) no-repeat,
+    var(--krem);
+}
+html[data-dite] .hlavicka { border-bottom-color: transparent; }
+.hlavicka-polstik { width: 44px; margin-right: auto; margin-left: -4px; }
+
+.dite-nadpis { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); line-height: 1.15; color: var(--rano-800); }
+.dite-nadpis-maly { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-body); }
+
+.dite-upozorneni .polstik-bublina { border-color: var(--pozor-border); background: var(--pozor-bg); color: var(--pozor-text); font-weight: 700; }
+.dite-upozorneni .polstik-bublina::before { background: var(--pozor-bg); border-color: var(--pozor-border); }
+
+/* Jídlo a pití: velký talíř s hrnkem a znakem, slovo vedle (barva nikdy sama) */
+.dite-jidlo {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px 22px;
+  border: 3px solid var(--nejiste-border);
+  background: var(--nejiste-bg);
+  border-radius: var(--radius);
+}
+.dite-jidlo.ano { border-color: var(--ok-border); background: var(--ok-bg); }
+.dite-jidlo.ne { border-color: var(--lacneni-border); background: var(--lacneni-bg); }
+.dite-jidlo-hlavni { display: flex; align-items: center; gap: 18px; }
+.jidlo-obrazek { position: relative; flex: none; width: 128px; }
+.jidlo-talir { display: block; width: 100%; overflow: visible; }
+.jidlo-talir ellipse, .jidlo-hrnek, .jidlo-ucho { fill: var(--white); stroke: var(--ink-900); stroke-width: 1.8; stroke-linejoin: round; }
+.jidlo-talir .jidlo-talir-stred { fill: var(--krem); }
+.jidlo-hrnek { fill: var(--rano-100); }
+.jidlo-ucho { fill: none; }
+.jidlo-znak { position: absolute; right: -8px; top: -14px; width: 44px; height: 44px; }
+.jidlo-znak circle { fill: var(--nejiste-border); stroke: var(--white); stroke-width: 2; }
+.jidlo-znak path { fill: none; stroke: var(--white); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ano .jidlo-znak circle { fill: var(--ok-border); }
+.ne .jidlo-znak circle { fill: var(--lacneni-border); }
+.dite-jidlo-slovo { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); line-height: 1.1; color: var(--nejiste-text); }
+.ano .dite-jidlo-slovo { color: var(--ok-text); }
+.ne .dite-jidlo-slovo { color: var(--lacneni-text); }
+.dite-jidlo-text { font-weight: 700; }
+.dite-jidlo-pokyny { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dite-jidlo-pokyny li { display: grid; gap: 2px; padding: 10px 14px; background: var(--surface); border-radius: var(--radius-sm); }
+.dite-jidlo-pokyny strong { font-family: var(--font-brand); font-weight: 800; color: var(--lacneni-text); }
+
+/* Cesta dne: klikatá tečkovaná cestička, zastávky střídavě vlevo a vpravo */
+.cesta { display: grid; gap: 12px; }
+.cesta-seznam { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.cesta-seznam::before {
+  content: '';
+  position: absolute;
+  inset: 196px 0 40px;
+  background: var(--rano-300);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='200'%3E%3Cpath d='M80 0 C150 50 150 50 80 100 C10 150 10 150 80 200' fill='none' stroke='black' stroke-width='7' stroke-linecap='round' stroke-dasharray='2 16'/%3E%3C/svg%3E") repeat-y center top / 160px 200px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='200'%3E%3Cpath d='M80 0 C150 50 150 50 80 100 C10 150 10 150 80 200' fill='none' stroke='black' stroke-width='7' stroke-linecap='round' stroke-dasharray='2 16'/%3E%3C/svg%3E") repeat-y center top / 160px 200px;
+  pointer-events: none;
+}
+.cesta-seznam > li { position: relative; z-index: 1; }
+.cesta-ted { display: grid; justify-items: center; gap: 4px; }
+.cesta-ted-polstik { width: 112px; }
+.cesta-ted-text { display: grid; justify-items: center; }
+.cesta-ted-stitek { padding: 4px 16px; border-radius: 999px; background: var(--slunce-300); color: var(--ink-900); font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-small); }
+.cesta-ted-cas { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); color: var(--ink-900); }
+
+.zastavka { display: flex; }
+.zastavka.vpravo { justify-content: flex-end; }
+.zastavka-odkaz {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(84%, 440px);
+  padding: 12px 18px 12px 12px;
+  background: var(--surface);
+  border: 2px solid var(--krem-200);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 22px -14px rgb(20 18 63 / 0.35);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+.zastavka-odkaz:hover { border-color: var(--primary); }
+.zastavka-odkaz:active { transform: scale(0.98); }
+.zastavka-odkaz:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.zastavka-kolecko { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--rano-600); color: var(--white); }
+.zastavka-kolecko svg { width: 30px; height: 30px; }
+.zastavka.ne .zastavka-kolecko { background: var(--lacneni-border); }
+.zastavka-text { display: grid; min-width: 0; }
+.zastavka-cas { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); line-height: 1.1; color: var(--rano-700); }
+.zastavka.ne .zastavka-cas { color: var(--lacneni-text); }
+.zastavka-co { line-height: 1.3; }
+
+.cesta-noc { justify-self: center; display: flex; align-items: center; gap: 10px; padding: 8px 20px 8px 12px; border-radius: 999px; background: var(--rano-800); color: var(--white); font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-small); }
+.cesta-mesic { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 8px -5px 0 0 var(--slunce-300); }
+.cesta-cil { display: grid; justify-items: center; gap: 6px; text-align: center; color: var(--text-muted); padding: 0 24px; }
+.cesta-vlajka { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--ok-border); }
+.cesta-vlajka svg { width: 28px; height: 28px; fill: none; stroke: var(--white); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Co ještě nevíme: fialové obláčky s otazníkem (jako „zvažováno“ jinde) */
+.dite-nevime { display: grid; gap: 10px; padding: 18px 20px; border: 2px dashed var(--nejiste-border); background: var(--nejiste-bg); border-radius: var(--radius); color: var(--nejiste-text); }
+.dite-nevime ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dite-nevime a { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--surface); border-radius: var(--radius-sm); color: var(--text); text-decoration: none; }
+.dite-otaznik { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--nejiste-border); color: var(--white); font-family: var(--font-brand); font-weight: 800; }
+
+/* Hvězdičky za Rozumím */
+.hvezdicky { display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: var(--surface); border: 2px solid var(--krem-200); border-radius: var(--radius); color: var(--text); text-decoration: none; }
+.hvezdicky.hotovo { border-color: var(--ok-border); background: var(--ok-bg); }
+.hvezdicky-polstik { flex: none; width: 92px; }
+.hvezdicky-text { display: grid; gap: 6px; min-width: 0; }
+.hvezdicky-nadpis { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); line-height: 1.15; }
+.hvezdicky-rada { display: flex; flex-wrap: wrap; gap: 4px; }
+.hvezdicky-rada svg { width: 30px; height: 30px; fill: var(--krem); stroke: var(--ink-400); stroke-width: 1.6; stroke-linejoin: round; }
+.hvezdicky-rada svg.plna { fill: var(--slunce-400); stroke: var(--ink-900); }
+.hvezdicky-popis { color: var(--text-muted); font-size: var(--fs-small); }
+
+/* Polštík u Rozumím / Nerozumím v Celém plánu */
+.reakce-polstik > .polstik { width: 76px; }
+.reakce-polstik .polstik-bublina { padding: 10px 14px; }
+.reakce-polstik .polstik-bublina p { font-weight: 700; font-size: var(--fs-lead); line-height: 1.25; }
+.reakce-polstik-uvod { font-family: var(--font-brand); font-weight: 700; font-size: var(--fs-small); color: var(--text-muted); }
+
+@media (max-width: 420px) {
+  .jidlo-obrazek { width: 96px; }
+  .zastavka-odkaz { width: 92%; }
+  .zastavka-kolecko { width: 48px; height: 48px; }
+  .hvezdicky-polstik { width: 70px; }
+}
+@media (prefers-reduced-motion: reduce) { .zastavka-odkaz { transition: none; } }
+
+/* ---------- Cesta dne u dospělého (Celý plán nahoře, src/CestaDne.jsx) ---------- */
+.cesta-nadpis { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); line-height: 1.15; }
+.cesta.dospely .cesta-seznam::before { inset: 64px 0 40px; background: var(--rano-100); }
+.cesta-ted-bod {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rano-700);
+  box-shadow: 0 0 0 6px var(--rano-100), 0 0 0 7px var(--rano-300);
+}
+.cesta.dospely .cesta-ted-stitek { background: var(--rano-700); color: var(--white); }
+.cesta.dospely .zastavka-kolecko { background: var(--rano-50); color: var(--rano-700); border: 2px solid var(--rano-100); }
+.cesta.dospely .zastavka.ne .zastavka-kolecko { background: var(--lacneni-bg); color: var(--lacneni-text); border-color: var(--lacneni-border); }
+.cesta.dospely .zastavka-odkaz { border-color: var(--border); box-shadow: 0 1px 2px rgb(20 18 63 / 0.04), 0 6px 20px -12px rgb(20 18 63 / 0.18); }
+.cesta.dospely .zastavka-co { font-weight: 700; }
+.plan-oblasti-nadpis { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); line-height: 1.15; margin-top: 8px; }
+
+/* Můj den (dítě): podrobnosti k jídlu v rozbalovacím seznamu */
+.dite-jidlo-vic { background: var(--surface); border-radius: var(--radius-sm); overflow: hidden; }
+.dite-jidlo-vic .menu-hlava { padding: 10px 18px; min-height: 56px; }
+.dite-jidlo-vic .menu-nadpis { font-size: var(--fs-body); }
+.dite-jidlo-vic .menu-obsah { padding: 0 12px; }
+.dite-jidlo-vic .menu.open .menu-obsah { padding-bottom: 12px; }
+.dite-jidlo-vic .dite-jidlo-pokyny li { background: var(--krem); }
+
+
+/* ---------- Rozšířená cesta dne: dětský Celý plán (src/CestaDne.jsx rozsirena) ---------- */
+.dite-pokrok { justify-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 6px 18px 6px 10px; border-radius: 999px; background: var(--surface); border: 2px solid var(--krem-200); font-family: var(--font-brand); font-weight: 800; }
+.dite-pokrok svg { width: 28px; height: 28px; fill: var(--slunce-400); stroke: var(--ink-900); stroke-width: 1.6; stroke-linejoin: round; }
+
+.cesta.rozsirena .cesta-seznam { gap: 22px; }
+.zastavka.velka .zastavka-karta {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  width: min(92%, 560px);
+  padding: 14px 18px 16px;
+  background: var(--surface);
+  border: 2px solid var(--krem-200);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 26px -16px rgb(20 18 63 / 0.4);
+}
+.zastavka.velka.rozumi .zastavka-karta { border-color: var(--ok-border); }
+.zastavka.velka.ne .zastavka-karta { border-color: var(--lacneni-border); }
+.zastavka.velka.nevim .zastavka-karta { border: 2px dashed var(--nejiste-border); }
+.zastavka-hlava { display: flex; align-items: center; gap: 14px; padding-right: 30px; }
+.zastavka.nevim .zastavka-kolecko { background: var(--nejiste-border); }
+.zastavka-kdy { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); line-height: 1.1; color: var(--rano-700); }
+.zastavka.ne .zastavka-kdy { color: var(--lacneni-text); }
+.zastavka-kdy.nevime { font-size: var(--fs-body); color: var(--nejiste-text); }
+.zastavka-otaznik { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--nejiste-border); color: var(--white); font-family: var(--font-brand); font-weight: 800; font-size: 0.85rem; }
+.zastavka-oblast { font-family: var(--font-brand); font-weight: 700; font-size: var(--fs-small); color: var(--text-muted); }
+.zastavka-veta { font-size: var(--fs-body); font-weight: 700; line-height: 1.4; }
+.zastavka-hvezda { position: absolute; right: 12px; top: 12px; width: 30px; height: 30px; fill: var(--slunce-400); stroke: var(--ink-900); stroke-width: 1.6; stroke-linejoin: round; }
+.zastavka.velka .reakce-tlacitka { max-width: none; }
+.zastavka.velka .reakce-btn.ano:not(.on) { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok-text); }
+.cesta-noc.nevime { background: var(--nejiste-border); }
+.cesta-noc.nevime .zastavka-otaznik { background: var(--white); color: var(--nejiste-text); }
+@media (max-width: 420px) {
+  .zastavka.velka .zastavka-karta { width: 100%; }
+}
+
+/* ---------- Časová osa: Celý plán dospělého (src/CasovaOsa.jsx) ---------- */
+.osa { display: grid; gap: 12px; min-width: 0; }
+.osa-lista { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.osa-sipky { display: flex; align-items: center; gap: 8px; }
+.osa-sipka, .osa-naTed {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: 999px;
+  background: var(--rano-700);
+  color: var(--white);
+  cursor: pointer;
+}
+.osa-sipka svg { width: 28px; height: 28px; }
+.osa-sipka:disabled { background: var(--ink-50); color: var(--ink-400); cursor: default; }
+.osa-naTed { padding: 0 18px; background: var(--rano-100); color: var(--rano-800); font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-small); }
+.osa-sipka:focus-visible, .osa-naTed:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+.osa-pas {
+  position: relative;
+  list-style: none;
+  margin: 0 -16px;
+  padding: 4px 16px 16px;
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.osa-pas:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+.osa-pas > li { scroll-snap-align: start; }
+.osa-karta {
+  flex: 0 0 min(84%, 320px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgb(20 18 63 / 0.04), 0 8px 22px -14px rgb(20 18 63 / 0.25);
+}
+.osa-karta .reakce { margin-top: auto; }
+.osa-karta .reakce-tlacitka { max-width: none; }
+.osa-karta.bylo { background: var(--ink-50); }
+.osa-karta.ne { border-color: var(--lacneni-border); }
+.osa-karta.nevime { border-style: dashed; border-color: var(--nejiste-border); }
+.osa-karta.rozumi { border-color: var(--ok-border); }
+.osa-hlava { display: flex; align-items: center; gap: 12px; }
+.osa-ikona { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--rano-50); color: var(--rano-700); }
+.osa-ikona svg { width: 26px; height: 26px; }
+.osa-karta.ne .osa-ikona { background: var(--lacneni-bg); color: var(--lacneni-text); }
+.osa-karta.nevime .osa-ikona { background: var(--nejiste-bg); color: var(--nejiste-text); }
+.osa-hlava-text { display: grid; min-width: 0; }
+.osa-kdy { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); line-height: 1.15; color: var(--rano-700); }
+.osa-kdy-ikona { width: 20px; height: 20px; flex: none; }
+.osa-kdy.ted { color: var(--ok-text); font-size: var(--fs-body); }
+.osa-kdy.bylo { color: var(--text-muted); font-size: var(--fs-body); }
+.osa-kdy.nevime { color: var(--nejiste-text); font-size: var(--fs-body); }
+.osa-karta.ne .osa-kdy.bude { color: var(--lacneni-text); }
+.osa-oblast { font-family: var(--font-brand); font-weight: 700; font-size: var(--fs-small); color: var(--text-muted); }
+.osa-veta { font-weight: 700; }
+
+/* Značka „Teď“ mezi tím, co bylo, a tím, co platí / přijde */
+.osa-ted {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 4px;
+  position: relative;
+}
+.osa-ted::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 3px dashed var(--rano-300); transform: translateX(-50%); }
+.osa-ted > * { position: relative; }
+.osa-ted-bod { width: 20px; height: 20px; border-radius: 50%; background: var(--rano-700); box-shadow: 0 0 0 6px var(--rano-100); }
+.osa-ted-stitek { padding: 2px 12px; border-radius: 999px; background: var(--rano-700); color: var(--white); font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-small); }
+.osa-ted-cas { padding: 0 6px; background: var(--bg); font-family: var(--font-brand); font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .osa-pas { scroll-behavior: auto; } }

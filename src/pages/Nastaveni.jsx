@@ -1,4 +1,4 @@
-// Nastavení: velikost písma, zobrazení (kontrast, méně pohybu), rychlost hlasu, karty Celého plánu,
+// Nastavení: velikost písma, zobrazení (kontrast, méně pohybu), rychlost hlasu,
 // podržení „Je mi špatně“ a jazyk. Vše se ukládá v tabletu (pismo.js, nastaveni.js, i18n/).
 // Písmo, kontrast a hlas mají výchozí hodnotu podle karty pacienta (automatika.js, #43).
 import { useState } from 'react';
@@ -149,32 +149,6 @@ function PodleKarty() {
   );
 }
 
-// Celý plán: karty oblastí zavřené (přehled) nebo hned otevřené. Platí při dalším otevření stránky.
-function KartySwitch() {
-  const { karty } = useNastaveni();
-  return (
-    <div className="prepinac" role="group" aria-labelledby="karty-label">
-      <span id="karty-label" className="prepinac-label">
-        {t('karty.label')}
-      </span>
-      <div className="prepinac-dva">
-        {['zavrene', 'otevrene'].map((k) => (
-          <button key={k} type="button" className={`volba ${karty === k ? 'on' : ''}`} aria-pressed={karty === k} onClick={() => nastav({ karty: k })}>
-            {/* Náhled: zavřená karta = jeden pruh, otevřená = pruh s řádky pod ním */}
-            <span className={`volba-karta ${k}`} aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span className="volba-nazev">{t(`karty.${k}`)}</span>
-            <span className="pozn">{t(`karty.${k}Popis`)}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function DrzetSwitch() {
   const { drzet } = useNastaveni();
   return (
@@ -210,7 +184,6 @@ export default function Nastaveni() {
       <FontSizeSwitch />
       <Zobrazeni />
       <HlasSwitch />
-      <KartySwitch />
       <DrzetSwitch />
       <LanguageSwitch />
     </>

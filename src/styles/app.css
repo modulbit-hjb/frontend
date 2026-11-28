@@ -133,6 +133,69 @@ html[data-font='xlarge'] .app {
 .dalsi-co { font-weight: 700; font-size: var(--fs-lead); line-height: 1.3; margin: 8px 0 4px; }
 .dalsi-popis { color: var(--ink-700); }
 
+/* Domů: pozdrav nahoře */
+.pozdrav { display: grid; gap: 4px; }
+.pozdrav .nadpis { font-size: var(--fs-h1); letter-spacing: -0.02em; line-height: 1.1; }
+
+/* „Potom“: další časy pod „Další vás čeká“ */
+.potom { display: grid; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1.5px solid rgb(20 18 63 / 0.12); }
+.potom-label { color: var(--info-text); font-size: var(--fs-small); font-weight: 700; }
+.potom-seznam { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.potom-seznam li { display: grid; grid-template-columns: minmax(6.5em, auto) minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.potom-cas { font-family: var(--font-brand); font-weight: 800; color: var(--rano-700); white-space: nowrap; }
+.potom-co { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+
+/* Plán stravy na Domů: vlastní velká karta, vždy otevřená */
+.strava {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--krem-200);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgb(20 18 63 / 0.04), 0 6px 20px -12px rgb(20 18 63 / 0.18);
+}
+.strava-nadpis { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); letter-spacing: -0.01em; line-height: 1.15; }
+.strava .pruh-jidla { margin-top: 0; }
+.pruh-jidla.velky { padding: 18px 20px; gap: 18px; }
+.pruh-jidla.velky .pruh-ikona { width: 68px; height: 68px; padding: 15px; }
+.pruh-jidla.velky .pruh-hlavni { font-size: var(--fs-h1); }
+.strava .dieta { display: grid; gap: 2px; }
+
+/* Počet vzatých léků v hlavičce menu (jen slovo, bez barvy) */
+.menu-pocet { color: var(--text-muted); font-size: var(--fs-small); font-weight: 700; }
+
+/* Odkaz na Celý plán s pokrokem */
+.na-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+  min-height: var(--tap-min);
+  padding: 18px 24px;
+  background: var(--surface);
+  border: 2px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.na-plan:hover { background: var(--rano-50); border-color: var(--primary); }
+.na-plan:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.na-plan-text { display: grid; gap: 2px; min-width: 0; }
+.na-plan-nadpis { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); line-height: 1.2; }
+.na-plan-pokrok { font-family: var(--font-brand); font-weight: 700; font-size: var(--fs-small); color: var(--ok-text); }
+.na-plan-sipka {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  border-right: 3px solid var(--text);
+  border-bottom: 3px solid var(--text);
+  transform: rotate(-45deg);
+}
+.na-plan .pokrok-pruh { grid-column: 1 / -1; }
+
 /* Rozbalovací menu – jeden bílý blok s dělicími čarami */
 .menus {
   background: var(--surface);
@@ -205,6 +268,7 @@ html[data-font='xlarge'] .app {
 .polozka-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 /* Co pacient nesmí, má i ztmavený název, ať se to nedá přehlédnout */
 .polozka.ne .radek-nazev { color: var(--lacneni-text); }
+.polozka.bez-znacky { grid-template-columns: minmax(0, 1fr); }
 
 .znacka { width: 32px; height: 32px; flex: none; margin-top: 2px; }
 .znacka.male { width: 22px; height: 22px; margin-top: 0; }
@@ -247,30 +311,6 @@ html[data-font='xlarge'] .app {
 .osa-bod.ted + .osa-bod { border-top: 0; }
 .polozka.plain { background: none; padding: 10px 0; }
 
-/* Odškrtávání léků: velké kolečko vlevo (tlačítko ≥ 48 px) */
-.odskrtnout {
-  all: unset;
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin: -8px -8px 0;
-  border-radius: 50%;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.odskrtnout:focus-visible { outline: 3px solid var(--focus-ring); }
-.odskrtnout .znacka { margin-top: 0; }
-.kolecko {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 3px solid var(--ok-border);
-  background: var(--surface);
-  transition: background-color 150ms ease;
-}
-.odskrtnout:hover .kolecko { background: var(--ok-bg); }
 /* Vzatý lék: zešedne, ať je vidět, co ještě zbývá */
 .lek.hotovo .polozka-text { opacity: 0.55; }
 .lek.hotovo .radek-nazev { text-decoration: line-through; text-decoration-thickness: 2px; }
@@ -677,8 +717,6 @@ html[data-kontrast='vysoky'] .den { box-shadow: none; }
   cursor: pointer;
 }
 button.rozumim-vsemu:hover { background: var(--ok-border); color: var(--white); }
-button.rozumim-vsemu:hover .znacka circle { fill: var(--white); }
-button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
 .rozumim-vsemu:disabled { opacity: 0.6; cursor: default; }
 .rozumim-vsemu.hotovo { margin: 0; cursor: default; background: none; border-style: dashed; }
 
@@ -759,7 +797,6 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
   background: var(--rano-50);
   color: var(--rano-700);
 }
-.den-nadpis .znacka { flex: none; }
 
 /* Rozbalení karty: tlačítko přes celou hlavičku, stav jídla na vlastním řádku pod názvem */
 .den { padding-bottom: 20px; transition: padding-bottom 280ms ease; }
@@ -781,23 +818,68 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
 .den-hlava .menu-sipka { flex: none; margin: 0 6px; }
 .den.open .menu-sipka { transform: translateY(3px) rotate(225deg); }
 .den-stav { flex-basis: 100%; padding-left: 56px; font-family: var(--font-body); font-size: var(--fs-body); font-weight: 700; letter-spacing: 0; }
+/* Souhrn nesmí kartu roztáhnout přes šířku stránky */
+.den, .den-hlava { min-width: 0; }
+/* To hlavní z karty, vidět i zavřené: jeden řádek pod názvem (zarovnaný s ním) */
+.den-souhrn {
+  flex-basis: 100%;
+  min-width: 0;
+  padding-left: 56px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; /* „ale ne moc“: nejvýš dva řádky, zbytek je v kartě */
+  overflow: hidden;
+  line-height: 1.35;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+.den-souhrn strong { color: var(--text); font-weight: 700; }
+/* Karta, kde zatím nevíme nic: šedá, na konci stránky */
+.den.nejiste { background: var(--ink-50); border-color: var(--ink-200); box-shadow: none; }
+.den.nejiste .den-ikona { background: var(--ink-200); color: var(--ink-700); }
+.den.nejiste .den-nazev { color: var(--ink-700); }
+
+/* Pruh „Teď smíte / nesmíte“: velký, přes celou šířku hlavičky Jídlo a pití */
+.pruh-jidla {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  padding: 14px 18px;
+  border: 2px solid;
+  border-radius: 16px;
+  letter-spacing: 0;
+}
+.pruh-jidla.ano { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+.pruh-jidla.ne { background: var(--lacneni-bg); border-color: var(--lacneni-border); color: var(--lacneni-text); }
+.pruh-jidla.nevim { background: var(--ink-50); border-color: var(--ink-400); color: var(--ink-700); }
+.pruh-ikona { flex: none; width: 52px; height: 52px; padding: 11px; border-radius: 50%; background: var(--white); }
+.pruh-text { display: grid; gap: 2px; min-width: 0; }
+.pruh-hlavni { font-family: var(--font-brand); font-weight: 800; font-size: 2rem; line-height: 1.1; }
+.pruh-detail { font-family: var(--font-body); font-size: var(--fs-body); font-weight: 600; line-height: 1.35; color: var(--text); }
 .den-telo { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 280ms ease; }
 .den.open .den-telo { grid-template-rows: 1fr; }
 .den-obsah { min-height: 0; overflow: hidden; opacity: 0; transition: opacity 200ms ease; }
 .den.open .den-obsah { opacity: 1; transition-delay: 60ms; padding-top: 4px; }
 
-/* Věta: štítky (čas, stav) nad textem, obsah na celou šířku */
+/* Věta: každá je stejná zaoblená dlaždice (žádné záporné okraje → obal karty ji neořízne).
+   Barvu mění jen reakce pacienta, šedá = ještě nevíme. */
+.den-body { display: grid; gap: 10px; padding-bottom: 12px; }
 .bod {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding: 16px 0;
-  border-top: 1px solid var(--krem-200);
-  transition: background-color 200ms ease;
+  padding: 16px;
+  border: 2px solid var(--krem-200);
+  border-radius: 16px;
+  background: var(--surface);
+  transition: background-color 200ms ease, border-color 200ms ease;
 }
-.den-body > .bod:first-child { border-top: 0; }
 .bod-obsah { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; container-type: inline-size; }
 .bod-text { margin: 0; line-height: 1.45; }
-.bod-text.ne { color: var(--lacneni-text); font-weight: 700; }
 
 /* Kdy: štítek nad textem */
 .bod-kdy {
@@ -817,35 +899,29 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
 .bod-kdy span { font-weight: 600; }
 .bod-kdy-ikona { width: 18px; height: 18px; }
 
-.bod-stitky { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.bod-stitky > p { margin: 0; }
-/* Stav: značka + slovo (barva nikdy sama) */
-.bod-stav {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 12px 3px 7px;
-  border: 1.5px solid;
-  border-radius: 999px;
+.bod-kdy { margin: 0; }
+/* Ještě nevíme: otazník místo času, celá věta šedá */
+.bod-kdy.nevim { background: var(--ink-200); color: var(--ink-700); }
+.bod-otaznik {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink-700);
+  color: var(--white);
   font-family: var(--font-brand);
   font-weight: 800;
-  font-size: var(--fs-small);
-  line-height: 1.3;
+  font-size: 1rem;
+  line-height: 1;
 }
-.bod-stav.ano { color: var(--ok-text); border-color: var(--ok-border); background: var(--ok-bg); }
-.bod-stav.ne { color: var(--lacneni-text); border-color: var(--lacneni-border); background: var(--lacneni-bg); }
-.bod-stav.nevim { color: var(--ink-700); border-color: var(--ink-400); background: var(--ink-50); }
+.den-souhrn .bod-otaznik { width: 22px; height: 22px; vertical-align: 2px; font-size: 0.9rem; }
+.bod.nejiste { background: var(--ink-50); border-color: var(--ink-200); border-style: dashed; }
+.bod.nejiste .bod-text { color: var(--ink-700); }
 
-/* Reakce na větu: podbarvení celé věty */
-.bod.rozumi, .bod.nerozumi {
-  margin: 4px -12px;
-  padding: 16px 12px;
-  border-radius: 14px;
-  border-top-color: transparent;
-}
-.bod.rozumi { background: var(--ok-bg); }
-.bod.nerozumi { background: var(--pozor-bg); }
-.bod.rozumi + .bod, .bod.nerozumi + .bod { border-top-color: transparent; }
+/* Reakce na větu: podbarvení celé dlaždice */
+.bod.rozumi { background: var(--ok-bg); border-color: var(--ok-border); border-style: solid; }
+.bod.nerozumi { background: var(--pozor-bg); border-color: var(--pozor-border); border-style: solid; }
 
 .reakce { display: grid; gap: 10px; }
 .reakce-jednodussi {
@@ -943,8 +1019,21 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
   .den.open { padding-bottom: 4px; }
   .den-nadpis { font-size: 1.375rem; gap: 10px; }
   .den-ikona { width: 40px; height: 40px; padding: 9px; }
-  .den-stav { padding-left: 50px; }
-  .bod.rozumi, .bod.nerozumi, .bod.ted { margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; }
+  .den-stav, .den-souhrn { padding-left: 0; }
+  .bod { padding: 14px 12px; }
+  .bod.ted { margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; }
+  .pruh-jidla { padding: 12px 14px; gap: 12px; }
+  .pruh-ikona { width: 44px; height: 44px; padding: 9px; }
+  .pruh-hlavni { font-size: 1.625rem; }
+  .pozdrav .nadpis { font-size: 2rem; }
+  .strava { padding: 16px; gap: 12px; }
+  .strava-nadpis { font-size: 1.625rem; }
+  .pruh-jidla.velky { padding: 14px 16px; gap: 14px; }
+  .pruh-jidla.velky .pruh-ikona { width: 44px; height: 44px; padding: 9px; }
+  .potom-seznam { gap: 10px; }
+  .potom-seznam li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .pruh-jidla.velky .pruh-hlavni { font-size: 2rem; }
+  .na-plan { padding: 14px 16px; }
   .rozumim-vsemu { font-size: var(--fs-body); padding: 0 16px; }
 
   /* Je mi špatně: přes celou šířku, nižší */
@@ -970,7 +1059,7 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
 
 /* Tři volby vedle sebe (velikost písma, podržení) se v úzkém sloupci řadí pod sebe jako řádky */
 .prepinac { container-type: inline-size; }
-@container (max-width: 340px) {
+@container (max-width: 400px) {
   .prepinac-font { grid-template-columns: minmax(0, 1fr); }
   .prepinac-font .volba { flex-direction: row; justify-content: flex-start; gap: 14px; min-height: var(--tap-min); padding: 8px 16px; font-size: var(--fs-body); }
   .prepinac-font .volba-vzorek { min-width: 1.6em; text-align: center; }
@@ -1033,13 +1122,153 @@ button.rozumim-vsemu:hover .znacka path { stroke: var(--ok-border); }
   line-height: 1.35;
 }
 .prehravac-cte span { font-family: var(--font-brand); font-size: var(--fs-small); }
-/* Věta, která se právě čte: pruh vlevo a podbarvení (k tomu text v přehrávači) */
-.bod.cte-se {
-  margin: 4px -12px;
-  padding: 16px 12px 16px 16px;
-  border-radius: 14px;
-  border-top-color: transparent;
-  background: var(--info-bg);
-  box-shadow: inset 4px 0 0 var(--info-border);
-}
+/* Věta, která se právě čte: modrá dlaždice (k tomu text v přehrávači) */
+.bod.cte-se { background: var(--info-bg); border-color: var(--info-border); border-style: solid; }
 html[data-kontrast='vysoky'] .prehravac-btn { border-width: 3px; }
+
+/* Zámek tabletu (src/Zamek.jsx): zamčená obrazovka vychází z párování, dole místo pro „Je mi špatně“ */
+.zamek { padding-bottom: calc(var(--spatne-vyska, 96px) + 40px + env(safe-area-inset-bottom)); }
+.zamek-ikona { width: 56px; height: 56px; color: var(--rano-700); }
+.zamek-btn { width: 100%; margin-top: 8px; }
+.zamek-kodem { margin: 4px auto 0; }
+.zamek-zpet { display: grid; justify-items: center; margin-top: -24px; padding: 0 16px calc(var(--spatne-vyska, 96px) + 40px); }
+/* Bez navigace: „Je mi špatně“ sedí u spodního okraje */
+.zamceno .spatne-plovouci { bottom: calc(16px + env(safe-area-inset-bottom)); }
+.zamceno .parovani { min-height: 100dvh; }
+/* Vypínač s delším popisem: fajfka vlevo, text se zalamuje vedle ní (ne pod ni) */
+.volba-vypinac { flex-wrap: nowrap; }
+.volba-vypinac .volba-popis { flex: 1; min-width: 0; }
+
+/* Slabý čas u věty (`kdy` od backendu: kdy se to stalo / odkdy platí) – jen šedý text, bez podbarvení */
+.bod-kdy.slabe { padding: 0; background: none; color: var(--text-muted); font-weight: 500; }
+.bod-kdy.slabe .bod-kdy-ikona { width: 16px; height: 16px; opacity: 0.8; }
+
+/* ── Domů: poslechnout plán, odpočet, Na první pohled, Potřebujete něco? ── */
+
+/* Poslechnout si plán: přehrávač hned pod pozdravem, bez vlastní karty (pozdrav ho uvádí) */
+.poslech { display: grid; gap: 10px; }
+.poslech-nadpis { font-family: var(--font-brand); font-weight: 700; font-size: var(--fs-small); color: var(--text-muted); }
+
+/* „Za 10 h 30 min“ pod časem v Další vás čeká */
+.dalsi-za {
+  justify-self: start;
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--rano-800);
+  font-family: var(--font-brand);
+  font-weight: 800;
+  font-size: var(--fs-small);
+}
+
+/* Na první pohled: mřížka dlaždic, na úzkém displeji pod sebou */
+.prehled { display: grid; gap: 14px; }
+.prehled-nadpis { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); letter-spacing: -0.01em; line-height: 1.15; }
+.dlazdice-mrizka {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr));
+  gap: 12px;
+}
+.dlazdice-mrizka li { display: grid; min-width: 0; }
+.dlazdice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  align-content: start;
+  gap: 6px 12px;
+  min-height: var(--tap-min);
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--krem-200);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgb(20 18 63 / 0.04), 0 6px 20px -12px rgb(20 18 63 / 0.18);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+.dlazdice:hover { border-color: var(--primary); background: var(--rano-50); }
+.dlazdice:active { transform: scale(0.98); }
+.dlazdice:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.dlazdice-ikona {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 12px;
+  background: var(--rano-50);
+  color: var(--rano-700);
+}
+.dlazdice-nazev { align-self: center; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-body); line-height: 1.2; }
+.dlazdice-co {
+  grid-column: 1 / -1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  line-height: 1.35;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.dlazdice-co strong { color: var(--text); }
+.dlazdice-co .bod-otaznik { width: 22px; height: 22px; vertical-align: 2px; font-size: 0.9rem; }
+.dlazdice-vic { grid-column: 1 / -1; color: var(--primary); font-size: var(--fs-small); font-weight: 700; }
+/* Oblast, kde zatím nic nevíme: šedá a čárkovaná (význam nese „? Ještě nevíme“) */
+.dlazdice.nejiste { background: var(--ink-50); border: 1.5px dashed var(--ink-200); box-shadow: none; }
+.dlazdice.nejiste .dlazdice-ikona { background: var(--ink-200); color: var(--ink-700); }
+.dlazdice.nejiste .dlazdice-nazev { color: var(--ink-700); }
+
+/* Potřebujete něco? Klidná modrá karta, ať se neplete s červeným „Je mi špatně“ */
+.potrebujete {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px 16px;
+  padding: 20px 24px 22px;
+  background: var(--rano-50);
+  border: 1px solid var(--rano-100);
+  border-radius: var(--radius);
+}
+.potrebujete-ikona {
+  width: 52px;
+  height: 52px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--rano-700);
+}
+/* Ikona a nadpis na jednom řádku, popis pod nimi přes celou šířku (na mobilu by vedle ikony byl úzký) */
+.potrebujete-text { display: contents; }
+.potrebujete-text > * { grid-column: 1 / -1; }
+.potrebujete-text > .potrebujete-nadpis { grid-column: 2; align-self: center; }
+.potrebujete-nadpis { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); line-height: 1.2; }
+.potrebujete-stav { font-weight: 700; color: var(--rano-800); }
+.potrebujete-btn { grid-column: 1 / -1; justify-self: stretch; }
+.potrebujete-btn.zavolat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: var(--font-brand);
+  font-weight: 800;
+  font-size: var(--fs-body);
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.potrebujete-btn.zavolat:hover { background: var(--primary-hover); }
+.potrebujete-btn.zavolat:active { transform: scale(0.98); }
+.potrebujete-btn.zavolat:disabled { opacity: 0.7; cursor: progress; }
+.potrebujete-btn-ikona { width: 24px; height: 24px; flex: none; }
+.potrebujete-pozn { grid-column: 1 / -1; }
+html[data-kontrast='vysoky'] :is(.dlazdice, .potrebujete) { border-width: 2px; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .dlazdice, .potrebujete-btn.zavolat { transition: none; } }
+/* Karta otevřená z dlaždice na Domů: dojede se k ní s mezerou nahoře */
+.den { scroll-margin-top: 24px; }

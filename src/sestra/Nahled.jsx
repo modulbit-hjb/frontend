@@ -5,6 +5,7 @@
 // (POST /api/plany/{id}/schvalit). Do té doby tablet ukazuje „Váš plán se mění, zeptejte se sestry“.
 import { useCallback, useEffect, useState } from 'react';
 import { plany, schvalit, seznamPacientu, upravitVetu } from './api.js';
+import { StavNis } from './Nis.jsx';
 import { OBLASTI } from '../plan.js';
 import { t } from '../i18n/index.js';
 import { kratce } from '../cas.js';
@@ -90,12 +91,45 @@ function Veta({ veta, onZmena }) {
   );
 }
 
+/** Co sestra změnila v kartě (rozdilKarty.js), po skupinách: „Věk: 44 → 50“. */
+function ZmenyKarty({ zmeny, verze }) {
+  const skupiny = [...new Set(zmeny.map((z) => z.skupina))];
+  return (
+    <section className="s-sekce">
+      <h2>
+        Změny v kartě <span className="s-pocet">{zmeny.length}</span>
+      </h2>
+      <p className="s-pozn">Uloženo jako verze karty {verze}. Předchozí verze zůstává.</p>
+      {skupiny.map((sk) => (
+        <div key={sk} className="s-nahled-oblast">
+          <h3>{sk}</h3>
+          <ul className="s-nahled-karta">
+            {zmeny
+              .filter((z) => z.skupina === sk)
+              .map((z, i) => (
+                <li key={i}>
+                  <span className="s-nahled-co">{z.co}</span>
+                  <span className="s-nahled-hodnoty">
+                    {z.z !== undefined && <del>{z.z}</del>}
+                    {z.z !== undefined && z.na !== undefined && <span aria-hidden="true"> → </span>}
+                    {z.na !== undefined && <strong>{z.na}</strong>}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 /**
  * @param id       pacient
  * @param novy     právě přidaný pacient (po odeslání → kód pro tablet)
+ * @param zmenyKarty { verze, zmeny } co sestra právě v kartě změnila (jen po úpravě, jinak null)
  * @param onPoslano ({ jmeno }) po odeslání pacientovi
  */
-export default function Nahled({ id, novy = false, onPoslano }) {
+export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano }) {
   const [data, setData] = useState(null); // { koncept, schvaleny }
   const [pacient, setPacient] = useState(null);
   const [chyba, setChyba] = useState(null);
@@ -156,6 +190,7 @@ export default function Nahled({ id, novy = false, onPoslano }) {
             {pacient.jmeno} · pokoj {pacient.pokoj ?? '–'} · čas pacienta {kratce(pacient.sim_cas)}
           </p>
         )}
+        <StavNis id={id} />
       </div>
       <a href="#/" className="s-btn">
         Zpět na seznam
@@ -163,18 +198,38 @@ export default function Nahled({ id, novy = false, onPoslano }) {
     </div>
   );
 
+  const kartaSekce = zmenyKarty && (zmenyKarty.zmeny.length ? <ZmenyKarty zmeny={zmenyKarty.zmeny} verze={zmenyKarty.verze} /> : null);
+  const zmenaJmena = zmenyKarty?.zmeny.some((z) => z.skupina === 'Pacient' && z.co === 'Jméno a příjmení');
+
   if (!koncept) {
     return (
       <>
         {hlava}
-        <div className="s-box ok" role="status">
-          Žádné změny nečekají na odeslání. Pacient na tabletu vidí aktuální plán.
-        </div>
-        <p>
+        {zmenyKarty ? (
+          <div className="s-box ok" role="status">
+            {zmenyKarty.zmeny.length ? (
+              <>
+                <strong>Změny v kartě jsou uložené.</strong> Plán pacienta se jimi nemění, takže pacientovi není co posílat.
+                {zmenaJmena && ' Nové jméno se na tabletu ukáže hned.'}
+              </>
+            ) : (
+              <>Uloženo, ale v kartě se nic nezměnilo.</>
+            )}
+          </div>
+        ) : (
+          <div className="s-box ok" role="status">
+            Žádné změny nečekají na odeslání. Pacient na tabletu vidí aktuální plán.
+          </div>
+        )}
+        {kartaSekce}
+        <div className="s-nahled-tlacitka">
           <a href={zpet} className="s-btn">
-            Upravit pacienta
+            Upravit znovu
           </a>
-        </p>
+          <a href="#/" className="s-btn s-btn-primary">
+            Hotovo
+          </a>
+        </div>
       </>
     );
   }
@@ -192,6 +247,8 @@ export default function Nahled({ id, novy = false, onPoslano }) {
         <strong>Pacient tyto změny zatím nevidí.</strong> Zkontrolujte je a pošlete mu je tlačítkem dole. Do té doby
         tablet ukazuje „Váš plán se mění, zeptejte se sestry“.
       </div>
+
+      {kartaSekce}
 
       <section className="s-sekce">
         <h2>Co pacient uvidí jako „Co se změnilo“</h2>

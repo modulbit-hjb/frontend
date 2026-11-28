@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { FONT_SIZES, applyFontSize, loadFontSize } from '../pismo.js';
 import { LANGUAGES, setLang, t, useLang } from '../i18n/index.js';
 import { DRZET_VOLBY, nastav, useNastaveni } from '../nastaveni.js';
+import { ZamekVolba } from '../Zamek.jsx';
 
 function FontSizeSwitch() {
   const [size, setSize] = useState(loadFontSize);
@@ -159,6 +160,7 @@ export default function Nastaveni() {
       <Zobrazeni />
       <KartySwitch />
       <DrzetSwitch />
+      <ZamekVolba />
       <LanguageSwitch />
     </>
   );

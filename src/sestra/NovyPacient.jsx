@@ -1,10 +1,12 @@
 // Přidat pacienta: sestra nahraje JSON kartu (např. ../backend/sample-patients/*.json),
 // ta předvyplní formulář, sestra ho zkontroluje / doplní a uloží → POST /api/karty.
-// FHIR Bundle (např. z NIS) backend převede a hned uloží; formulář pak ukáže převedenou kartu
-// a co import doplnil (varovani „fhir: …“).
+// FHIR Bundle backend převede a hned uloží; formulář pak ukáže převedenou kartu
+// a co import doplnil (varovani „fhir: …“). Stejně dopadne výběr pacienta z nemocničního systému (Nis.jsx).
 // Pole formuláře jsou popsaná v schema.js podle formátu karty z backendu.
 import { useEffect, useRef, useState } from 'react';
-import { nacistKartu, nahratFhir, nahratKartu, posunoutCas, schvalit } from './api.js';
+import { importZNis, nacistKartu, nahratFhir, nahratKartu, posunoutCasAUkazat } from './api.js';
+import { NisLista, VyberZNis } from './Nis.jsx';
+import { rozdilKarty } from './rozdilKarty.js';
 import CasVyber, { CasPacientaContext } from './CasVyber.jsx';
 import { kratce } from '../cas.js';
 import { DIAGNOZA, HISTORIE, HOSPITALIZACE, PACIENT, SEZNAMY, STAVY_UDALOSTI_SEZNAM, TYPY_ORDINACI, TYPY_UDALOSTI, TYPY_VYSLEDKU, popisek, prazdnaKarta } from './schema.js';
@@ -99,7 +101,8 @@ function Pole({ def, objekt, onZmena, zamceno }) {
  *  zamcene = klíče jen pro čtení (např. ID karty při úpravě).
  *  Pole s volbou `pokrocile` jsou schovaná v rozbalovacím „Pokročilé“. */
 function PoleSkupina({ pole, objekt, onZmena, zamcene = [] }) {
-  const viditelna = pole.filter(([, , , v]) => !v?.pro || v.pro.includes(objekt?.typ));
+  // Simulační pole (znamo_od) jsou na stránce simulace, ne ve formuláři sestry.
+  const viditelna = pole.filter(([, , , v]) => !v?.simulace && (!v?.pro || v.pro.includes(objekt?.typ)));
   const hlavni = viditelna.filter(([, , , v]) => !v?.pokrocile);
   const pokrocila = viditelna.filter(([, , , v]) => v?.pokrocile);
   const vykresli = (def) => <Pole key={def[0]} def={def} objekt={objekt} onZmena={onZmena} zamceno={zamcene.includes(def[0])} />;
@@ -119,34 +122,19 @@ function PoleSkupina({ pole, objekt, onZmena, zamcene = [] }) {
 // --- seznamy (ordinace, události, výsledky, pomůcky) ------------------------
 
 const TYPY = { ordinace: TYPY_ORDINACI, udalosti: TYPY_UDALOSTI, vysledky: TYPY_VYSLEDKU };
-const po = (iso, ted) => iso && ted && Date.parse(iso) > Date.parse(ted);
 
 /**
- * Uvidí pacient položku v jeho současném (simulovaném) čase? Stejná pravidla jako backend
- * (znamo_od, platnost, historie, sdělení). → { text, chyba } nebo null.
- *   chyba = true: pacient ji neuvidí nikdy, nebo datum vypadá špatně (žlutě),
- *   chyba = false: jen ji uvidí později (šedě).
+ * Uvidí pacient položku vůbec? Jen upozornění, která nezávisí na simulovaném čase
+ * (kdy ji pacient uvidí v čase, ukazuje stránka simulace). → { text, chyba: true } nebo null.
  */
-function viditelnost(klic, p, ted) {
-  const pozdeji = (iso) => ({ text: `Pacient uvidí od ${kratce(iso)}`, chyba: false });
-  if (klic === 'ordinace') {
-    // Zapsat ordinaci chvíli po začátku platnosti je normální; víc než den pozdě je spíš překlep v datu.
-    if (p.znamo_od && p.platnost_od && Date.parse(p.znamo_od) - Date.parse(p.platnost_od) > 86400000)
-      return { text: `„Kdy se to nemocnice dozvěděla“ (${kratce(p.znamo_od)}) je až po začátku platnosti – zkontrolujte datum`, chyba: true };
-    if (p.platnost_do && !po(p.platnost_do, ted)) return { text: 'Už neplatí – pacient to neuvidí', chyba: true };
-    if (po(p.znamo_od, ted)) return pozdeji(p.znamo_od);
-  }
+function viditelnost(klic, p) {
   if (klic === 'udalosti') {
-    const h = p.historie ?? [];
-    if (!h.length) return { text: 'Chybí krok průběhu – pacient to neuvidí', chyba: true };
+    if (!(p.historie ?? []).length) return { text: 'Chybí krok průběhu – pacient to neuvidí', chyba: true };
     if (p.sdeleni && p.sdeleni !== 'lze_sdelit') return { text: 'Pacientovi se neukazuje (nastavení sdělení)', chyba: true };
-    if (h.every((x) => po(x.cas, ted))) return pozdeji(h[0].cas);
   }
   if (klic === 'vysledky') {
     if (p.sdeleni === 'az_po_osobnim_sdeleni') return { text: 'Pacient to neuvidí – jen osobně od lékaře', chyba: true };
     if (p.sdeleni === 'po_uvolneni_lekarem' && !p.uvolneno_od) return { text: 'Lékař výsledek neuvolnil – pacient ho neuvidí', chyba: true };
-    if (po(p.znamo_od, ted)) return pozdeji(p.znamo_od);
-    if (p.sdeleni === 'po_uvolneni_lekarem' && po(p.uvolneno_od, ted)) return pozdeji(p.uvolneno_od);
   }
   return null;
 }
@@ -188,7 +176,7 @@ function Seznam({ def, polozky, onZmena, ted, zvyraznit }) {
         ))}
       </div>
       {polozky.map((p, i) => {
-        const vid = viditelnost(def.klic, p, ted);
+        const vid = viditelnost(def.klic, p);
         const kdy = souhrn(def.klic, p);
         return (
           <details
@@ -241,7 +229,8 @@ function Historie({ historie, onZmena, ted }) {
   );
 }
 
-/** Posun „teď“ pacienta: backend plán přepočítá; změněný plán čeká na odeslání v náhledu. */
+/** Posun „teď“ pacienta: backend plán přepočítá a pacient ho hned uvidí (plynutí času nepotvrzuje sestra),
+ *  kromě případu, kdy už čekají neodeslané změny od sestry – ty zůstanou v náhledu. */
 function PosunCasu({ pacientId, ted, onSimCas }) {
   const [hodnota, setHodnota] = useState(ted); // ISO
   const [stav, setStav] = useState(null); // { text, chyba }
@@ -252,10 +241,16 @@ function PosunCasu({ pacientId, ted, onSimCas }) {
     setBusy(true);
     setStav(null);
     try {
-      const r = await posunoutCas(pacientId, hodnota);
-      const zmena = r.prepocet?.vysledek && r.prepocet.vysledek !== 'beze_zmeny';
+      const r = await posunoutCasAUkazat(pacientId, hodnota);
       onSimCas?.(r.sim_cas);
-      setStav({ zmena, text: zmena ? `Čas posunut na ${kratce(r.sim_cas)}. Plán se změnil a čeká na odeslání pacientovi.` : `Čas posunut na ${kratce(r.sim_cas)}, plán se nezměnil.` });
+      setStav({
+        zmena: r.cekaNaSestru,
+        text: r.cekaNaSestru
+          ? `Čas posunut na ${kratce(r.sim_cas)}. Čekají ale neodeslané změny od sestry – pacient je uvidí až po odeslání v náhledu.`
+          : r.ukazano
+            ? `Čas posunut na ${kratce(r.sim_cas)}. Pacient vidí plán k tomuto času.`
+            : `Čas posunut na ${kratce(r.sim_cas)}, plán se nezměnil.`,
+      });
     } catch (e) {
       setStav({ chyba: true, text: e.status === 400 ? 'Tak brzy to nejde – o pacientovi nemocnice ještě neví (Známo od).' : `Nepodařilo se: ${e.message}` });
     } finally {
@@ -320,8 +315,9 @@ function VarovaniFhir({ varovani }) {
  * @param pacientId, onSimCas  při úpravě: posun času pacienta (PUT /sim-cas) a jeho nová hodnota
  * @param zvyraznit  id údaje v kartě (např. „O05“), který se má otevřít a ukázat (přechod z „Nerozumí“)
  * @param onUlozeno ({ pacient_id, jmeno, novy, zprava }) po úspěšném uložení
+ * @param onAktualizovanoZNis  při úpravě: nová verze karty z nemocničního systému (odpověď aktualizovatZNis)
  */
-export default function NovyPacient({ upravit = null, simCas = null, pacientId = null, onSimCas, zvyraznit = null, onUlozeno }) {
+export default function NovyPacient({ upravit = null, simCas = null, pacientId = null, onSimCas, zvyraznit = null, onUlozeno, onAktualizovanoZNis }) {
   const [karta, setKarta] = useState(upravit?.karta ?? null);
   // Nový pacient začíná v čase pacient.znamo_od (stejně jako backend), jinak jeho simulovaný čas.
   const ted = simCas ?? karta?.pacient?.znamo_od ?? null;
@@ -332,6 +328,37 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
   const [ukladam, setUkladam] = useState(false);
   const input = useRef(null);
 
+  // Po nahrání Bundlu i po importu z NIS: pacient je uložený (verze 1), formulář ukáže převedenou kartu.
+  async function prevzit(r, nazev, zNis = false) {
+    const { karta: prevedena } = await nacistKartu(r.pacient_id);
+    setKarta(prevedena);
+    setSoubor(nazev);
+    setZFhir({ pacient_id: r.pacient_id, varovani: r.varovani ?? [], zNis });
+  }
+
+  async function vybratZNis(p) {
+    setChyba(null);
+    setZFhir(null);
+    setUkladam(true);
+    try {
+      await prevzit(await importZNis(p.fhir_id), `${p.jmeno} z nemocničního systému`, true);
+    } catch (e) {
+      // 422 má e.chyby a ukáže se stejně jako chyby u souboru.
+      setChyba(
+        e.status === 404
+          ? { ...e, message: `${p.jmeno}: v nemocničním systému už není.` }
+          : e.status === 422
+            ? { ...e, message: 'Z údajů v nemocničním systému nejde složit kartu:' }
+            : e.status === 502 || e.status === 0
+              ? { ...e, message: `Nemocniční systém neodpovídá. ${e.message}` }
+              : e,
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setUkladam(false);
+    }
+  }
+
   async function nacistSoubor(f) {
     setChyba(null);
     setZFhir(null);
@@ -340,11 +367,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
       if (data?.resourceType === 'Bundle') {
         setUkladam(true);
         try {
-          const r = await nahratFhir(data);
-          const { karta: prevedena } = await nacistKartu(r.pacient_id);
-          setKarta(prevedena);
-          setSoubor(f.name);
-          setZFhir({ pacient_id: r.pacient_id, varovani: r.varovani ?? [] });
+          await prevzit(await nahratFhir(data), f.name);
         } finally {
           setUkladam(false);
         }
@@ -378,6 +401,9 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
         // Pacient z FHIR je nový, i když tohle uložení je už jeho verze 2.
         novy: r.verze === 1 || r.pacient_id === zFhir?.pacient_id,
         zmena,
+        verze: r.verze,
+        // Co sestra v kartě změnila (jméno, věk, léky…) – náhled to ukáže i bez změny plánu.
+        zmenyKarty: upravit ? rozdilKarty(upravit.karta, karta) : [],
         zprava: `${karta.pacient.jmeno} uložen(a), karta ${r.karta_id} verze ${r.verze}.${plan}${varovani}`,
       });
     } catch (err) {
@@ -414,6 +440,8 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
         </a>
       </div>
 
+      {upravit && pacientId && <NisLista id={pacientId} onAktualizovano={onAktualizovanoZNis} />}
+
       {zvyraznit && (
         <p className="s-box info" role="status">
           Pacient nerozumí větě, která vychází z údaje <strong>{zvyraznit}</strong> – je níž otevřený a zvýrazněný. Upravte ho srozumitelněji a uložte.
@@ -438,7 +466,9 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
 
       {zFhir && <VarovaniFhir varovani={zFhir.varovani} />}
 
-      {/* 1) Nahrát JSON kartu */}
+      {/* 1) Vybrat pacienta z nemocničního systému (jen když backend běží s IRIS), nebo nahrát JSON kartu */}
+      {!upravit && !karta && <VyberZNis onVybrano={vybratZNis} busy={ukladam} />}
+
       {/* Při úpravě se karta nenahrává – je načtená z backendu. */}
       {!upravit && (
         <section
@@ -455,7 +485,9 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
               <>
                 <strong>Načteno: {soubor}</strong>
                 <p className="s-pozn">
-                  {zFhir
+                  {zFhir?.zNis
+                    ? 'Karta je převzatá z nemocničního systému a pacient je už v seznamu. Plán uvidí, až údaje zkontrolujete a pacienta uložíte.'
+                    : zFhir
                     ? 'Karta je převedená z FHIR a pacient je už v seznamu. Plán uvidí, až údaje zkontrolujete a pacienta uložíte.'
                     : 'Zkontrolujte údaje ve formuláři, než pacienta uložíte.'}
                 </p>

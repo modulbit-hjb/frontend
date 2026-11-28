@@ -28,6 +28,28 @@ export default {
 
   // Domů
   'dalsi.label': 'Další vás čeká',
+  'dalsi.potom': 'Potom',
+  'pozdrav.rano': 'Dobré ráno',
+  'pozdrav.den': 'Dobrý den',
+  'pozdrav.vecer': 'Dobrý večer',
+  'pozdrav.noc': 'Dobrou noc',
+  'domu.podnadpis': 'Tady je to nejdůležitější.',
+  'domu.celyPlan': 'Projít celý plán',
+  'domu.poslechnout': 'Poslechněte si svůj plán',
+  'dalsi.za': 'Za {kolik}',
+  'prehled.nadpis': 'Na první pohled',
+  'prehled.dalsi': 'a ještě {n} v plánu',
+
+  // Potřebujete něco? (nespěchavé zavolání sestry na Domů)
+  'sestra.nadpis': 'Potřebujete něco?',
+  'sestra.popis': 'Máte otázku nebo potřebujete s něčím pomoct? Sestra přijde, jakmile bude moct.',
+  'sestra.zavolat': 'Zavolat sestru',
+  'sestra.vi': 'Sestra o vás ví a přijde, jakmile bude moct.',
+  'sestra.jde': 'Sestra už jde k vám.',
+  'sestra.odvolat': 'Už nic nepotřebuji',
+  'sestra.chyba': 'Nepodařilo se to odeslat. Zazvoňte prosím na sestru tlačítkem u postele.',
+  'sestra.spatne': 'Když je vám špatně, podržte červené tlačítko „Je mi špatně“.',
+  'leky.vzato': 'Vzato {n} z {celkem}',
   'dalsi.nic': 'Teď vás nic naplánovaného nečeká.',
   'dalsi.meniSe': 'Váš plán se mění. Zeptejte se sestry.',
   'den.dnes': 'Dnes',
@@ -52,8 +74,6 @@ export default {
   'lek.zeptejteSe': 'Zeptejte se sestry',
   'lek.novy': 'nový lék',
   'lek.naCo': 'Na co: {text}',
-  'lek.odskrtnout': '{nazev}: odškrtnout, že jsem si vzal(a)',
-  'lek.zrusit': '{nazev}: vzato, zrušit odškrtnutí',
   'leky.zadne': 'Žádné léky v plánu. Když si nejste jistí, zeptejte se sestry.',
 
   // Je mi špatně
@@ -93,6 +113,7 @@ export default {
   'plan.subtitle': 'Všechno, co vás čeká.',
   'plan.pokrok': 'Rozumíte {n} z {celkem}',
   'stitek.nevime': 'Ještě nevíme',
+  'stitek.casNevime': 'Čas ještě nevíme',
   'stitek.nebude': 'Nebude',
   'oblast.jidlo_piti': 'Jídlo a pití',
   'oblast.dieta': 'Dieta',
@@ -128,5 +149,20 @@ export default {
   'font.large': 'Velké',
   'font.xlarge': 'Extra velké',
   'lang.label': 'Jazyk',
+
+  // Zámek tabletu (Face ID / otisk prstu / kód zařízení)
+  'zamek.label': 'Zámek',
+  'zamek.nazev': 'Zamykat appku',
+  'zamek.popis': 'Odemknete obličejem, otiskem prstu nebo kódem tabletu. „Je mi špatně“ funguje i zamčené.',
+  'zamek.neumi': 'Tento tablet zámek neumí. Potřebuje zapnutý zámek obrazovky.',
+  'zamek.chybaZapnout': 'Zámek se nepodařilo zapnout. Zkuste to znovu.',
+  'zamek.zruseno': 'Ověření bylo zrušené. Zkuste to znovu.',
+  'zamek.nadpis': 'Tablet je zamčený',
+  'zamek.popisZamceno': 'Odemkněte ho obličejem, otiskem prstu nebo kódem tabletu.',
+  'zamek.odemknout': 'Odemknout',
+  'zamek.overuji': 'Ověřuji…',
+  'zamek.nepodarilo': 'Nepodařilo se ověřit. Zkuste to znovu.',
+  'zamek.nejde': 'Nejde to? Zadejte kód od sestry',
+  'zamek.zpet': 'Zpět',
   'lang.pripravujeme': 'připravujeme',
 };

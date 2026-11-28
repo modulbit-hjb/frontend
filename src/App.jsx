@@ -8,6 +8,8 @@ import Domu from './pages/Domu.jsx';
 import CelyPlan from './pages/CelyPlan.jsx';
 import Nastaveni from './pages/Nastaveni.jsx';
 import JeMiSpatne from './JeMiSpatne.jsx';
+import { Zamceno } from './Zamek.jsx';
+import { useZamek } from './zamek.js';
 import { denACas } from './plan.js';
 
 const STRANKY = {
@@ -45,6 +47,7 @@ export default function App() {
   const { hash, smer } = useHash();
   useLang(); // po změně jazyka se překreslí celá appka
   const parovani = useTabletStav();
+  const zamek = useZamek();
   const { Stranka } = STRANKY[hash];
 
   if (parovani.stav === 'nacitam') return <p className="nacitam">{t('parovani.nacitam')}</p>;
@@ -59,6 +62,18 @@ export default function App() {
           {t('parovani.znovu')}
         </button>
       </main>
+    );
+  }
+
+  // Zamčeno (src/zamek.js): plán se nevykreslí, „Je mi špatně“ ale funguje dál.
+  if (zamek.zamceno) {
+    return (
+      <TabletProvider value={parovani}>
+        <div className="zamceno">
+          <Zamceno onSparovano={parovani.sparovano} />
+          <JeMiSpatne />
+        </div>
+      </TabletProvider>
     );
   }
 

@@ -728,3 +728,14 @@ button.s-ikona:focus-visible { outline: 3px solid var(--focus-ring); outline-off
   }
   .cv-telo { justify-content: center; }
 }
+
+/* Ručně psané listy (Rukopis.jsx) */
+.s-rukopis-stav { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-weight: 600; }
+.s-rukopis-chyba { margin: 8px 0 0; color: var(--lacneni-text); font-weight: 600; }
+.s-box.pozor p { margin: 6px 0 0; }
+.s-box.pozor a { color: inherit; font-weight: 700; }
+.s-papir { margin: 0 0 12px; padding: 8px 12px; border-left: 4px solid var(--pozor-border); background: var(--pozor-bg); border-radius: var(--radius-sm); }
+.s-papir .s-pozn { margin: 0; }
+.s-papir-radek { margin: 4px 0 0; }
+.s-papir-cas { font-weight: 700; margin-right: 4px; }
+.s-papir mark { background: transparent; color: inherit; text-decoration: underline wavy var(--pozor-text); text-underline-offset: 3px; }

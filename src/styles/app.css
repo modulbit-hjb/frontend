@@ -661,6 +661,13 @@ html[data-kontrast='vysoky'] .den { box-shadow: none; }
 .parovani-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .parovani-chyba { margin: 0; color: var(--lacneni-text); font-weight: 700; }
 
+/* Přístupový klíč hned po spárování (#46): stejné rozložení, větší text */
+.klic-ikona { color: var(--rano-700); }
+.klic-popis { margin: 0; font-size: var(--fs-body); line-height: 1.4; }
+.klic-zprava { font-size: var(--fs-lead); line-height: 1.3; }
+/* Druhé tlačítko (PIN místo klíče, zpět): stejně velké, ale obrysové */
+.parovani-btn.vedlejsi { background: var(--surface); color: var(--rano-700); border: 2px solid var(--rano-700); }
+
 /* Stav „nevíme / zeptejte se sestry“ – neutrální, ne zelená ani červená */
 .znacka.nevim circle { fill: var(--ink-400); }
 .znacka.nevim path { stroke-width: 2.4; }

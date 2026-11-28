@@ -58,11 +58,11 @@ U každého pacienta v seznamu:
 
 Sekce **Archiv** (`#/archiv`, nahoře v hlavičce): archivovaní pacienti a **Obnovit** – vrátí se se všemi verzemi karty, jak byly. Když kartu archivovaného pacienta nahrajete znovu přes Přidat pacienta, vznikne nový pacient s **verzí 1** a archivovaný zůstane v archivu (obnovit ho pak jde, až toho nového archivujete).
 
-**Čas pacienta:** pacient vidí jen to, co se do jeho („simulovaného“) času stalo. Nový pacient začíná v čase `pacient.znamo_od` z karty, tedy na začátku pobytu, kdy toho v plánu moc není. V úpravě pacienta je **Posunout čas pacienta na…** (`PUT /api/pacienti/{id}/sim-cas`), backend plán přepočítá a frontend ho schválí. Nové položky ve formuláři se předvyplní na čas pacienta. U každé položky je vidět, kdy ji pacient uvidí (šedě), nebo proč ji neuvidí nikdy či co vypadá jako chyba v datu (žlutě).
+**Čas pacienta:** pacient vidí jen to, co se do jeho („simulovaného“) času stalo. Nový pacient začíná v čase `pacient.znamo_od` z karty, tedy na začátku pobytu, kdy toho v plánu moc není. V úpravě pacienta je **Posunout čas pacienta na…** (`PUT /api/pacienti/{id}/sim-cas`), backend plán přepočítá a změněný plán čeká v náhledu na odeslání. Nové položky ve formuláři se předvyplní na čas pacienta. U každé položky je vidět, kdy ji pacient uvidí (šedě), nebo proč ji neuvidí nikdy či co vypadá jako chyba v datu (žlutě).
 
 **Formulář:** položky se přidávají tlačítky podle typu (+ Lék, + Lačnění, + Vyšetření, + Operace…). Technická pole (ID, kdy se to nemocnice dozvěděla…) jsou schovaná v „Pokročilé“. Vyšetření a události mají **Průběh** po krocích (objednáno → připravuje se → hotovo), nová událost dostane první krok sama.
 
-**Uložení = schválení:** po uložení (nový pacient i úprava) frontend nový plán rovnou schválí (`POST /api/plany/{id}/schvalit`), takže ho tablet hned ukáže i s „Co se změnilo“. Náhled a úprava vět před schválením zatím nejsou.
+**Náhled a odeslání pacientovi** (`#/nahled/{id}`, `src/sestra/Nahled.jsx`): uložení (nový pacient, úprava karty, nový údaj, posun času) plán neschválí. Když se plán změnil, sestra skončí na náhledu: co pacient uvidí jako „Co se změnilo“ (věty `oblast: zmena`), porovnání se současným plánem podle `klic` (nové / změněno / zmizí) a celý nový plán, kde jde opravit text věty (`PATCH /api/vety/{id}`). Pacient změny uvidí až po **Poslat pacientovi** (`POST /api/plany/{id}/schvalit`), do té doby tablet ukazuje „Váš plán se mění, zeptejte se sestry“. U nového pacienta pak následuje kód pro tablet. V seznamu je u pacienta s čekajícími změnami **Náhled a odeslání** (a štítek „Čeká na schválení“ je odkaz).
 
 Pole formuláře jsou v `src/sestra/schema.js` podle formátu karty v backendu (`internal/karta/model.go`). Co ve formuláři není (např. hodnoty laboratoře), odejde beze změny. Stejné ID karty jako u stávajícího pacienta přidá novou verzi karty.
 
@@ -103,4 +103,4 @@ src/styles/tokens.css barvy a písmo z repa design (neměnit tady)
 src/styles/app.css    styly
 ```
 
-Zatím chybí: hlas, Rozumím / Nerozumím, náhled plánu pro sestru před schválením.
+Zatím chybí: hlas.

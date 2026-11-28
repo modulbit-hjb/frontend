@@ -2,10 +2,11 @@
 // ta předvyplní formulář, sestra ho zkontroluje / doplní a uloží → POST /api/karty.
 // Pole formuláře jsou popsaná v schema.js podle formátu karty z backendu.
 import { useEffect, useRef, useState } from 'react';
-import { nahratKartu, posunoutCas, schvalit } from './api.js';
+import { nahratKartu, posunoutCas } from './api.js';
 import CasVyber, { CasPacientaContext } from './CasVyber.jsx';
 import { kratce } from '../cas.js';
 import { DIAGNOZA, HISTORIE, HOSPITALIZACE, PACIENT, SEZNAMY, STAVY_UDALOSTI_SEZNAM, TYPY_ORDINACI, TYPY_UDALOSTI, TYPY_VYSLEDKU, popisek, prazdnaKarta } from './schema.js';
+import { Hodiny } from './Nacitani.jsx';
 
 // --- práce s vnořeným objektem karty ---------------------------------------
 
@@ -49,7 +50,8 @@ function Pole({ def, objekt, onZmena, zamceno }) {
       input = <input id={id} type="number" value={hodnota ?? ''} onChange={(e) => onZmena(klic, e.target.value === '' ? prazdne() : Number(e.target.value))} />;
       break;
     case 'datetime':
-      input = <CasVyber id={id} value={hodnota ?? null} prazdne={!volby.povinne} onChange={(iso) => onZmena(klic, iso ?? prazdne())} />;
+      // null = „Zatím nevíme“ (v kartě neznámý čas), undefined = smazáno křížkem (klíč zmizí).
+      input = <CasVyber id={id} value={hodnota} prazdne={!volby.povinne} onChange={(v) => onZmena(klic, v)} />;
       break;
     case 'lines':
       input = (
@@ -237,7 +239,7 @@ function Historie({ historie, onZmena, ted }) {
   );
 }
 
-/** Posun „teď“ pacienta: backend plán přepočítá, nový plán rovnou schválíme. */
+/** Posun „teď“ pacienta: backend plán přepočítá; změněný plán čeká na odeslání v náhledu. */
 function PosunCasu({ pacientId, ted, onSimCas }) {
   const [hodnota, setHodnota] = useState(ted); // ISO
   const [stav, setStav] = useState(null); // { text, chyba }
@@ -250,9 +252,8 @@ function PosunCasu({ pacientId, ted, onSimCas }) {
     try {
       const r = await posunoutCas(pacientId, hodnota);
       const zmena = r.prepocet?.vysledek && r.prepocet.vysledek !== 'beze_zmeny';
-      if (zmena && r.prepocet.plan_id) await schvalit(r.prepocet.plan_id);
       onSimCas?.(r.sim_cas);
-      setStav({ text: zmena ? `Hotovo. Pacient na tabletu uvidí plán k ${kratce(r.sim_cas)}.` : `Čas posunut na ${kratce(r.sim_cas)}, plán se nezměnil.` });
+      setStav({ zmena, text: zmena ? `Čas posunut na ${kratce(r.sim_cas)}. Plán se změnil a čeká na odeslání pacientovi.` : `Čas posunut na ${kratce(r.sim_cas)}, plán se nezměnil.` });
     } catch (e) {
       setStav({ chyba: true, text: e.status === 400 ? 'Tak brzy to nejde – o pacientovi nemocnice ještě neví (Známo od).' : `Nepodařilo se: ${e.message}` });
     } finally {
@@ -265,9 +266,14 @@ function PosunCasu({ pacientId, ted, onSimCas }) {
       <span className="s-cas-label">Posunout čas pacienta na</span>
       <CasVyber value={hodnota} prazdne={false} onChange={(iso) => iso && setHodnota(iso)} />
       <button type="button" className="s-btn s-btn-sm s-btn-primary" onClick={posunout} disabled={busy || !hodnota || hodnota === ted}>
-        {busy ? 'Posouvám…' : 'Posunout'}
+        {busy ? <><Hodiny /> Posouvám…</> : 'Posunout'}
       </button>
       {stav && <span className={stav.chyba ? 's-cas-chyba' : 's-cas-ok'}>{stav.text}</span>}
+      {stav?.zmena && (
+        <a href={`#/nahled/${pacientId}`} className="s-btn s-btn-sm">
+          Náhled a odeslání
+        </a>
+      )}
     </div>
   );
 }
@@ -308,19 +314,18 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
     setChyba(null);
     try {
       const r = await nahratKartu(karta);
-      // Uložení sestrou = schválení: nový plán (i s „co se změnilo“) pacient hned uvidí.
-      // „beze_zmeny“ = plán v čase pacienta je stejný jako schválený, není co schvalovat.
-      // TODO: náhled vět plánu a jejich úprava před schválením (PATCH /api/vety/{id}).
-      const zmena = r.prepocet?.vysledek && r.prepocet.vysledek !== 'beze_zmeny';
-      if (zmena && r.prepocet.plan_id) await schvalit(r.prepocet.plan_id);
+      // Uložení nic neschvaluje: změněný plán čeká jako koncept a sestra ho pošle
+      // pacientovi až z náhledu (Nahled.jsx). „beze_zmeny“ = v čase pacienta se plán nezměnil.
+      const zmena = Boolean(r.prepocet?.vysledek && r.prepocet.vysledek !== 'beze_zmeny' && r.prepocet.plan_id);
       const plan = zmena
-        ? ' Pacient na tabletu uvidí nový plán.'
+        ? ' Změny čekají na odeslání pacientovi.'
         : ` Plán pacienta se v jeho čase${ted ? ` (${kratce(ted)})` : ''} nezměnil – nové údaje zatím neuvidí.`;
       const varovani = r.varovani?.length ? ` Upozornění: ${r.varovani.join('; ')}` : '';
       onUlozeno({
         pacient_id: r.pacient_id,
         jmeno: karta.pacient.jmeno,
         novy: r.verze === 1,
+        zmena,
         zprava: `${karta.pacient.jmeno} uložen(a), karta ${r.karta_id} verze ${r.verze}.${plan}${varovani}`,
       });
     } catch (err) {
@@ -452,7 +457,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
               <span className="s-povinne">*</span> povinné{upravit ? ` · uloží se jako nová verze karty (teď v${upravit.verze})` : ' · stejné ID karty jako u stávajícího pacienta přidá novou verzi karty'}
             </span>
             <button type="submit" className="s-btn s-btn-primary" disabled={ukladam}>
-              {ukladam ? 'Ukládám…' : upravit ? 'Uložit změny' : 'Uložit pacienta'}
+              {ukladam ? <><Hodiny /> Ukládám…</> : upravit ? 'Uložit a zobrazit náhled' : 'Uložit pacienta'}
             </button>
           </div>
         </form>

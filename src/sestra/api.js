@@ -65,3 +65,5 @@ export const posunoutCas = (id, simCas) => api(`/pacienti/${id}/sim-cas`, { meto
 export const schvalit = (planId) => api(`/plany/${planId}/schvalit`, { metoda: 'POST', telo: { schvalil: 'sestra' } });
 
 export const doplnit = (pacientId, udaj) => api(`/pacienti/${pacientId}/doplneny`, {metoda:'POST', telo: udaj});
+/** Oprava textu věty v konceptu (před odesláním pacientovi). U schváleného plánu vrátí 409. */
+export const upravitVetu = (vetaId, text) => api(`/vety/${vetaId}`, { metoda: 'PATCH', telo: { text, kdo: 'sestra' } });

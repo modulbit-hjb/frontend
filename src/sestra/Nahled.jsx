@@ -1,0 +1,279 @@
+// Náhled změn před odesláním pacientovi (#/nahled/{id}).
+// Sestra uloží změny (karta, nový údaj, posun času) → backend připraví koncept plánu →
+// tady ho uvidí: „Co se změnilo“ přesně tak, jak to pacient uvidí, porovnání se současným
+// plánem a celý nový plán (text věty jde opravit). Pacient ho uvidí až po „Poslat pacientovi“
+// (POST /api/plany/{id}/schvalit). Do té doby tablet ukazuje „Váš plán se mění, zeptejte se sestry“.
+import { useCallback, useEffect, useState } from 'react';
+import { plany, schvalit, seznamPacientu, upravitVetu } from './api.js';
+import { OBLASTI } from '../plan.js';
+import { t } from '../i18n/index.js';
+import { kratce } from '../cas.js';
+import Nacitani, { Hodiny } from './Nacitani.jsx';
+
+/** Stav věty slovy (barva nikdy nenese význam sama). */
+const STAV = {
+  ano: { text: 'Smí', tone: 'ok' },
+  ne: { text: 'Nesmí', tone: 'chyba' },
+  nevime: { text: 'Zatím nevíme', tone: 'pozor' },
+  zeptat_se: { text: 'Zeptat se sestry', tone: 'pozor' },
+};
+
+const bezZmen = (vety = []) => vety.filter((v) => v.oblast !== 'zmena');
+
+/** Porovnání konceptu se schváleným plánem podle `klic` (stejný napříč plány). */
+function porovnej(koncept, schvaleny) {
+  const stare = new Map(bezZmen(schvaleny?.vety).map((v) => [v.klic, v]));
+  const nove = bezZmen(koncept?.vety);
+  const klice = new Set(nove.map((v) => v.klic));
+  return {
+    pridane: nove.filter((v) => !stare.has(v.klic)),
+    zmenene: nove.filter((v) => stare.has(v.klic) && stare.get(v.klic).text !== v.text).map((v) => ({ v, puvodni: stare.get(v.klic) })),
+    zmizi: [...stare.values()].filter((v) => !klice.has(v.klic)),
+  };
+}
+
+/** Věta nového plánu: text, stav slovy a oprava textu (PATCH /api/vety/{id}). */
+function Veta({ veta, onZmena }) {
+  const [upravuji, setUpravuji] = useState(false);
+  const [text, setText] = useState(veta.text);
+  const [ukladam, setUkladam] = useState(false);
+  const [chyba, setChyba] = useState(null);
+  const stav = STAV[veta.stav];
+
+  async function ulozit() {
+    setUkladam(true);
+    setChyba(null);
+    try {
+      await upravitVetu(veta.id, text.trim());
+      setUpravuji(false);
+      onZmena();
+    } catch (e) {
+      setChyba(e.status === 409 ? 'Plán se mezitím změnil. Načtěte náhled znovu.' : e.message);
+    } finally {
+      setUkladam(false);
+    }
+  }
+
+  return (
+    <li className="s-nahled-veta">
+      {stav && <span className={`s-stitek ${stav.tone}`}>{stav.text}</span>}
+      {upravuji ? (
+        <div className="s-nahled-uprava">
+          <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label="Text věty pro pacienta" />
+          {chyba && <p className="s-cas-chyba">{chyba}</p>}
+          <div className="s-nahled-tlacitka">
+            <button type="button" className="s-btn s-btn-sm s-btn-primary" onClick={ulozit} disabled={ukladam || !text.trim() || text === veta.text}>
+              {ukladam ? <><Hodiny /> Ukládám…</> : 'Uložit text'}
+            </button>
+            <button
+              type="button"
+              className="s-btn s-btn-sm"
+              onClick={() => {
+                setText(veta.text);
+                setUpravuji(false);
+              }}
+            >
+              Zrušit
+            </button>
+          </div>
+          <p className="s-pozn">Zdroj zůstane ({veta.zdroje.join(', ')}). Když z textu smažete čas, pacient ho neuvidí ani jinde.</p>
+        </div>
+      ) : (
+        <>
+          <p>{veta.text}</p>
+          <button type="button" className="s-btn s-btn-text s-nahled-upravit" onClick={() => setUpravuji(true)}>
+            Upravit text
+          </button>
+        </>
+      )}
+    </li>
+  );
+}
+
+/**
+ * @param id       pacient
+ * @param novy     právě přidaný pacient (po odeslání → kód pro tablet)
+ * @param onPoslano ({ jmeno }) po odeslání pacientovi
+ */
+export default function Nahled({ id, novy = false, onPoslano }) {
+  const [data, setData] = useState(null); // { koncept, schvaleny }
+  const [pacient, setPacient] = useState(null);
+  const [chyba, setChyba] = useState(null);
+  const [posilam, setPosilam] = useState(false);
+  const [chybaOdeslani, setChybaOdeslani] = useState(null);
+
+  const nacti = useCallback(
+    () =>
+      plany(id)
+        .then((d) => {
+          setData(d);
+          setChyba(null);
+        })
+        .catch(setChyba),
+    [id],
+  );
+  useEffect(() => {
+    nacti();
+    seznamPacientu()
+      .then((p) => setPacient(p.find((x) => x.id === id) ?? null))
+      .catch(() => {});
+    // Plán se může přepočítat i odjinud (nový údaj, posun času) → načíst znovu.
+    window.addEventListener('planno-zmena', nacti);
+    return () => window.removeEventListener('planno-zmena', nacti);
+  }, [id, nacti]);
+
+  async function poslat() {
+    setPosilam(true);
+    setChybaOdeslani(null);
+    try {
+      await schvalit(data.koncept.id);
+      onPoslano({ jmeno: pacient?.jmeno ?? 'Pacient' });
+    } catch (e) {
+      setChybaOdeslani(e.status === 409 ? 'Plán se mezitím změnil. Zkontrolujte náhled znovu.' : `Nepodařilo se odeslat: ${e.message}`);
+      nacti();
+    } finally {
+      setPosilam(false);
+    }
+  }
+
+  if (chyba) {
+    return (
+      <div className="s-box chyba" role="alert">
+        Náhled se nepodařilo načíst: {chyba.message} <a href="#/">Zpět na seznam</a>
+      </div>
+    );
+  }
+  if (!data) return <Nacitani text="Připravuji náhled…" />;
+
+  const { koncept, schvaleny } = data;
+  const zpet = `#/upravit/${id}`;
+  const hlava = (
+    <div className="s-hlava">
+      <div>
+        <h1>Náhled změn</h1>
+        {pacient && (
+          <p className="s-pozn">
+            {pacient.jmeno} · pokoj {pacient.pokoj ?? '–'} · čas pacienta {kratce(pacient.sim_cas)}
+          </p>
+        )}
+      </div>
+      <a href="#/" className="s-btn">
+        Zpět na seznam
+      </a>
+    </div>
+  );
+
+  if (!koncept) {
+    return (
+      <>
+        {hlava}
+        <div className="s-box ok" role="status">
+          Žádné změny nečekají na odeslání. Pacient na tabletu vidí aktuální plán.
+        </div>
+        <p>
+          <a href={zpet} className="s-btn">
+            Upravit pacienta
+          </a>
+        </p>
+      </>
+    );
+  }
+
+  const zmenyProPacienta = koncept.vety.filter((v) => v.oblast === 'zmena');
+  const { pridane, zmenene, zmizi } = porovnej(koncept, schvaleny);
+  const pocet = pridane.length + zmenene.length + zmizi.length;
+  const oblast = (o) => t(`oblast.${o}`);
+
+  return (
+    <>
+      {hlava}
+
+      <div className="s-box pozor" role="status">
+        <strong>Pacient tyto změny zatím nevidí.</strong> Zkontrolujte je a pošlete mu je tlačítkem dole. Do té doby
+        tablet ukazuje „Váš plán se mění, zeptejte se sestry“.
+      </div>
+
+      <section className="s-sekce">
+        <h2>Co pacient uvidí jako „Co se změnilo“</h2>
+        {zmenyProPacienta.length ? (
+          <ul className="s-nahled-zmeny">
+            {zmenyProPacienta.map((v) => (
+              <Veta key={v.id} veta={v} onZmena={nacti} />
+            ))}
+          </ul>
+        ) : (
+          <p className="s-pozn">{schvaleny ? 'Žádná věta o změnách.' : 'První plán pacienta – zatím nemá s čím porovnávat.'}</p>
+        )}
+      </section>
+
+      {schvaleny && (
+        <section className="s-sekce">
+          <h2>
+            Porovnání se současným plánem <span className="s-pocet">{pocet}</span>
+          </h2>
+          {!pocet && <p className="s-pozn">Věty jsou stejné jako v plánu, který pacient vidí teď.</p>}
+          <ul className="s-nahled-rozdil">
+            {pridane.map((v) => (
+              <li key={v.klic} className="pridano">
+                <span className="s-stitek ok">Nové</span>
+                <small>{oblast(v.oblast)}</small>
+                <p>{v.text}</p>
+              </li>
+            ))}
+            {zmenene.map(({ v, puvodni }) => (
+              <li key={v.klic} className="zmeneno">
+                <span className="s-stitek pozor">Změněno</span>
+                <small>{oblast(v.oblast)}</small>
+                <p>
+                  <del>{puvodni.text}</del>
+                </p>
+                <p>{v.text}</p>
+              </li>
+            ))}
+            {zmizi.map((v) => (
+              <li key={v.klic} className="zmizi">
+                <span className="s-stitek neutral">Zmizí</span>
+                <small>{oblast(v.oblast)}</small>
+                <p>
+                  <del>{v.text}</del>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <details className="s-sekce s-nahled-cely" open={!schvaleny}>
+        <summary>
+          <h2>Celý nový plán, jak ho pacient uvidí</h2>
+        </summary>
+        {OBLASTI.map((o) => {
+          const vety = koncept.vety.filter((v) => v.oblast === o);
+          if (!vety.length) return null;
+          return (
+            <div key={o} className="s-nahled-oblast">
+              <h3>{oblast(o)}</h3>
+              <ul>
+                {vety.map((v) => (
+                  <Veta key={v.id} veta={v} onZmena={nacti} />
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </details>
+
+      <div className="s-ulozit">
+        <span className="s-pozn">{chybaOdeslani ? <span className="s-cas-chyba">{chybaOdeslani}</span> : 'Pacient uvidí změny až po odeslání.'}</span>
+        <div className="s-nahled-tlacitka">
+          <a href={zpet} className="s-btn">
+            Zpět k úpravám
+          </a>
+          <button type="button" className="s-btn s-btn-primary" onClick={poslat} disabled={posilam}>
+            {posilam ? <><Hodiny /> Posílám…</> : novy ? 'Poslat pacientovi a vytvořit kód' : 'Poslat pacientovi'}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

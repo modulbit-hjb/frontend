@@ -1,10 +1,11 @@
 // Přidat pacienta: sestra nahraje JSON kartu (např. ../backend/sample-patients/*.json),
 // ta předvyplní formulář, sestra ho zkontroluje / doplní a uloží → POST /api/karty.
-// FHIR Bundle (např. z NIS) backend převede a hned uloží; formulář pak ukáže převedenou kartu
-// a co import doplnil (varovani „fhir: …“).
+// FHIR Bundle backend převede a hned uloží; formulář pak ukáže převedenou kartu
+// a co import doplnil (varovani „fhir: …“). Stejně dopadne výběr pacienta z nemocničního systému (Nis.jsx).
 // Pole formuláře jsou popsaná v schema.js podle formátu karty z backendu.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { nacistKartu, nahratFhir, nahratKartu, posunoutCas, schvalit } from './api.js';
+import { importZNis, nacistKartu, nahratFhir, nahratKartu, posunoutCas, schvalit } from './api.js';
+import { NisLista, VyberZNis } from './Nis.jsx';
 import CasVyber, { CasPacientaContext } from './CasVyber.jsx';
 import { kratce } from '../cas.js';
 import { DIAGNOZA, HISTORIE, HOSPITALIZACE, PACIENT, SEZNAMY, STAVY_UDALOSTI_SEZNAM, TYPY_ORDINACI, TYPY_UDALOSTI, TYPY_VYSLEDKU, popisek, prazdnaKarta } from './schema.js';
@@ -370,8 +371,9 @@ function VarovaniFhir({ varovani }) {
  * @param pacientId, onSimCas  při úpravě: posun času pacienta (PUT /sim-cas) a jeho nová hodnota
  * @param zvyraznit  id údaje v kartě (např. „O05“), který se má otevřít a ukázat (přechod z „Nerozumí“)
  * @param onUlozeno ({ pacient_id, jmeno, novy, zprava }) po úspěšném uložení
+ * @param onAktualizovanoZNis  při úpravě: nová verze karty z nemocničního systému (odpověď aktualizovatZNis)
  */
-export default function NovyPacient({ upravit = null, simCas = null, pacientId = null, onSimCas, zvyraznit = null, onUlozeno }) {
+export default function NovyPacient({ upravit = null, simCas = null, pacientId = null, onSimCas, zvyraznit = null, onUlozeno, onAktualizovanoZNis }) {
   const [karta, setKarta] = useState(upravit?.karta ?? null);
   // Nový pacient začíná v čase pacient.znamo_od (stejně jako backend), jinak jeho simulovaný čas.
   const ted = simCas ?? karta?.pacient?.znamo_od ?? null;
@@ -398,6 +400,37 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
     return () => window.removeEventListener('beforeunload', varuj);
   }, [zmeneno]);
 
+  // Po nahrání Bundlu i po importu z NIS: pacient je uložený (verze 1), formulář ukáže převedenou kartu.
+  async function prevzit(r, nazev, zNis = false) {
+    const { karta: prevedena } = await nacistKartu(r.pacient_id);
+    setKarta(prevedena);
+    setSoubor(nazev);
+    setZFhir({ pacient_id: r.pacient_id, varovani: r.varovani ?? [], zNis });
+  }
+
+  async function vybratZNis(p) {
+    setChyba(null);
+    setZFhir(null);
+    setUkladam(true);
+    try {
+      await prevzit(await importZNis(p.fhir_id), `${p.jmeno} z nemocničního systému`, true);
+    } catch (e) {
+      // 422 má e.chyby a ukáže se stejně jako chyby u souboru.
+      setChyba(
+        e.status === 404
+          ? { ...e, message: `${p.jmeno}: v nemocničním systému už není.` }
+          : e.status === 422
+            ? { ...e, message: 'Z údajů v nemocničním systému nejde složit kartu:' }
+            : e.status === 502 || e.status === 0
+              ? { ...e, message: `Nemocniční systém neodpovídá. ${e.message}` }
+              : e,
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setUkladam(false);
+    }
+  }
+
   async function nacistSoubor(f) {
     setChyba(null);
     setZFhir(null);
@@ -406,11 +439,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
       if (data?.resourceType === 'Bundle') {
         setUkladam(true);
         try {
-          const r = await nahratFhir(data);
-          const { karta: prevedena } = await nacistKartu(r.pacient_id);
-          setKarta(prevedena);
-          setSoubor(f.name);
-          setZFhir({ pacient_id: r.pacient_id, varovani: r.varovani ?? [] });
+          await prevzit(await nahratFhir(data), f.name);
         } finally {
           setUkladam(false);
         }
@@ -501,6 +530,8 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
         </div>
       </div>
 
+      {upravit && pacientId && <NisLista id={pacientId} onAktualizovano={onAktualizovanoZNis} />}
+
       {zvyraznit && (
         <p className="s-box info" role="status">
           Pacient nerozumí větě, která vychází z údaje <strong>{zvyraznit}</strong> – je níž otevřený a zvýrazněný. Upravte ho srozumitelněji a uložte.
@@ -525,7 +556,9 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
 
       {zFhir && <VarovaniFhir varovani={zFhir.varovani} />}
 
-      {/* 1) Nahrát JSON kartu */}
+      {/* 1) Vybrat pacienta z nemocničního systému (jen když backend běží s IRIS), nebo nahrát JSON kartu */}
+      {!upravit && !karta && <VyberZNis onVybrano={vybratZNis} busy={ukladam} />}
+
       {/* Při úpravě se karta nenahrává – je načtená z backendu. */}
       {!upravit && (
         <section
@@ -542,7 +575,9 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
               <>
                 <strong>Načteno: {soubor}</strong>
                 <p className="s-pozn">
-                  {zFhir
+                  {zFhir?.zNis
+                    ? 'Karta je převzatá z nemocničního systému a pacient je už v seznamu. Plán uvidí, až údaje zkontrolujete a pacienta uložíte.'
+                    : zFhir
                     ? 'Karta je převedená z FHIR a pacient je už v seznamu. Plán uvidí, až údaje zkontrolujete a pacienta uložíte.'
                     : 'Zkontrolujte údaje ve formuláři, než pacienta uložíte.'}
                 </p>

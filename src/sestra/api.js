@@ -19,7 +19,7 @@ async function api(cesta, { metoda = 'GET', telo, typ = 'application/json' } = {
     const zprava =
       data.error ||
       (r.status >= 500 ? 'Server neodpovídá.' : r.status === 404 ? 'Backend tuhle funkci nezná – je potřeba ho přestavět.' : r.statusText);
-    throw Object.assign(new Error(zprava), { status: r.status, chyby: data.chyby ?? [] });
+    throw Object.assign(new Error(zprava), { status: r.status, chyby: data.chyby ?? [], odBackendu: Boolean(data.error) });
   }
   return data;
 }
@@ -53,6 +53,28 @@ export const nahratKartu = (karta) => api('/karty', { metoda: 'POST', telo: kart
 /** FHIR R4 Bundle (např. z NIS). Backend ho převede na kartu a hned ji uloží, odpověď jako u nahratKartu.
  *  varovani „fhir: …“ = výchozí hodnoty, které import doplnil (např. sdeleni) */
 export const nahratFhir = (bundle) => api('/karty', { metoda: 'POST', telo: bundle, typ: 'application/fhir+json' });
+
+// --- nemocniční systém (InterSystems IRIS, FHIR R4), popis v ../backend/API.md „Pacienti z IRIS (NIS)“ ---
+// Všechno vrací 503, když backend běží bez IRIS (pak se nic z toho neukazuje), 502 = IRIS neodpovídá.
+
+/** Pacienti z nemocničního systému. Bez q hospitalizovaní, s q hledání podle jména / identifikátoru.
+ *  → [{ fhir_id, karta_id, jmeno, pohlavi, rocnik, hospitalizace, v_aplikaci }] */
+export const pacientiZNis = (q = '') => api(`/iris/pacienti${q ? `?q=${encodeURIComponent(q)}` : ''}`).then((d) => d.pacienti ?? []);
+
+/** Import pacienta z IRIS → stejná odpověď jako nahratFhir. 404 = v IRIS není, 422 = z dat nejde složit karta (err.chyby) */
+export const importZNis = (fhirId) => api(`/iris/pacienti/${encodeURIComponent(fhirId)}/import`, { metoda: 'POST', telo: {} });
+
+/** Znovu načte kartu z IRIS. → { zmena: false } nic nového, jinak { pacient_id, verze, varovani, prepocet } ; 404 = IRIS ho nezná */
+export const aktualizovatZNis = (id) => api(`/pacienti/${id}/iris/aktualizovat`, { metoda: 'POST', telo: {} });
+
+/** Poslední zápis do IRIS → { fhir_id, souhrn, chyba, cas, probiha } ; souhrn null = od startu backendu žádný */
+export const stavNis = (id) => api(`/pacienti/${id}/iris`);
+
+/** Zapsat do IRIS hned (po chybě) → { odeslano, zapsano, smazano, beze_zmeny, cas } */
+export const odeslatDoNis = (id) => api(`/pacienti/${id}/iris/odeslat`, { metoda: 'POST', telo: KDO });
+
+/** Backend běží bez IRIS (503), nebo je starší a cestu nezná (404) → o nemocničním systému nic neukazovat. */
+export const bezNis = (e) => e?.status === 503 || (e?.status === 404 && !e.odBackendu);
 
 /** Otevřená upozornění od pacientů („je mi zle“ první) →
  *  [{ id, pacient_id, jmeno, pokoj, typ: 'je_mi_zle'|'zavolat_sestru'|'nerozumi', veta_text, vytvoreno_at }] */

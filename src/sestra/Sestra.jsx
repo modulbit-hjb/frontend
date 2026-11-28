@@ -18,6 +18,7 @@ import Poplach from './Poplach.jsx';
 import NovyUdaj from './NovyUdaj.jsx';
 import Nacitani, { Hodiny } from './Nacitani.jsx';
 import Nahled from './Nahled.jsx';
+import { StavNis } from './Nis.jsx';
 
 const STAV_PLANU = {
   ceka_na_schvaleni: { text: 'Čeká na schválení', tone: 'pozor' },
@@ -231,7 +232,8 @@ function Tabulka({ pacienti, archiv, akce, nerozumi = {} }) {
 
 // --- aktivní pacienti -----------------------------------------------------------
 
-function Pacienti({ zprava }) {
+/** @param odeslano  id pacienta, kterému sestra právě poslala plán → pod hláškou stav zápisu do NIS */
+function Pacienti({ zprava, odeslano }) {
   const { pacienti, nerozumi, chyba, nacti } = usePacienti(false);
   const [archivovany, setArchivovany] = useState(null);
   const [hlaska, setHlaska] = useState(null);
@@ -250,6 +252,7 @@ function Pacienti({ zprava }) {
           {hlaska?.text ?? zprava}
         </div>
       )}
+      {!hlaska && zprava && odeslano && <StavNis id={odeslano} />}
       {chyba && (
         <div className="s-box chyba" role="alert">
           Seznam pacientů se nepodařilo načíst: {chyba.message} Běží backend?
@@ -388,12 +391,24 @@ function Upravit({ id, zvyraznit, onUlozeno }) {
     );
   }
   if (!data) return <Nacitani text="Načítám kartu…" />;
-  return <NovyPacient key={id} upravit={data} simCas={simCas} pacientId={id} onSimCas={setSimCas} zvyraznit={zvyraznit} onUlozeno={onUlozeno} />;
+  return (
+    <NovyPacient
+      key={id}
+      upravit={data}
+      simCas={simCas}
+      pacientId={id}
+      onSimCas={setSimCas}
+      zvyraznit={zvyraznit}
+      onUlozeno={onUlozeno}
+      // Nová verze karty z NIS → náhled změn → Poslat pacientovi.
+      onAktualizovanoZNis={(r) => onUlozeno({ zmena: true, zprava: `Karta načtená z nemocničního systému, verze ${r.verze}.` })}
+    />
+  );
 }
 
 // --- kód pro tablet ------------------------------------------------------------
 
-function Kod({ id, novy, zprava }) {
+function Kod({ id, novy, zprava, odeslano }) {
   const { pacienti } = usePacienti(false);
   const pacient = pacienti?.find((p) => p.id === id) ?? (novy?.id === id ? novy : null);
   return (
@@ -409,6 +424,7 @@ function Kod({ id, novy, zprava }) {
           {zprava}
         </div>
       )}
+      {odeslano === id && <StavNis id={id} />}
       {pacient ? <KodTabletu pacient={pacient} /> : <Nacitani text="Načítám pacienta…" />}
     </>
   );
@@ -420,11 +436,15 @@ export default function Sestra() {
   const hash = useHash();
   const [zprava, setZprava] = useState(null);
   const [novy, setNovy] = useState(null); // právě přidaný pacient { id, jmeno }
+  const [odeslano, setOdeslano] = useState(null); // id pacienta, kterému právě odešel plán → stav zápisu do NIS
   const [, stranka, id, zdroj] = hash.split('/');
 
   // Hláška po uložení platí jen do dalšího přepnutí na jinou stránku než seznam / kód.
   useEffect(() => {
-    if (!['', 'kod', 'nahled'].includes(stranka ?? '')) setZprava(null);
+    if (!['', 'kod', 'nahled'].includes(stranka ?? '')) {
+      setZprava(null);
+      setOdeslano(null);
+    }
   }, [stranka]);
 
   let obsah;
@@ -452,7 +472,7 @@ export default function Sestra() {
       />
     );
   } else if (stranka === 'kod' && id) {
-    obsah = <Kod id={id} novy={novy} zprava={zprava} />;
+    obsah = <Kod id={id} novy={novy} zprava={zprava} odeslano={odeslano} />;
   } else if (stranka === 'nahled' && id) {
     obsah = (
       <Nahled
@@ -461,6 +481,7 @@ export default function Sestra() {
         novy={zdroj === 'novy'}
         onPoslano={({ jmeno }) => {
           setZprava(`Změny jsou odeslané. ${jmeno} je uvidí na tabletu.`);
+          setOdeslano(id);
           jdi(zdroj === 'novy' ? `#/kod/${id}` : '#/');
         }}
       />
@@ -479,7 +500,7 @@ export default function Sestra() {
       />
     );
   } else {
-    obsah = <Pacienti zprava={zprava} />;
+    obsah = <Pacienti zprava={zprava} odeslano={odeslano} />;
   }
 
   const vArchivu = stranka === 'archiv';

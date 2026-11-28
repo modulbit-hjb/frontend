@@ -54,6 +54,32 @@ export const nahratKartu = (karta) => api('/karty', { metoda: 'POST', telo: kart
  *  varovani „fhir: …“ = výchozí hodnoty, které import doplnil (např. sdeleni) */
 export const nahratFhir = (bundle) => api('/karty', { metoda: 'POST', telo: bundle, typ: 'application/fhir+json' });
 
+// --- ručně psané listy (OCR), popis v ../backend/API.md „Ručně psané listy (OCR)“ ---
+
+/** Pošle fotky listů ke čtení (FormData, pole „foto“). → { id, stav: 'cte', listu } ; 503 = backend běží bez OCR */
+export async function poslatRukopis(fotky) {
+  const telo = new FormData();
+  for (const [blob, nazev] of fotky) telo.append('foto', blob, nazev);
+  let r;
+  try {
+    r = await fetch('/api/rukopis', { method: 'POST', body: telo });
+  } catch {
+    throw Object.assign(new Error('Server neodpovídá.'), { status: 0 });
+  }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const zprava = data.error || (r.status === 413 ? 'Fotky jsou dohromady moc velké.' : r.status === 404 ? 'Backend tuhle funkci nezná – je potřeba ho přestavět.' : r.statusText);
+    throw Object.assign(new Error(zprava), { status: r.status, chyby: [], odBackendu: Boolean(data.error) });
+  }
+  return data;
+}
+
+/** Stav čtení → { stav: 'cte'|'prevadi'|'hotovo'|'chyba', listu, precteno, karta, chyby, varovani, chyba, cena_usd } */
+export const stavRukopisu = (id) => api(`/rukopis/${id}`);
+
+/** Adresa n-té nahrané fotky (od 1), jak ji četl model. */
+export const fotoRukopisu = (id, n) => `/api/rukopis/${id}/foto/${n}`;
+
 // --- nemocniční systém (InterSystems IRIS, FHIR R4), popis v ../backend/API.md „Pacienti z IRIS (NIS)“ ---
 // Všechno vrací 503, když backend běží bez IRIS (pak se nic z toho neukazuje), 502 = IRIS neodpovídá.
 

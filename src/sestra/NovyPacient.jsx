@@ -2,6 +2,7 @@
 // ta předvyplní formulář, sestra ho zkontroluje / doplní a uloží → POST /api/karty.
 // FHIR Bundle backend převede a hned uloží; formulář pak ukáže převedenou kartu
 // a co import doplnil (varovani „fhir: …“). Stejně dopadne výběr pacienta z nemocničního systému (Nis.jsx).
+// Fotky ručně psaných listů backend přečte a vrátí návrh karty (Rukopis.jsx); ten se jen předvyplní, neuloží.
 // Pole formuláře jsou popsaná v schema.js podle formátu karty z backendu.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { importZNis, nacistKartu, nahratFhir, nahratKartu, posunoutCas, schvalit } from './api.js';
@@ -10,6 +11,7 @@ import CasVyber, { CasPacientaContext } from './CasVyber.jsx';
 import { kratce } from '../cas.js';
 import { DIAGNOZA, HISTORIE, HOSPITALIZACE, PACIENT, SEZNAMY, STAVY_UDALOSTI_SEZNAM, TYPY_ORDINACI, TYPY_UDALOSTI, TYPY_VYSLEDKU, popisek, prazdnaKarta } from './schema.js';
 import { Hodiny } from './Nacitani.jsx';
+import { KontrolaRukopisu, NahratRukopis, PapirPolozky, kontrolaPolozek } from './Rukopis.jsx';
 
 // --- práce s vnořeným objektem karty ---------------------------------------
 
@@ -211,7 +213,8 @@ function souhrn(klic, p) {
   return p.umisteni ?? null;
 }
 
-function Seznam({ def, polozky, onZmena, ted, zvyraznit, otevrena: otevrenaSekce, signal }) {
+/** @param ocr  u karty z ručně psaných listů: { id (fotky na backendu), polozky: { [id položky]: { proc, slova, radky } } } */
+function Seznam({ def, polozky, onZmena, ted, zvyraznit, otevrena: otevrenaSekce, signal, ocr = null }) {
   const [otevrena, setOtevrena] = useState(null); // index právě přidané položky – otevře se
   const pridat = (typ) => {
     setOtevrena(polozky.length);
@@ -220,16 +223,18 @@ function Seznam({ def, polozky, onZmena, ted, zvyraznit, otevrena: otevrenaSekce
   const viditelnosti = polozky.map((p) => viditelnost(def.klic, p, ted));
   const kontrola = viditelnosti.filter((v) => v?.chyba).length;
   const chybi = polozky.reduce((n, p) => n + chybiPovinnych(def.pole, p), 0);
+  const zPapiru = ocr ? polozky.filter((p) => ocr.polozky[p.id]).length : 0;
   const stitky = [
     chybi > 0 && [`chybí ${pocetSlovy(chybi, ['povinné pole', 'povinná pole', 'povinných polí'])}`, 'chyba'],
     kontrola > 0 && [`${kontrola} ke kontrole`, 'pozor'],
+    zPapiru > 0 && [`${zPapiru} porovnat s papírem`, 'pozor'],
   ].filter(Boolean);
   const prehled = polozky.length
     ? polozky.slice(0, 4).map((p) => p.nazev || popisek(TYPY[def.klic] ?? [], p.typ) || 'bez názvu').join(', ') + (polozky.length > 4 ? ` a ${polozky.length - 4} další` : '')
     : 'Zatím nic';
   const zvyraznenaTady = Boolean(zvyraznit && polozky.some((p) => p.id === zvyraznit));
   return (
-    <Sekce nadpis={def.nadpis} pocet={polozky.length} souhrn={prehled} stitky={stitky} otevrena={otevrenaSekce || zvyraznenaTady} signal={signal}>
+    <Sekce nadpis={def.nadpis} pocet={polozky.length} souhrn={prehled} stitky={stitky} otevrena={otevrenaSekce || zvyraznenaTady || zPapiru > 0} signal={signal}>
       <p className="s-pozn">{def.popis}</p>
       <div className="s-rychle" role="group" aria-label={`Přidat do: ${def.nadpis}`}>
         {def.rychle.map(([typ, label]) => (
@@ -253,8 +258,10 @@ function Seznam({ def, polozky, onZmena, ted, zvyraznit, otevrena: otevrenaSekce
               <span className="s-polozka-nazev">{p.nazev || <em>bez názvu</em>}</span>
               {kdy && <span className="s-pozn s-polozka-kdy">{kdy}</span>}
               {vid && <span className={`s-stitek ${vid.chyba ? 'pozor' : 'neutral'}`}>{vid.text}</span>}
+              {ocr?.polozky[p.id] && <span className="s-stitek pozor">Porovnat s papírem</span>}
             </summary>
             <div className="s-polozka-telo">
+              {ocr?.polozky[p.id] && <PapirPolozky kontrola={ocr.polozky[p.id]} rukopisId={ocr.id} />}
               <PoleSkupina pole={def.pole} objekt={p} onZmena={(k, v) => onZmena(nastav(polozky, [i, k], v))} />
               {def.klic === 'udalosti' && <Historie historie={p.historie ?? []} ted={ted} onZmena={(h) => onZmena(nastav(polozky, [i, 'historie'], h))} />}
               <button type="button" className="s-btn s-btn-text chyba" onClick={() => onZmena(polozky.filter((_, j) => j !== i))}>
@@ -380,6 +387,8 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
   const [soubor, setSoubor] = useState(null);
   // Po nahrání FHIR: pacient už je uložený (verze 1), varování z převodu ukážeme nad formulářem.
   const [zFhir, setZFhir] = useState(null); // { pacient_id, varovani }
+  // Návrh z ručně psaných listů: { id (fotky na backendu), chyby, cena }. Pacient ještě uložený není.
+  const [zRukopisu, setZRukopisu] = useState(null);
   const [chyba, setChyba] = useState(null);
   const [ukladam, setUkladam] = useState(false);
   const input = useRef(null);
@@ -408,9 +417,19 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
     setZFhir({ pacient_id: r.pacient_id, varovani: r.varovani ?? [], zNis });
   }
 
+  function prevzitRukopis(r) {
+    setChyba(null);
+    setZFhir(null);
+    setKarta(r.karta);
+    setSoubor('ručně psané listy');
+    setZRukopisu({ id: r.id, chyby: r.chyby, cena: r.cena });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   async function vybratZNis(p) {
     setChyba(null);
     setZFhir(null);
+    setZRukopisu(null);
     setUkladam(true);
     try {
       await prevzit(await importZNis(p.fhir_id), `${p.jmeno} z nemocničního systému`, true);
@@ -434,6 +453,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
   async function nacistSoubor(f) {
     setChyba(null);
     setZFhir(null);
+    setZRukopisu(null);
     try {
       const data = JSON.parse(await f.text());
       if (data?.resourceType === 'Bundle') {
@@ -485,6 +505,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
   }
 
   const zmen = (cesta) => (k, v) => setKarta((x) => nastav(x, [...cesta, k], v));
+  const ocr = useMemo(() => (zRukopisu ? { id: zRukopisu.id, polozky: kontrolaPolozek(karta?.prevod) } : null), [zRukopisu, karta?.prevod]);
 
   // Přechod z „Nerozumí“: posunout se k údaji, ze kterého věta vychází.
   // Formulář se vykresluje postupně, proto zkoušíme, dokud položka není na stránce (nejvýš ~2 s).
@@ -577,6 +598,8 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
                 <p className="s-pozn">
                   {zFhir?.zNis
                     ? 'Karta je převzatá z nemocničního systému a pacient je už v seznamu. Plán uvidí, až údaje zkontrolujete a pacienta uložíte.'
+                    : zRukopisu
+                    ? 'Karta je přečtená z fotek. Pacient zatím uložený není – zkontrolujte ji a uložte.'
                     : zFhir
                     ? 'Karta je převedená z FHIR a pacient je už v seznamu. Plán uvidí, až údaje zkontrolujete a pacienta uložíte.'
                     : 'Zkontrolujte údaje ve formuláři, než pacienta uložíte.'}
@@ -611,6 +634,10 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
           />
         </section>
       )}
+
+      {!upravit && !karta && <NahratRukopis onHotovo={prevzitRukopis} busy={ukladam} />}
+
+      {zRukopisu && karta &&<KontrolaRukopisu prevod={karta.prevod} chyby={zRukopisu.chyby} cena={zRukopisu.cena} />}
 
       {/* 2) Formulář */}
       {karta && (
@@ -654,6 +681,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
                 polozky={polozky}
                 otevrena={polozky.some((p) => chybiPovinnych(def.pole, p) > 0)}
                 signal={signal}
+                ocr={ocr}
                 onZmena={(p) => setKarta((x) => ({ ...x, [def.klic]: p }))}
               />
             );

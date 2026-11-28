@@ -34,6 +34,9 @@ export const seznamPacientu = ({ archiv = false } = {}) => api(`/pacienti${archi
  *  → { kod, plati_do } */
 export const vytvoritKod = (id) => api(`/pacienti/${id}/parovaci-kod`, { metoda: 'POST', telo: KDO });
 
+/** Koncept a schválený plán pacienta → { koncept, schvaleny }, věty mají `zdroje` (id údajů v kartě). */
+export const plany = (id) => api(`/pacienti/${id}/plany`);
+
 /** Poslední verze karty pro úpravu → { verze, karta } */
 export const nacistKartu = (id) => api(`/pacienti/${id}/karta`);
 

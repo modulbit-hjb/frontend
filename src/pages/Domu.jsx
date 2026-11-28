@@ -146,20 +146,25 @@ export default function Domu() {
 
       <Zmeny zmeny={p.zmeny} klic={plan?.schvaleno_at ?? ''} />
 
-      {p.dalsi && (
-        <section className="dalsi" aria-labelledby="dalsi-label">
-          <span className={`nebe ${noc(ted) ? 'mesic' : 'slunce'}`} aria-hidden="true" />
-          <p id="dalsi-label" className="dalsi-label">
-            {t('dalsi.label')}
-          </p>
-          <p className="dalsi-cas">
-            {cas(p.dalsi.cas)}
-            <span>{denText(p.dalsi.cas, ted)}</span>
-          </p>
-          <p className="dalsi-co">{p.dalsi.nazev ?? p.dalsi.text}</p>
-          {p.dalsi.nazev && <p className="dalsi-popis">{p.dalsi.text}</p>}
-        </section>
-      )}
+      {/* Sekce je vždy: událost s potvrzeným časem, jinak nejbližší věc z plánu, jinak „nic“. */}
+      <section className="dalsi" aria-labelledby="dalsi-label">
+        <span className={`nebe ${noc(ted) ? 'mesic' : 'slunce'}`} aria-hidden="true" />
+        <p id="dalsi-label" className="dalsi-label">
+          {t('dalsi.label')}
+        </p>
+        {p.dalsi ? (
+          <>
+            <p className="dalsi-cas">
+              {cas(p.dalsi.cas ?? p.dalsi.od)}
+              <span>{denText(p.dalsi.cas ?? p.dalsi.od, ted)}</span>
+            </p>
+            <p className="dalsi-co">{p.dalsi.nazev ?? p.dalsi.text}</p>
+            {p.dalsi.nazev && <p className="dalsi-popis">{p.dalsi.text}</p>}
+          </>
+        ) : (
+          <p className="dalsi-co">{t(p.meniSe ? 'dalsi.meniSe' : 'dalsi.nic')}</p>
+        )}
+      </section>
 
       <div className="menus">
         <Menu

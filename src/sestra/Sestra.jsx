@@ -8,7 +8,7 @@
 // Archivovaného pacienta jde přidat znovu (stejná karta): vznikne nový pacient s verzí 1
 // a archivovaný zůstane v archivu. Obnovit ho pak nejde, dokud je aktivní ten nový.
 import { useCallback, useEffect, useState } from 'react';
-import { archivovat, nacistKartu, obnovit, seznamPacientu } from './api.js';
+import { archivovat, nacistKartu, obnovit, otevrenaUpozorneni, plany, seznamPacientu } from './api.js';
 import { kratce } from '../cas.js';
 import NovyPacient from './NovyPacient.jsx';
 import KodTabletu from './KodTabletu.jsx';
@@ -33,8 +33,11 @@ function useHash() {
 const jdi = (h) => (location.hash = h);
 
 /** Seznam pacientů (aktivní nebo archiv), obnovuje se každých 10 s. */
+/** Seznam pacientů (aktivní nebo archiv) + věty, kterým aktivní pacienti nerozumí.
+ *  Obnovuje se hned po události z backendu (Poplach.jsx pošle „planno-zmena“) a každých 10 s. */
 function usePacienti(archiv) {
   const [pacienti, setPacienti] = useState(null);
+  const [nerozumi, setNerozumi] = useState({}); // pacient_id → [{ veta_text, vytvoreno_at }, …]
   const [chyba, setChyba] = useState(null);
   const nacti = useCallback(() => {
     seznamPacientu({ archiv })
@@ -43,13 +46,26 @@ function usePacienti(archiv) {
         setChyba(null);
       })
       .catch(setChyba);
+    if (!archiv) {
+      otevrenaUpozorneni()
+        .then((u) => {
+          const m = {};
+          for (const x of u.filter((x) => x.typ === 'nerozumi')) (m[x.pacient_id] ??= []).push(x);
+          setNerozumi(m);
+        })
+        .catch(() => {});
+    }
   }, [archiv]);
   useEffect(() => {
     nacti();
     const id = setInterval(nacti, 10000);
-    return () => clearInterval(id);
+    window.addEventListener('planno-zmena', nacti);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('planno-zmena', nacti);
+    };
   }, [nacti]);
-  return { pacienti, chyba, nacti };
+  return { pacienti, nerozumi, chyba, nacti };
 }
 
 // --- potvrzení archivace -----------------------------------------------------
@@ -82,9 +98,72 @@ function PotvrditArchivaci({ pacient, onAno, onNe }) {
   );
 }
 
+// --- ikona „nerozumí“: po kliknutí ukáže, čemu konkrétně -------------------------
+
+const hodiny = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', hour: 'numeric', minute: '2-digit' });
+
+/**
+ * Otevře úpravu pacienta rovnou na údaji karty, ze kterého věta vychází (věta má `zdroje`,
+ * např. ["O05"]). Když zdroj nejde zjistit, otevře úpravu pacienta bez výběru.
+ */
+async function upravitVetu(pacientId, vetaId) {
+  let zdroj = '';
+  try {
+    const { schvaleny, koncept } = await plany(pacientId);
+    const veta = [...(schvaleny?.vety ?? []), ...(koncept?.vety ?? [])].find((x) => x.id === vetaId);
+    zdroj = veta?.zdroje?.find((z) => /^[OUVP]\d+$/.test(z)) ?? '';
+  } catch {
+    // bez zdroje – otevře se aspoň úprava pacienta
+  }
+  jdi(`#/upravit/${pacientId}${zdroj ? `/${zdroj}` : ''}`);
+}
+
+function Nerozumi({ pacient, pocet, vety }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="s-nerozumi-obal">
+      <button type="button" className="s-ikona-nerozumi" aria-expanded={open} onClick={() => setOpen(!open)} title="Čemu pacient nerozumí">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="11" />
+          <path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.7M12 17.2h.01" />
+        </svg>
+        Nerozumí {pocet}
+      </button>
+      {open && (
+        <div className="s-nerozumi-panel" role="dialog" aria-label={`Čemu ${pacient.jmeno} nerozumí`}>
+          <div className="s-nerozumi-hlava">
+            <strong>{pacient.jmeno} nerozumí:</strong>
+            <button type="button" className="s-btn s-btn-text" onClick={() => setOpen(false)}>
+              Zavřít
+            </button>
+          </div>
+          {vety.length ? (
+            <ul>
+              {vety.map((v) => (
+                <li key={v.id}>
+                  <p>„{v.veta_text}“</p>
+                  <div className="s-nerozumi-radek">
+                    <small>od {hodiny.format(new Date(v.vytvoreno_at))}</small>
+                    <button type="button" className="s-btn s-btn-sm" onClick={() => upravitVetu(pacient.id, v.veta_id)}>
+                      Upravit v kartě
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="s-pozn">Načítám…</p>
+          )}
+          <p className="s-pozn">Zmizí, až pacient u věty dá „Rozumím“.</p>
+        </div>
+      )}
+    </span>
+  );
+}
+
 // --- tabulka pacientů (aktivní i archiv) ----------------------------------------
 
-function Tabulka({ pacienti, archiv, akce }) {
+function Tabulka({ pacienti, archiv, akce, nerozumi = {} }) {
   return (
     <table className="s-tabulka">
       <thead>
@@ -92,7 +171,7 @@ function Tabulka({ pacienti, archiv, akce }) {
           <th>Pokoj</th>
           <th>Pacient</th>
           {archiv ? <th>Archivováno</th> : <th>Plán</th>}
-          {!archiv && <th>Upozornění</th>}
+          {!archiv && <th className="s-stred">Upozornění</th>}
           <th>Simulovaný čas</th>
           <th>
             <span className="sr-only">Akce</span>
@@ -121,10 +200,12 @@ function Tabulka({ pacienti, archiv, akce }) {
                 </td>
               )}
               {!archiv && (
-                <td className="s-znacky">
-                  {up.je_mi_zle > 0 && <span className="s-stitek chyba">Je mu/jí zle</span>}
-                  {up.zavolat_sestru > 0 && <span className="s-stitek pozor">Volá sestru</span>}
-                  {up.nerozumi > 0 && <span className="s-stitek pozor">Nerozumí ({up.nerozumi})</span>}
+                <td className="s-stred">
+                  <div className="s-znacky">
+                    {up.je_mi_zle > 0 && <span className="s-stitek chyba">Je mu/jí zle</span>}
+                    {up.zavolat_sestru > 0 && <span className="s-stitek pozor">Volá sestru</span>}
+                    {up.nerozumi > 0 && <Nerozumi pacient={p} pocet={up.nerozumi} vety={nerozumi[p.id] ?? []} />}
+                  </div>
                 </td>
               )}
               <td className="s-pozn">{kratce(p.sim_cas)}</td>
@@ -140,7 +221,7 @@ function Tabulka({ pacienti, archiv, akce }) {
 // --- aktivní pacienti -----------------------------------------------------------
 
 function Pacienti({ zprava }) {
-  const { pacienti, chyba, nacti } = usePacienti(false);
+  const { pacienti, nerozumi, chyba, nacti } = usePacienti(false);
   const [archivovany, setArchivovany] = useState(null);
   const [hlaska, setHlaska] = useState(null);
 
@@ -168,6 +249,7 @@ function Pacienti({ zprava }) {
       {pacienti?.length > 0 && (
         <Tabulka
           pacienti={pacienti}
+          nerozumi={nerozumi}
           akce={(p) => (
             <>
               <a href={`#/kod/${p.id}`} className="s-btn s-btn-sm">
@@ -266,7 +348,7 @@ function Archiv() {
 
 // --- úprava (načte kartu z backendu) -------------------------------------------
 
-function Upravit({ id, onUlozeno }) {
+function Upravit({ id, zvyraznit, onUlozeno }) {
   const [data, setData] = useState(null);
   const [simCas, setSimCas] = useState(null); // „teď“ pacienta – předvyplní časy nových položek
   const [chyba, setChyba] = useState(null);
@@ -285,7 +367,7 @@ function Upravit({ id, onUlozeno }) {
     );
   }
   if (!data) return <p className="s-pozn">Načítám kartu…</p>;
-  return <NovyPacient key={id} upravit={data} simCas={simCas} pacientId={id} onSimCas={setSimCas} onUlozeno={onUlozeno} />;
+  return <NovyPacient key={id} upravit={data} simCas={simCas} pacientId={id} onSimCas={setSimCas} zvyraznit={zvyraznit} onUlozeno={onUlozeno} />;
 }
 
 // --- kód pro tablet ------------------------------------------------------------
@@ -317,7 +399,7 @@ export default function Sestra() {
   const hash = useHash();
   const [zprava, setZprava] = useState(null);
   const [novy, setNovy] = useState(null); // právě přidaný pacient { id, jmeno }
-  const [, stranka, id] = hash.split('/');
+  const [, stranka, id, zdroj] = hash.split('/');
 
   // Hláška po uložení platí jen do dalšího přepnutí na jinou stránku než seznam / kód.
   useEffect(() => {
@@ -341,6 +423,7 @@ export default function Sestra() {
     obsah = (
       <Upravit
         id={id}
+        zvyraznit={zdroj}
         onUlozeno={(r) => {
           setZprava(r.zprava);
           jdi('#/');

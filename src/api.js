@@ -33,8 +33,12 @@ export const plan = () => api('/pacient/plan');
 /** Odškrtnout / zrušit odškrtnutí léku (jen věty s vzato !== null). */
 export const vzato = (vetaId, hodnota) => api(`/pacient/vety/${vetaId}/vzato`, { metoda: 'PUT', telo: { vzato: hodnota } });
 
-/** „Je mi špatně“ → { upozorneni: { id, … }, novy } */
-export const upozorni = (typ) => api('/pacient/upozorneni', { metoda: 'POST', telo: { typ } });
+/** „Je mi špatně“ / „Zavolat sestru“ (volitelně k větě) → { upozorneni: { id, … }, novy } */
+export const upozorni = (typ, vetaId) => api('/pacient/upozorneni', { metoda: 'POST', telo: vetaId ? { typ, veta_id: vetaId } : { typ } });
+
+/** Rozumím / Nerozumím u věty plánu → { typ, pokus, jednodussi, nabidnout_sestru }.
+ *  409 = plán se mezitím změnil (načíst znovu). */
+export const reaguj = (vetaId, typ) => api(`/pacient/vety/${vetaId}/reakce`, { metoda: 'POST', telo: { typ } });
 
 /** Otevřená upozornění pacienta (po obnovení stránky dál ukázat „Sestra o vás ví“). */
 export const mojeUpozorneni = () => api('/pacient/upozorneni').then((d) => d.upozorneni ?? []);

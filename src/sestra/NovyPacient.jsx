@@ -159,7 +159,7 @@ function souhrn(klic, p) {
   return p.umisteni ?? null;
 }
 
-function Seznam({ def, polozky, onZmena, ted }) {
+function Seznam({ def, polozky, onZmena, ted, zvyraznit }) {
   const [otevrena, setOtevrena] = useState(null); // index právě přidané položky – otevře se
   const pridat = (typ) => {
     setOtevrena(polozky.length);
@@ -186,7 +186,12 @@ function Seznam({ def, polozky, onZmena, ted }) {
         const vid = viditelnost(def.klic, p, ted);
         const kdy = souhrn(def.klic, p);
         return (
-          <details key={i} className="s-polozka" open={otevrena === i || undefined}>
+          <details
+            key={i}
+            id={`polozka-${p.id}`}
+            className={`s-polozka ${zvyraznit && p.id === zvyraznit ? 'zvyraznena' : ''}`}
+            open={otevrena === i || (zvyraznit && p.id === zvyraznit) || undefined}
+          >
             <summary>
               {TYPY[def.klic] && <span className="s-stitek neutral">{popisek(TYPY[def.klic], p.typ)}</span>}
               <span className="s-polozka-nazev">{p.nazev || <em>bez názvu</em>}</span>
@@ -274,9 +279,10 @@ function PosunCasu({ pacientId, ted, onSimCas }) {
  * @param upravit  null = nový pacient; { verze, karta } = úprava stávajícího (uloží novou verzi karty)
  * @param simCas  „teď“ pacienta (jeho simulovaný čas); nové položky se předvyplní na něj
  * @param pacientId, onSimCas  při úpravě: posun času pacienta (PUT /sim-cas) a jeho nová hodnota
+ * @param zvyraznit  id údaje v kartě (např. „O05“), který se má otevřít a ukázat (přechod z „Nerozumí“)
  * @param onUlozeno ({ pacient_id, jmeno, novy, zprava }) po úspěšném uložení
  */
-export default function NovyPacient({ upravit = null, simCas = null, pacientId = null, onSimCas, onUlozeno }) {
+export default function NovyPacient({ upravit = null, simCas = null, pacientId = null, onSimCas, zvyraznit = null, onUlozeno }) {
   const [karta, setKarta] = useState(upravit?.karta ?? null);
   // Nový pacient začíná v čase pacient.znamo_od (stejně jako backend), jinak jeho simulovaný čas.
   const ted = simCas ?? karta?.pacient?.znamo_od ?? null;
@@ -328,6 +334,21 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
 
   const zmen = (cesta) => (k, v) => setKarta((x) => nastav(x, [...cesta, k], v));
 
+  // Přechod z „Nerozumí“: posunout se k údaji, ze kterého věta vychází.
+  // Formulář se vykresluje postupně, proto zkoušíme, dokud položka není na stránce (nejvýš ~2 s).
+  useEffect(() => {
+    if (!zvyraznit) return undefined;
+    let pokusu = 0;
+    const id = setInterval(() => {
+      const el = document.getElementById(`polozka-${zvyraznit}`);
+      if (el || ++pokusu > 20) {
+        clearInterval(id);
+        el?.scrollIntoView({ block: 'center' });
+      }
+    }, 100);
+    return () => clearInterval(id);
+  }, [zvyraznit]);
+
   return (
     <>
       <div className="s-hlava">
@@ -336,6 +357,12 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
           Zpět na seznam
         </a>
       </div>
+
+      {zvyraznit && (
+        <p className="s-box info" role="status">
+          Pacient nerozumí větě, která vychází z údaje <strong>{zvyraznit}</strong> – je níž otevřený a zvýrazněný. Upravte ho srozumitelněji a uložte.
+        </p>
+      )}
 
       {chyba && (
         <div className="s-box chyba" role="alert">
@@ -424,7 +451,7 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
           </section>
 
           {SEZNAMY.map((def) => (
-            <Seznam key={def.klic} def={def} ted={ted} polozky={karta[def.klic] ?? []} onZmena={(p) => setKarta((x) => ({ ...x, [def.klic]: p }))} />
+            <Seznam key={def.klic} def={def} ted={ted} zvyraznit={zvyraznit} polozky={karta[def.klic] ?? []} onZmena={(p) => setKarta((x) => ({ ...x, [def.klic]: p }))} />
           ))}
 
           <div className="s-ulozit">

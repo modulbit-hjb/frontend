@@ -274,3 +274,61 @@
 .s-cas-posun input { padding: 6px 8px; border: 2px solid var(--control-border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
 .s-cas-ok { color: var(--ok-text); font-weight: 700; }
 .s-cas-chyba { color: var(--lacneni-text); font-weight: 700; }
+
+/* Pacient něčemu nerozumí: oranžová ikona s otazníkem + věty pod jménem */
+.s-ikona-nerozumi {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 4px;
+  border-radius: 999px;
+  background: var(--pozor-border);
+  color: var(--white);
+  font-family: var(--font-brand);
+  font-weight: 800;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  animation: s-svit 1.6s ease-in-out infinite alternate;
+}
+.s-ikona-nerozumi svg { width: 22px; height: 22px; }
+.s-ikona-nerozumi circle { fill: var(--white); }
+.s-ikona-nerozumi path { fill: none; stroke: var(--pozor-border); stroke-width: 2.4; stroke-linecap: round; }
+@keyframes s-svit { to { box-shadow: 0 0 0 5px var(--pozor-bg); } }
+.s-nerozumi { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; color: var(--pozor-text); font-size: 0.9rem; }
+@media (prefers-reduced-motion: reduce) { .s-ikona-nerozumi { animation: none; } }
+
+/* Sloupec Upozornění: vycentrovaný; ikona „nerozumí“ otevře panel s větami */
+.s-tabulka .s-stred { text-align: center; }
+.s-stred .s-znacky { justify-content: center; }
+button.s-ikona-nerozumi { border: 0; cursor: pointer; }
+button.s-ikona-nerozumi:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.s-nerozumi-obal { position: relative; display: inline-block; }
+.s-nerozumi-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(380px, 80vw);
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  text-align: left;
+  background: var(--surface);
+  border: 2px solid var(--pozor-border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgb(20 18 63 / 0.18);
+}
+.s-nerozumi-hlava { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.s-nerozumi-panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.s-nerozumi-panel li { padding: 8px 10px; border-radius: 8px; background: var(--pozor-bg); }
+.s-nerozumi-panel li p { margin: 0; color: var(--pozor-text); font-weight: 700; }
+.s-nerozumi-panel li small { color: var(--text-muted); }
+.s-nerozumi-panel > .s-pozn { margin: 0; }
+/* Panel „nerozumí“ nesmí tabulka oříznout */
+.s-tabulka { overflow: visible; }
+
+/* Položka karty, ze které vychází věta, které pacient nerozumí */
+.s-nerozumi-radek { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.s-polozka.zvyraznena { border: 2px solid var(--pozor-border); box-shadow: 0 0 0 4px var(--pozor-bg); }
+.s-polozka.zvyraznena > summary { background: var(--pozor-bg); }

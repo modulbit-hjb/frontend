@@ -24,6 +24,8 @@ export default {
 
   // Domů
   'dalsi.label': 'Další vás čeká',
+  'dalsi.nic': 'Teď vás nic naplánovaného nečeká.',
+  'dalsi.meniSe': 'Váš plán se mění. Zeptejte se sestry.',
   'den.dnes': 'Dnes',
   'den.zitra': 'Zítra',
   'cas.ted': 'Teď',
@@ -55,6 +57,16 @@ export default {
   'spatne.zavolano': 'Sestra o vás ví a přijde za vámi.',
   'spatne.odvolat': 'Odvolat, byl to omyl',
   'spatne.chyba': 'Nepodařilo se to odeslat. Zazvoňte prosím na sestru tlačítkem u postele.',
+
+  // Rozumím / Nerozumím
+  'reakce.rozumim': 'Rozumím',
+  'reakce.nerozumim': 'Nerozumím',
+  'reakce.jinymiSlovy': 'Jinými slovy:',
+  'reakce.rozumimVsemu': 'Rozumím všemu',
+  'reakce.vsemuRozumite': 'Všemu rozumíte',
+  'reakce.odesilam': 'Odesílám…',
+  'reakce.zavolatSestru': 'Zavolat sestru',
+  'reakce.sestraJde': 'Sestra o vás ví a přijde vám to vysvětlit.',
 
   // Celý plán
   'plan.title': 'Celý plán',

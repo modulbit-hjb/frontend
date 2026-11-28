@@ -44,10 +44,17 @@ export function rozdel(p) {
     if (posledni && posledni.od === l.od) posledni.vety.push(l);
     else skupinyLeku.push({ od: l.od, vety: [l] });
   }
+  // „Další vás čeká“: backend posílá jen událost s potvrzeným časem (dalsi). Když žádná není,
+  // vezmeme nejbližší věc z plánu, která teprve začne (cas nebo od po „teď“ pacienta).
+  const ted = Date.parse(p?.sim_cas ?? '') || Date.now();
+  const kdy = (x) => Date.parse(x.cas ?? x.od ?? '');
+  const zaloha = vety
+    .filter((x) => x.oblast !== 'zmena' && kdy(x) > ted)
+    .sort((a, b) => kdy(a) - kdy(b))[0] ?? null;
   return {
     upozorneni: p?.upozorneni ?? null, // „Váš plán se mění…“ / „Plán připravujeme…“
     meniSe: Boolean(p?.meni_se),
-    dalsi: vety.find((x) => x.id && x.id === p?.dalsi) ?? null,
+    dalsi: vety.find((x) => x.id && x.id === p?.dalsi) ?? (p?.meni_se ? null : zaloha),
     jidlo: { souhrn: souhrn ?? null, pokyny: pokyny.sort(podleOd) },
     strava: v('dieta').sort(podleOd),
     skupinyLeku,

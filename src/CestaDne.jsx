@@ -15,6 +15,10 @@ import Reakce from './Reakce.jsx';
 
 const kdyMs = (v) => Date.parse(v.cas ?? v.od ?? '');
 
+// Cesta je jen dětská: léky jako lahvička s křížkem (šikmá pilulka v kolečku vypadala jako náplast).
+const LAHVICKA = 'M9 3h6v3H9zM7.5 6h9a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V7a1 1 0 0 1 1-1zM12 10.5v6M9 13.5h6';
+const ikona = (o) => (o === 'leky' ? LAHVICKA : IKONY_OBLASTI[o]);
+
 /** Celý plán (rozšířená cesta): po klepnutí na zastávku / dlaždici na Domů dojet k té větě
  *  (cilKarty.veta), nebo k první větě oblasti (cilKarty.o). */
 export function useCilCesty(p) {
@@ -49,7 +53,7 @@ function Zastavka({ v, strana, onZastavka }) {
         }}
       >
         <span className="zastavka-kolecko">
-          <Ikona d={IKONY_OBLASTI[v.oblast]} />
+          <Ikona d={ikona(v.oblast)} />
         </span>
         <span className="zastavka-text">
           <span className="zastavka-cas">{cas(v.cas ?? v.od)}</span>
@@ -70,7 +74,7 @@ function VelkaZastavka({ v, strana, kdy }) {
       <div className="zastavka-karta">
         <div className="zastavka-hlava">
           <span className="zastavka-kolecko">
-            <Ikona d={IKONY_OBLASTI[v.oblast]} />
+            <Ikona d={ikona(v.oblast)} />
           </span>
           <span className="zastavka-text">
             <span className={`zastavka-kdy ${kdy.nevime ? 'nevime' : ''}`}>

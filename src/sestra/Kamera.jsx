@@ -44,6 +44,40 @@ function pohyb(g, pred) {
   return d / g.length;
 }
 
+// Telefony s víc objektivy dají na 'environment' často ultraširokoúhlý (iPhone Pro hlavně zblízka).
+// Hlavní objektiv se pozná podle názvu, který je vidět až po povolení kamery.
+// iOS: „Back Camera“ / „Zadní fotoaparát“; Android: „camera2 0, facing back“ (hlavní má nejnižší číslo).
+const ZADNI = /back|rear|zadní|zadni/i;
+const VEDLEJSI = /ultra|wide|širok|sirok|tele|dual|duál|dualni|triple|troj|macro|makro|depth/i;
+const ROZLISENI = { width: { ideal: 2560 }, height: { ideal: 1920 } }; // ruční písmo potřebuje rozlišení
+
+async function hlavniZadni() {
+  const cislo = (d) => Number(d.label.match(/camera2? (\d+)/i)?.[1] ?? 99);
+  return (await navigator.mediaDevices.enumerateDevices())
+    .filter((d) => d.kind === 'videoinput' && ZADNI.test(d.label) && !VEDLEJSI.test(d.label))
+    .sort((a, b) => cislo(a) - cislo(b))[0]?.deviceId;
+}
+
+async function otevritKameru() {
+  const gum = (video) => navigator.mediaDevices.getUserMedia({ video, audio: false });
+  const vychozi = { facingMode: 'environment', ...ROZLISENI };
+  const s = await gum(vychozi);
+  let hlavni;
+  try {
+    hlavni = await hlavniZadni();
+  } catch {
+    return s;
+  }
+  if (!hlavni || hlavni === s.getVideoTracks()[0]?.getSettings().deviceId) return s;
+  // Dvě kamery naráz telefon většinou neotevře, takže nejdřív zavřít.
+  s.getTracks().forEach((t) => t.stop());
+  try {
+    return await gum({ deviceId: { exact: hlavni }, ...ROZLISENI });
+  } catch {
+    return gum(vychozi);
+  }
+}
+
 export function Kamera({ onFoto, onChyba, children }) {
   const video = useRef(null);
   const nabito = useRef(true); // smí se teď fotit automaticky?
@@ -113,11 +147,7 @@ export function Kamera({ onFoto, onChyba, children }) {
 
     (async () => {
       try {
-        // Ruční písmo potřebuje rozlišení; telefon dá nejbližší, co umí.
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', width: { ideal: 2560 }, height: { ideal: 1920 } },
-          audio: false,
-        });
+        stream = await otevritKameru();
       } catch {
         if (!konec) onChyba();
         return;

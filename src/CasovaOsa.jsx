@@ -1,7 +1,7 @@
 // Časová osa (Celý plán dospělého, src/pages/CelyPlan.jsx): karty vět vedle sebe ve vodorovném pásu,
-// seřazené podle času. Vlevo co už proběhlo (`kdy` v minulosti), pak značka „Teď“, co přijde (cas / od,
-// mezi dny se přidá den k času) a na konci co ještě nevíme. Co platí teď (okno ±2 h, src/plan.js
-// jeTed), tu není: to je pohromadě v bloku Teď nad osou (src/Ted.jsx).
+// seřazené podle času. Jen dopředu: značka „Teď“, co přijde (cas / od, mezi dny se přidá den k času)
+// a na konci co ještě nevíme. Co platí teď (okno ±2 h, src/plan.js jeTed) a výsledky jsou ve vlastních
+// blocích nad osou (src/Ted.jsx); co už proběhlo, se na Celém plánu neukazuje.
 // Pás se sám nastaví na „Teď“ a znovu, když se posune čas pacienta; šipkami jde listovat ručně.
 // Každá karta: ikona oblasti, kdy, krátký název (celá věta po „Zobrazit více“ do boku) a Rozumím / Nerozumím.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -12,14 +12,15 @@ import Reakce from './Reakce.jsx';
 
 const ms = (iso) => Date.parse(iso ?? '');
 
-/** Rozdělí věty plánu na části osy. */
+/** Rozdělí věty plánu na části osy (bez výsledků a bez toho, co už proběhlo). */
 function casti(vety, tedMs) {
   const kdyBude = (v) => ms(v.cas ?? v.od);
-  const nevime = vety.filter(nejiste);
-  const jiste = vety.filter((v) => !nejiste(v) && !jeTed(v, tedMs));
-  const bude = jiste.filter((v) => kdyBude(v) > tedMs).sort((a, b) => kdyBude(a) - kdyBude(b));
-  const bylo = jiste.filter((v) => !bude.includes(v)).sort((a, b) => ms(a.kdy) - ms(b.kdy));
-  return { bylo, bude, nevime };
+  const osa = vety.filter((v) => v.oblast !== 'vysledky');
+  const nevime = osa.filter(nejiste);
+  const bude = osa
+    .filter((v) => !nejiste(v) && !jeTed(v, tedMs) && kdyBude(v) > tedMs)
+    .sort((a, b) => kdyBude(a) - kdyBude(b));
+  return { bude, nevime };
 }
 
 const IKONA_HODIN = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2';
@@ -96,7 +97,7 @@ function Karta({ v, kdy, druh }) {
  */
 export default function CasovaOsa({ p, ted }) {
   const tedMs = ms(ted) || Date.now();
-  const { bylo, bude, nevime } = casti(p.vse, tedMs);
+  const { bude, nevime } = casti(p.vse, tedMs);
   const pas = useRef(null);
   const znacka = useRef(null);
   const [okraje, setOkraje] = useState({ zacatek: true, konec: false, tedVidet: true });
@@ -181,9 +182,6 @@ export default function CasovaOsa({ p, ted }) {
       </div>
 
       <ol ref={pas} className="osa-pas" onScroll={zmer} tabIndex={0} aria-label={t('cesta.nadpis')}>
-        {bylo.map((v) => (
-          <Karta key={v.id ?? v.text} v={v} druh="bylo" kdy={v.kdy ? kdyText(v.kdy, ted) : null} />
-        ))}
         <li ref={znacka} className="osa-ted" aria-label={`${t('cesta.ted')} ${cas(ted)}`}>
           <span className="osa-ted-bod" aria-hidden="true" />
           <span className="osa-ted-stitek">{t('cesta.ted')}</span>

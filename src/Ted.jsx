@@ -1,9 +1,11 @@
-// Teď (Celý plán dospělého, src/pages/CelyPlan.jsx): stav jídla (lačnění je bezpečnostní údaj, vždy
-// nahoře) a všechno, co platí v okně ±2 h kolem „teď“ pacienta (src/plan.js TED_OKNO_MS, jeTed).
-// Každá věta je jeden řádek: značka, krátký název, šedě kdy (začne / do kdy platí); celý text
-// a Rozumím / Nerozumím po „Zobrazit více“.
+// Bloky nahoře na Celém plánu dospělého (src/pages/CelyPlan.jsx):
+//  - Teď: stav jídla (lačnění je bezpečnostní údaj, vždy nahoře) a všechno, co platí v okně ±2 h
+//    kolem „teď“ pacienta (src/plan.js TED_OKNO_MS, jeTed), kromě výsledků,
+//  - Výsledky: všechny výsledky, nejnovější nahoře, co ještě nevíme na konci.
+// Každá věta je jeden řádek: značka, krátký název, šedě kdy; celý text a Rozumím / Nerozumím
+// po „Zobrazit více“.
 import { t } from './i18n/index.js';
-import { cas, den, jeTed, prvniVeta } from './plan.js';
+import { cas, den, jeTed, nejiste, prvniVeta } from './plan.js';
 import { PruhJidla, Vice, Znacka, smi } from './components.jsx';
 import Reakce from './Reakce.jsx';
 
@@ -18,8 +20,12 @@ function Radek({ v, ted, tedMs }) {
   const ano = hotovo ? true : smi(v.stav);
   const lek = v.oblast === 'leky' || v.lek;
   const kdy = v.cas ?? v.od;
-  // Šedě vedle názvu: kdy to začne, jinak do kdy to platí.
-  const kdyText = kdy && Date.parse(kdy) > tedMs ? kdyKratce(kdy, ted) : v.do ? t('cas.do', { cas: kdyKratce(v.do, ted).toLowerCase() }) : null;
+  // Šedě vedle názvu: u výsledku kdy je, jinak kdy to začne, jinak do kdy to platí.
+  const kdyText =
+    v.oblast === 'vysledky' ? v.kdy && kdyKratce(v.kdy, ted)
+    : kdy && Date.parse(kdy) > tedMs ? kdyKratce(kdy, ted)
+    : v.do ? t('cas.do', { cas: kdyKratce(v.do, ted).toLowerCase() })
+    : null;
   // U léku jen „Neberte“ / „Zeptejte se“ / „Vzato“; fajfka sama říká, že platí.
   const stav = hotovo ? t('lek.vzato') : lek && ano !== true ? t(ano === false ? 'lek.neberte' : 'lek.zeptejteSe') : null;
   const kratky = v.nazev ?? prvniVeta(v.text);
@@ -52,8 +58,8 @@ function Radek({ v, ted, tedMs }) {
  */
 export default function Ted({ p, ted, detailJidla }) {
   const tedMs = Date.parse(ted ?? '') || Date.now();
-  // Souhrn jídla je pruh nahoře, v seznamu není.
-  const vety = p.vse.filter((v) => v !== p.jidlo.souhrn && jeTed(v, tedMs));
+  // Souhrn jídla je pruh nahoře, v seznamu není. Výsledky mají vlastní blok (Vysledky).
+  const vety = p.vse.filter((v) => v !== p.jidlo.souhrn && v.oblast !== 'vysledky' && jeTed(v, tedMs));
   return (
     <section className="ted" aria-labelledby="ted-nadpis">
       <h2 id="ted-nadpis" className="ted-nadpis">
@@ -67,6 +73,27 @@ export default function Ted({ p, ted, detailJidla }) {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/** Výsledky: nejnovější nahoře, co ještě nevíme na konci. Bez výsledků se blok neukáže. */
+export function Vysledky({ p, ted }) {
+  const tedMs = Date.parse(ted ?? '') || Date.now();
+  const kdy = (v) => Date.parse(v.kdy ?? '') || 0;
+  const vysledky = p.vse.filter((v) => v.oblast === 'vysledky');
+  const vety = [...vysledky.filter((v) => !nejiste(v)).sort((a, b) => kdy(b) - kdy(a)), ...vysledky.filter(nejiste)];
+  if (!vety.length) return null;
+  return (
+    <section className="ted vysledky" aria-labelledby="vysledky-nadpis">
+      <h2 id="vysledky-nadpis" className="ted-nadpis">
+        {t('oblast.vysledky')}
+      </h2>
+      <ul className="ted-seznam">
+        {vety.map((v) => (
+          <Radek key={v.id ?? v.text} v={v} ted={ted} tedMs={tedMs} />
+        ))}
+      </ul>
     </section>
   );
 }

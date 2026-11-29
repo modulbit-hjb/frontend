@@ -1667,7 +1667,6 @@ html[data-dite] .hlavicka { border-bottom-color: transparent; }
   .vice-sipka.do-boku.zpet { transform: translateY(2px) rotate(-135deg); }
 }
 .osa-karta .reakce-tlacitka { max-width: none; }
-.osa-karta.bylo { background: var(--ink-50); }
 .osa-karta.ne { border-color: var(--lacneni-border); }
 .osa-karta.nevime { border-style: dashed; border-color: var(--nejiste-border); }
 .osa-karta.rozumi { border-color: var(--ok-border); }
@@ -1679,13 +1678,12 @@ html[data-dite] .hlavicka { border-bottom-color: transparent; }
 .osa-hlava-text { display: grid; min-width: 0; }
 .osa-kdy { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); line-height: 1.15; color: var(--rano-700); }
 .osa-kdy-ikona { width: 20px; height: 20px; flex: none; }
-.osa-kdy.bylo { color: var(--text-muted); font-size: var(--fs-body); }
 .osa-kdy.nevime { color: var(--nejiste-text); font-size: var(--fs-body); }
 .osa-karta.ne .osa-kdy.bude { color: var(--lacneni-text); }
 .osa-oblast { font-family: var(--font-brand); font-weight: 700; font-size: var(--fs-small); color: var(--text-muted); }
 .osa-veta { font-weight: 700; }
 
-/* Značka „Teď“ mezi tím, co bylo, a tím, co platí / přijde */
+/* Značka „Teď“ na začátku pásu, za ní co přijde */
 .osa-ted {
   flex: 0 0 auto;
   display: flex;

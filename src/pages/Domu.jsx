@@ -1,13 +1,14 @@
-// Domů: pozdrav + poslechnout plán → (plán se mění) → další vás čeká (za kolik, + co potom) → plán
-// stravy (malý: teď smíte / nesmíte, pod tím jeden řádek na pokyn) → co se změnilo → na první
-// pohled (dlaždice oblastí, klepnutí otevře kartu v Celém plánu) → léky → potřebujete něco
-// (zavolat sestru) → odkaz na celý plán. Všechno, co platí teď, je pohromadě v Celém plánu (src/Ted.jsx).
+// Domů: další vás čeká (vždy úplně první: za kolik, + co potom) → (plán se mění) → plán stravy (malý:
+// teď smíte / nesmíte, pod tím jeden řádek na pokyn) → co se změnilo → poslechnout plán → před operací
+// (věty Přípravy k operaci) → na první pohled (dlaždice oblastí, klepnutí otevře kartu v Celém plánu) →
+// léky → potřebujete něco (zavolat sestru) → odkaz na celý plán. Pozdrav je jen pro čtečku obrazovky (h1).
+// Všechno, co platí teď, je pohromadě v Celém plánu (src/Ted.jsx).
 // „Je mi špatně“ plave nad navigací na všech stránkách (src/JeMiSpatne.jsx).
 // Všechno z GET /api/pacient/plan (src/tablet.jsx). Text vět je od backendu, schválený sestrou.
 import { jeDite, t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
 import { cas, den, hodina, jeNoc, prvniVeta, rozdel } from '../plan.js';
-import { Ikona, IKONY_OBLASTI, Kratce, Lek, Menu, PruhJidla, Vice, Zmeny, cilKarty, nahlasPlanu, nejiste, nevimeText, oblastiPlanu, smi } from '../components.jsx';
+import { Ikona, IKONY_OBLASTI, Kratce, Lek, Menu, PruhJidla, Vice, Zmeny, Znacka, cilKarty, nahlasPlanu, nejiste, nevimeText, oblastiPlanu, smi } from '../components.jsx';
 import Prehravac from '../Prehravac.jsx';
 import ZavolatSestru from '../ZavolatSestru.jsx';
 import Polstik, { PolstikRika } from '../Polstik.jsx';
@@ -113,10 +114,11 @@ export default function Domu() {
   // Oblasti plánu (stejné pořadí jako Celý plán) → přehrávač celého plánu a dlaždice.
   const oblasti = oblastiPlanu(p);
   const nahlas = nahlasPlanu(p, oblasti);
-  // Příprava k operaci bez premedikace (ta je v Lécích).
+  // Před operací: celá oblast Příprava k operaci (i premedikace, ta je navíc v Lécích), seřazená podle času.
+  const priprava = p.vse.filter((v) => v.oblast === 'priprava').sort((a, b) => (kdyMs(a) || Infinity) - (kdyMs(b) || Infinity));
+  // Dlaždice: Příprava k operaci má vlastní blok „Před operací“.
   const dlazdice = oblasti
-    .filter(({ o }) => !BEZ_DLAZDICE.has(o))
-    .map(({ o, vety }) => ({ o, vety: vety.filter((v) => !(o === 'priprava' && v.lek)) }))
+    .filter(({ o }) => !BEZ_DLAZDICE.has(o) && o !== 'priprava')
     .filter(({ vety }) => vety.length);
   const za = dalsi && zaKolik(dalsi.cas ?? dalsi.od, ted);
 
@@ -136,24 +138,18 @@ export default function Domu() {
           <p className="podnadpis">{t(jeNocTed ? 'domu.podnadpisNoc' : 'domu.podnadpis')}</p>
         </PolstikRika>
       ) : (
-        <div className="pozdrav">
+        <div className="pozdrav sr-only">
           <h1 className="nadpis">{pozdrav(ted)}</h1>
         </div>
       )}
 
-      {nahlas.length > 0 && (
-        <section className="poslech" aria-labelledby="poslech-nadpis">
-          <p id="poslech-nadpis" className="poslech-nadpis">
-            {t('domu.poslechnout')}
-          </p>
-          <Prehravac id="domu" nazev={t('domu.poslechnout')} polozky={nahlas} pomaleji />
-        </section>
-      )}
-
-      {p.upozorneni && (
-        <p className="plan-upozorneni" role="status">
-          {p.upozorneni}
+    {nahlas.length > 0 && (
+      <section className="poslech" aria-labelledby="poslech-nadpis">
+        <p id="poslech-nadpis" className="poslech-nadpis">
+          {t('domu.poslechnout')}
         </p>
+        <Prehravac id="domu" nazev={t('domu.poslechnout')} polozky={nahlas} pomaleji />
+      </section>
       )}
 
       {/* Sekce je vždy: událost s potvrzeným časem, jinak nejbližší věc z plánu, jinak „nic“. */}
@@ -190,6 +186,12 @@ export default function Domu() {
         )}
       </section>
 
+      {p.upozorneni && (
+        <p className="plan-upozorneni" role="status">
+          {p.upozorneni}
+        </p>
+      )}
+
       {/* Plán stravy: malý. „Teď smíte / nesmíte“ (lačnění je bezpečnostní údaj, nesmí být schované),
           pod tím jeden řádek na pokyn, celý text po „Zobrazit více“. */}
       <section className="strava" aria-labelledby="strava-nadpis">
@@ -219,6 +221,44 @@ export default function Domu() {
       </section>
 
       <Zmeny zmeny={p.zmeny} klic={plan?.schvaleno_at ?? ''} />
+
+      {nahlas.length > 0 && (
+        <section className="poslech" aria-labelledby="poslech-nadpis">
+          <p id="poslech-nadpis" className="poslech-nadpis">
+            {t('domu.poslechnout')}
+          </p>
+          <Prehravac id="domu" nazev={t('domu.poslechnout')} polozky={nahlas} pomaleji />
+        </section>
+      )}
+
+      {/* Před operací (#13): věty oblasti Příprava k operaci (příprava, cennosti, souhlas, premedikace)
+          jako jeden seznam. Jen z plánu, nic nepřidává; značka podle `stav` od backendu. */}
+      {priprava.length > 0 && (
+        <section className="pred-operaci" aria-labelledby="pred-operaci-nadpis">
+          <h2 id="pred-operaci-nadpis" className="pred-operaci-nadpis">
+            <Ikona className="pred-operaci-ikona" d={IKONY_OBLASTI.priprava} />
+            {t('predOperaci.nadpis')}
+          </h2>
+          <ul className="seznam">
+            {priprava.map((v) => (
+              <li key={v.id ?? v.text} className={`polozka ${smi(v.stav) === true ? 'ano' : smi(v.stav) === false ? 'ne' : 'nevim'}`}>
+                <Znacka ano={smi(v.stav)} male />
+                <Vice
+                  skryte
+                  nahled={
+                    <p className="radek-nazev">
+                      {(v.cas ?? v.od) && Date.parse(v.cas ?? v.od) > tedMs ? `${kdyKratce(v.cas ?? v.od, ted)} · ` : ''}
+                      {v.nazev ?? prvniVeta(v.text)}
+                    </p>
+                  }
+                >
+                  {v.text}
+                </Vice>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {dlazdice.length > 0 && (
         <section className="prehled" aria-labelledby="prehled-nadpis">
@@ -260,14 +300,6 @@ export default function Domu() {
       </div>
 
       <ZavolatSestru />
-
-      {/* Odkaz na Celý plán */}
-      <a className="na-plan" href="#/plan">
-        <span className="na-plan-text">
-          <span className="na-plan-nadpis">{t('domu.celyPlan')}</span>
-        </span>
-        <span className="na-plan-sipka" aria-hidden="true" />
-      </a>
     </>
   );
 }

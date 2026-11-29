@@ -232,5 +232,11 @@ export default {
   'zamek.nepodarilo': 'Could not check. Please try again.',
   'zamek.nejde': 'Not working? Enter the code from your nurse',
   'zamek.zpet': 'Back',
+  'zamek.popisPin': 'Enter your PIN, 4 numbers.',
+  'zamek.spatnyPin': 'Wrong PIN. You have {n} more tries.',
+  'zamek.spatnyPinPosledni': 'Wrong PIN. This is your last try. After that you will need a new code from your nurse.',
+  'zamek.zablokovano': 'The PIN was wrong five times, so the tablet has signed out. Please ask your nurse for a new code.',
+  'zamek.pinem': 'Unlock with PIN',
+  'zamek.klicem': 'Unlock with face or fingerprint',
   'lang.pripravujeme': 'coming soon',
 };

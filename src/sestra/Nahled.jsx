@@ -4,7 +4,7 @@
 // plánem a celý nový plán (text věty jde opravit). Pacient ho uvidí až po „Poslat pacientovi“
 // (POST /api/plany/{id}/schvalit). Do té doby tablet ukazuje „Váš plán se mění, zeptejte se sestry“.
 import { useCallback, useEffect, useState } from 'react';
-import { plany, schvalit, seznamPacientu, upravitDetskouVetu, upravitVetu } from './api.js';
+import { nacistZdroj, plany, schvalit, seznamPacientu, upravitDetskouVetu, upravitVetu } from './api.js';
 import { ProfilDitete } from './Dite.jsx';
 import { StavNis } from './Nis.jsx';
 import { OBLASTI } from '../plan.js';
@@ -111,8 +111,116 @@ function DetskaVeta({ veta, onZmena }) {
   );
 }
 
-/** Věta nového plánu: text, stav slovy a oprava textu (PATCH /api/vety/{id}). U dítěte i dětský text. */
-function Veta({ veta, onZmena, dite = false }) {
+// --- „Odkud to je“: údaj z karty, ze kterého věta vychází --------------------------
+
+/** Popisky polí karty. Co tu není, ukáže se pod názvem pole z karty. */
+const POLE = {
+  typ: 'Typ', kod: 'Kód', nazev: 'Název', detail: 'Detail', duvod: 'Důvod', stav: 'Stav', cas_vysetreni: 'Potvrzený čas',
+  platnost_od: 'Platí od', platnost_do: 'Platí do', znamo_od: 'Nemocnice ví od', sdeleni: 'Sdělení pacientovi',
+  uvolneno_od: 'Uvolněno pacientovi od', ordinoval: 'Ordinoval', zaver_lekare: 'Závěr lékaře', odber: 'Odběr',
+  vyhodnoceno_lekarem: 'Vyhodnoceno lékařem', umisteni: 'Umístění', zavedeno: 'Zavedeno', odstraneno: 'Odstraněno',
+  sdeleno_pacientovi: 'Řečeno pacientovi', nesdeleno_pacientovi: 'Pacientovi neříkat', zadal: 'Zadal(a)',
+};
+const jeCas = (h) => typeof h === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(h);
+const hodnota = (h) => (h === null || h === '' ? '–' : jeCas(h) ? kratce(h) : String(h));
+
+/** Jeden údaj z karty (GET /api/pacienti/{id}/zdroje/{zdroj}): pole po řádcích, průběh události po krocích. */
+function Udaj({ udaj }) {
+  const jednoduche = Object.entries(udaj).filter(([k, h]) => k !== 'id' && (h === null || typeof h !== 'object'));
+  const slozite = Object.entries(udaj).filter(([k, h]) => k !== 'historie' && h !== null && typeof h === 'object');
+  return (
+    <div className="s-zdroj-udaj">
+      <strong className="s-zdroj-id">{udaj.id}</strong>
+      <dl>
+        {jednoduche.map(([k, h]) => (
+          <div key={k}>
+            <dt>{POLE[k] ?? k.replaceAll('_', ' ')}</dt>
+            <dd>{hodnota(h)}</dd>
+          </div>
+        ))}
+      </dl>
+      {Array.isArray(udaj.historie) && udaj.historie.length > 0 && (
+        <>
+          <p className="s-zdroj-nadpis">Průběh</p>
+          <ol className="s-zdroj-historie">
+            {udaj.historie.map((h, i) => (
+              <li key={i}>
+                <span className="s-pozn">{hodnota(h.cas)}</span> <strong>{h.stav}</strong>
+                {h.zapis && ` · ${h.zapis}`}
+                {h.cas_vysetreni && ` · potvrzený čas ${kratce(h.cas_vysetreni)}`}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {slozite.length > 0 && (
+        <details>
+          <summary>Další údaje ({slozite.map(([k]) => POLE[k] ?? k).join(', ')})</summary>
+          <pre>{JSON.stringify(Object.fromEntries(slozite), null, 2)}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** Tlačítko „Odkud to je (O01)“ a pod ním údaje z karty. Načte se až po kliknutí. */
+function Zdroje({ pacientId, zdroje }) {
+  const [udaje, setUdaje] = useState(null); // null = zavřené
+  const [nacitam, setNacitam] = useState(false);
+  const [chyba, setChyba] = useState(null);
+  if (!zdroje?.length) return null;
+
+  async function prepnout() {
+    if (udaje || chyba) {
+      setUdaje(null);
+      setChyba(null);
+      return;
+    }
+    setNacitam(true);
+    try {
+      setUdaje(await Promise.all(zdroje.map((z) => nacistZdroj(pacientId, z))));
+    } catch (e) {
+      setChyba(e.message);
+    } finally {
+      setNacitam(false);
+    }
+  }
+
+  const otevreno = Boolean(udaje || chyba);
+  return (
+    <>
+      <button type="button" className="s-btn s-btn-text s-zdroj-btn" aria-expanded={otevreno} onClick={prepnout} disabled={nacitam}>
+        {nacitam ? <><Hodiny /> Načítám…</> : `${otevreno ? 'Skrýt' : 'Odkud to je'} (${zdroje.join(', ')})`}
+      </button>
+      {chyba && <p className="s-cas-chyba s-zdroj">Údaj z karty se nepodařilo načíst: {chyba}</p>}
+      {udaje && (
+        <div className="s-zdroj">
+          {udaje.map((u, i) => (
+            <Udaj key={u.id ?? i} udaj={u} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Jak pacient na větu reagoval (ze schváleného plánu, páruje se podle `klic`). Slovo i barva. */
+function ReakcePacienta({ reakce }) {
+  if (!reakce) return null;
+  if (reakce.reakce === 'rozumim') return <span className="s-stitek ok s-reakce">Pacient rozumí</span>;
+  if (reakce.reakce === 'nerozumim' || reakce.nerozumim > 0) {
+    return <span className="s-stitek pozor s-reakce">Pacient nerozumí{reakce.nerozumim > 1 ? ` (${reakce.nerozumim}×)` : ''}</span>;
+  }
+  return null;
+}
+
+const tridaReakce = (r) => (r?.reakce === 'rozumim' ? 'rozumi' : r?.reakce === 'nerozumim' ? 'nerozumi' : '');
+
+/**
+ * Věta plánu: text, stav slovy, „Odkud to je“, reakce pacienta a oprava textu (PATCH /api/vety/{id}).
+ * U dítěte i dětský text. jenCteni = schválený plán (opravit nejde, jen se podívat).
+ */
+function Veta({ veta, onZmena, dite = false, pacientId, reakce = null, jenCteni = false }) {
   const [upravuji, setUpravuji] = useState(false);
   const [text, setText] = useState(veta.text);
   const [ukladam, setUkladam] = useState(false);
@@ -134,7 +242,7 @@ function Veta({ veta, onZmena, dite = false }) {
   }
 
   return (
-    <li className="s-nahled-veta">
+    <li className={`s-nahled-veta ${tridaReakce(reakce)}`}>
       {stav && <span className={`s-stitek ${stav.tone}`}>{stav.text}</span>}
       {upravuji ? (
         <div className="s-nahled-uprava">
@@ -160,12 +268,18 @@ function Veta({ veta, onZmena, dite = false }) {
       ) : (
         <>
           <p>{veta.text}</p>
-          <button type="button" className="s-btn s-btn-text s-nahled-upravit" onClick={() => setUpravuji(true)}>
-            Upravit text
-          </button>
+          {!jenCteni && (
+            <button type="button" className="s-btn s-btn-text s-nahled-upravit" onClick={() => setUpravuji(true)}>
+              Upravit text
+            </button>
+          )}
         </>
       )}
-      {dite && <DetskaVeta key={`${veta.detsky_stav}-${veta.text_detsky}`} veta={veta} onZmena={onZmena} />}
+      <div className="s-nahled-meta">
+        <ReakcePacienta reakce={reakce} />
+        <Zdroje pacientId={pacientId} zdroje={veta.zdroje} />
+      </div>
+      {dite && !jenCteni && <DetskaVeta key={`${veta.detsky_stav}-${veta.text_detsky}`} veta={veta} onZmena={onZmena} />}
     </li>
   );
 }
@@ -269,10 +383,31 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
   const { koncept, schvaleny } = data;
   const dite = data.dite?.je ? data.dite : null;
   const zpet = `#/upravit/${id}`;
+  // Reakce pacienta jsou ve větách schváleného plánu (ten pacient vidí); `klic` je stejný napříč plány.
+  const reakce = new Map(bezZmen(schvaleny?.vety).map((v) => [v.klic, v]));
+  const oblast = (o) => t(`oblast.${o}`);
+
+  /** Celý plán po oblastech. jenCteni = schválený plán (bez oprav). */
+  const planPoOblastech = (plan, jenCteni) =>
+    OBLASTI.map((o) => {
+      const vety = plan.vety.filter((v) => v.oblast === o);
+      if (!vety.length) return null;
+      return (
+        <div key={o} className="s-nahled-oblast">
+          <h3>{oblast(o)}</h3>
+          <ul>
+            {vety.map((v) => (
+              <Veta key={v.id} veta={v} onZmena={nacti} dite={Boolean(dite)} pacientId={id} reakce={reakce.get(v.klic)} jenCteni={jenCteni} />
+            ))}
+          </ul>
+        </div>
+      );
+    });
+
   const hlava = (
     <div className="s-hlava">
       <div>
-        <h1>Náhled změn</h1>
+        <h1>{koncept ? 'Náhled změn' : 'Plán pacienta'}</h1>
         {pacient && (
           <p className="s-pozn">
             {pacient.jmeno} · pokoj {pacient.pokoj ?? '–'} · čas pacienta {kratce(pacient.sim_cas)}
@@ -310,9 +445,19 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
           </div>
         )}
         {kartaSekce}
+        {schvaleny && (
+          <section className="s-sekce">
+            <h2>Plán, který pacient teď vidí</h2>
+            <p className="s-pozn">
+              Schváleno {kratce(schvaleny.schvaleno_at)}
+              {schvaleny.schvalil ? ` (${schvaleny.schvalil})` : ''}. U věty vidíte, jestli jí pacient rozumí, a odkud v kartě je.
+            </p>
+            {planPoOblastech(schvaleny, true)}
+          </section>
+        )}
         <div className="s-nahled-tlacitka">
           <a href={zpet} className="s-btn">
-            Upravit znovu
+            {zmenyKarty ? 'Upravit znovu' : 'Upravit kartu'}
           </a>
           <a href="#/" className="s-btn s-btn-primary">
             Hotovo
@@ -327,7 +472,6 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
   const pripravuji = dite ? koncept.vety.filter((v) => !v.detsky_stav).length : 0;
   const { pridane, zmenene, zmizi } = porovnej(koncept, schvaleny);
   const pocet = pridane.length + zmenene.length + zmizi.length;
-  const oblast = (o) => t(`oblast.${o}`);
 
   return (
     <>
@@ -356,7 +500,7 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
         {zmenyProPacienta.length ? (
           <ul className="s-nahled-zmeny">
             {zmenyProPacienta.map((v) => (
-              <Veta key={v.id} veta={v} onZmena={nacti} dite={Boolean(dite)} />
+              <Veta key={v.id} veta={v} onZmena={nacti} dite={Boolean(dite)} pacientId={id} />
             ))}
           </ul>
         ) : (
@@ -405,20 +549,7 @@ export default function Nahled({ id, novy = false, zmenyKarty = null, onPoslano 
         <summary>
           <h2>Celý nový plán, jak ho pacient uvidí</h2>
         </summary>
-        {OBLASTI.map((o) => {
-          const vety = koncept.vety.filter((v) => v.oblast === o);
-          if (!vety.length) return null;
-          return (
-            <div key={o} className="s-nahled-oblast">
-              <h3>{oblast(o)}</h3>
-              <ul>
-                {vety.map((v) => (
-                  <Veta key={v.id} veta={v} onZmena={nacti} dite={Boolean(dite)} />
-                ))}
-              </ul>
-            </div>
-          );
-        })}
+        {planPoOblastech(koncept, false)}
       </details>
 
       <div className="s-ulozit">

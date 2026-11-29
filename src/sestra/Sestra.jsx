@@ -6,7 +6,8 @@
 //   #/kod/{id}      kód pro tablet (6 číslic, 30 minut, jde vygenerovat znovu)
 //   #/udaj/{id}     nový údaj (živá změna od garanta)
 //   #/leky/{id}     léky: sestra odškrtává, že si je pacient vzal (tablet jen ukazuje)
-//   #/nahled/{id}   náhled změn → Poslat pacientovi (až pak je pacient uvidí); /novy = pak kód
+//   #/nahled/{id}   náhled změn → Poslat pacientovi (až pak je pacient uvidí); /novy = pak kód.
+//                   Bez změn: plán, který pacient vidí (Rozumí / Nerozumí u vět, „Odkud to je“)
 //   #/prehled       přehled oddělení: upozornění, jídlo a pití, další výkon, seřazeno podle naléhavosti
 //   #/historie/{id} historie změn (auditní stopa): kdo co kdy, u opravy věty text před a po
 //
@@ -301,14 +302,22 @@ function Otaznik({ pacient, aktivni, polozky, onZmena }) {
                     <p>„{v.veta_text}“</p>
                     <div className="s-nerozumi-radek">
                       <small>od {hodiny.format(new Date(v.vytvoreno_at))}</small>
-                      <button type="button" className="s-btn s-btn-sm" onClick={() => upravitVetu(pacient.id, v.veta_id)}>
-                        Upravit v kartě
-                      </button>
+                      <span className="s-nerozumi-tlacitka">
+                        <button type="button" className="s-btn s-btn-sm" onClick={() => upravitVetu(pacient.id, v.veta_id)}>
+                          Upravit v kartě
+                        </button>
+                        <button type="button" className="s-btn s-btn-sm s-btn-primary" disabled={busy === v.id} onClick={() => jduTam(v.id)}>
+                          {busy === v.id ? <><Hodiny /> Potvrzuji…</> : 'Vysvětleno'}
+                        </button>
+                      </span>
                     </div>
                   </li>
                 ))}
               </ul>
-              <p className="s-pozn">Zmizí, až pacient u věty dá „Rozumím“.</p>
+              <p className="s-pozn">Zmizí, až pacient u věty dá „Rozumím“, nebo když kliknete na „Vysvětleno“ (vysvětlili jste to osobně).</p>
+              <a href={`#/nahled/${pacient.id}`} className="s-btn s-btn-text">
+                Zobrazit celý plán s reakcemi
+              </a>
             </>
           )}
         </div>
@@ -410,7 +419,11 @@ function Tabulka({ pacienti, archiv, akce, nerozumi = {}, onZmena }) {
           const stav = STAV_PLANU[p.stav_planu] ?? STAV_PLANU.zadny;
           const up = p.upozorneni ?? {};
           return (
-            <tr key={p.id} className={up.je_mi_zle > 0 ? 's-radek-zle' : undefined}>
+            <tr
+              key={p.id}
+              // „Je mi špatně“ (červená) má přednost před „volá sestru / nerozumí“ (oranžová).
+              className={up.je_mi_zle > 0 ? 's-radek-zle' : up.zavolat_sestru > 0 || up.nerozumi > 0 ? 's-radek-nerozumi' : undefined}
+            >
               <td className="s-pokoj">{p.pokoj ?? '–'}</td>
               <td>
                 <strong>{p.jmeno}</strong>
@@ -424,8 +437,13 @@ function Tabulka({ pacienti, archiv, akce, nerozumi = {}, onZmena }) {
                 <td className="s-pozn">{kratce(p.archivovan_at)}</td>
               ) : (
                 <td>
-                  {p.stav_planu === 'ceka_na_schvaleni' ? (
-                    <a href={`#/nahled/${p.id}`} className={`s-stitek ${stav.tone} s-stitek-odkaz`}>
+                  {/* Čeká → náhled změn k odeslání; Schváleno → plán, který pacient vidí (reakce, odkud věty jsou) */}
+                  {p.stav_planu !== 'zadny' ? (
+                    <a
+                      href={`#/nahled/${p.id}`}
+                      className={`s-stitek ${stav.tone} s-stitek-odkaz`}
+                      title={p.stav_planu === 'schvaleno' ? 'Zobrazit plán, který pacient vidí' : 'Náhled a odeslání'}
+                    >
                       {stav.text}
                     </a>
                   ) : (

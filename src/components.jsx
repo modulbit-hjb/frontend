@@ -2,9 +2,14 @@
 // ikony oblastí a oblasti plánu v pořadí (Domů i Celý plán).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from './i18n/index.js';
-import { OBLASTI, nejiste, prvniVeta } from './plan.js';
+import { OBLASTI, druhZmeny, nejiste, prvniVeta } from './plan.js';
+import Prehravac from './Prehravac.jsx';
 
 export { nejiste };
+
+/** Štítek u věty, která je od minulého schváleného plánu nová nebo změněná (`zmena` z rozdel()). */
+export const StitekZmeny = ({ v }) =>
+  v.zmena ? <span className={`stitek-zmeny ${v.zmena}`}>{t(`zmeny.stitek.${v.zmena}`)}</span> : null;
 
 // „Co se změnilo“ po schválení nového plánu (Domů i Celý plán). Zmizí po „Rozumím“ až do
 // dalšího schválení; klíč je `schvaleno_at` plánu, takže odkliknutí platí na obou stránkách.
@@ -24,12 +29,19 @@ export function Zmeny({ zmeny, klic }) {
   return (
     <section className="zmeny" aria-labelledby="zmeny-nadpis">
       <h2 id="zmeny-nadpis">{t('zmeny.nadpis')}</h2>
+      {/* Přečíst jen změny (GET /api/pacient/hlas?oblast=zmena), ne celý plán. */}
+      <Prehravac id="zmeny" oblast="zmena" nazev={t('zmeny.nadpis')} polozky={zmeny.map((z) => ({ text: z.text, veta: z.id }))} />
       <ul>
-        {zmeny.map((z) => (
-          <li key={z.id ?? z.text}>
-            <Kratce v={z} />
-          </li>
-        ))}
+        {zmeny.map((z) => {
+          // Druh změny štítkem nahoře, pod ním krátce co (celý text po „Zobrazit více“).
+          const { druh, text } = druhZmeny(z);
+          return (
+            <li key={z.id ?? z.text} className={druh ? `zmena-${druh}` : undefined}>
+              {druh && <span className={`zmena-druh ${druh}`}>{t(`zmeny.druh.${druh}`)}</span>}
+              <Kratce v={{ ...z, text }} />
+            </li>
+          );
+        })}
       </ul>
       <button
         type="button"

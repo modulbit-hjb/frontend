@@ -710,7 +710,39 @@ html[data-kontrast='vysoky'] .den { box-shadow: none; }
   border-radius: var(--radius-sm);
 }
 .zmeny h2 { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); color: var(--rano-700); }
-.zmeny ul { justify-self: stretch; margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+.zmeny ul { justify-self: stretch; margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.zmeny > .prehravac { justify-self: stretch; }
+/* Jedna změna = štítek s druhem (Nově / Změna / Už neplatí) a pod ním krátce co */
+.zmeny li { display: grid; gap: 4px; justify-items: start; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--info-bg); color: var(--info-text); }
+.zmeny li > :not(.zmena-druh) { justify-self: stretch; }
+.zmeny li.zmena-konec { background: var(--bg); color: var(--text-muted); }
+.zmena-druh {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--info-border);
+  color: var(--info-text);
+  background: var(--surface);
+}
+.zmena-druh.konec { border-color: var(--control-border); color: var(--text-muted); }
+
+/* Štítek u věty, která je od minulého plánu nová / změněná (Celý plán: osa i řádky) */
+.stitek-zmeny {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--info-border);
+  background: var(--info-bg);
+  color: var(--info-text);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  line-height: 1.3;
+  vertical-align: 0.1em;
+}
+.osa-karta-hlavni > .stitek-zmeny { align-self: flex-start; margin: 0 0 -4px; }
 
 /* Celý plán: věta bez kolonky typu */
 

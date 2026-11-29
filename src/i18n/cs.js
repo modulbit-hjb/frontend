@@ -63,10 +63,10 @@ export default {
   'pozdrav.vecer': 'Dobrý večer',
   'pozdrav.noc': 'Dobrou noc',
   'domu.podnadpis': 'Tady je to nejdůležitější.',
-  'domu.celyPlan': 'Projít celý plán',
   'domu.poslechnout': 'Poslechněte si svůj plán',
   'dalsi.za': 'Za {kolik}',
   'prehled.nadpis': 'Na první pohled',
+  'predOperaci.nadpis': 'Před operací',
 
   // Potřebujete něco? (nespěchavé zavolání sestry na Domů)
   'zeptat.nadpis': 'Zeptejte se',
@@ -111,6 +111,11 @@ export default {
   'smi.ne': 'Nesmíte',
   'zmeny.nadpis': 'Co se změnilo',
   'zmeny.rozumim': 'Rozumím',
+  'zmeny.druh.nove': 'Nově',
+  'zmeny.druh.zmena': 'Změna',
+  'zmeny.druh.konec': 'Už neplatí',
+  'zmeny.stitek.nove': 'Nové',
+  'zmeny.stitek.zmena': 'Změněno',
 
   // Léky
   'lek.vezmete': 'Vezměte si',

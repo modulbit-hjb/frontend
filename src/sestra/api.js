@@ -68,6 +68,10 @@ export const odebratTablet = (id) => api(`/pacienti/${id}/parovani?kdo=${encodeU
 /** Koncept a schválený plán pacienta → { koncept, schvaleny }, věty mají `zdroje` (id údajů v kartě). */
 export const plany = (id) => api(`/pacienti/${id}/plany`);
 
+/** Údaj z karty, ze kterého věta vychází (`O01`, `U05`, `V01`, `P01`, `S01`…), nefiltrovaný, jen pro sestru.
+ *  → { id, typ, nazev, detail, … } přesně jak je v poslední verzi karty */
+export const nacistZdroj = (id, zdroj) => api(`/pacienti/${id}/zdroje/${encodeURIComponent(zdroj)}`);
+
 /** Co pacient právě vidí na tabletu (poslední schválený plán) → { meni_se, sim_cas, dalsi, vety } */
 export const planPacienta = (id) => api(`/pacienti/${id}/plan-pacienta`);
 

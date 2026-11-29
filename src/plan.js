@@ -69,9 +69,45 @@ const podleOd = (a, b) =>(a.od ?? '').localeCompare(b.od ?? ''); // bez `od` (pl
 /** Oblasti plánu v pevném pořadí (backend je posílá v tomhle pořadí). */
 export const OBLASTI = ['jidlo_piti', 'dieta', 'mobilita', 'operace', 'priprava', 'konzilia', 'odbery', 'ct_uzv', 'leky', 'vysledky'];
 
+// „Co se změnilo“: backend skládá věty `zmena` jako předponu + text věty plánu se stejnými zdroji
+// (backend internal/plan/zmeny.go). Druh změny ukážeme štítkem místo předpony.
+const PREDPONY_ZMEN = [
+  ['Nově: ', 'nove'],
+  ['Změna: ', 'zmena'],
+  ['Už neplatí: ', 'konec'],
+];
+
+/** Věta `zmena` → { druh: 'nove' | 'zmena' | 'konec' | null, text: text bez předpony }. */
+export function druhZmeny(z) {
+  const text = z.text ?? '';
+  for (const [predpona, druh] of PREDPONY_ZMEN) if (text.startsWith(predpona)) return { druh, text: text.slice(predpona.length) };
+  return { druh: null, text };
+}
+
+/**
+ * Které věty plánu jsou nové nebo změněné od minulého schváleného plánu → Map(id věty → 'nove' | 'zmena').
+ * Věta změny a věta plánu mají stejné `zdroje`; když jich je víc, rozhodne shodný text.
+ * Když sestra jednu z nich přepsala a shoda není jistá, věta zůstane bez štítku (nic nedomýšlíme).
+ */
+function zmeneneVety(vety) {
+  const klic = (v) => [...(v.zdroje ?? [])].sort().join(',');
+  const plan = vety.filter((v) => v.oblast !== 'zmena' && v.id);
+  const out = new Map();
+  for (const z of vety.filter((v) => v.oblast === 'zmena')) {
+    const { druh, text } = druhZmeny(z);
+    if (druh !== 'nove' && druh !== 'zmena') continue;
+    const kandidati = plan.filter((v) => klic(v) === klic(z));
+    const veta = kandidati.find((v) => v.text === text) ?? (kandidati.length === 1 ? kandidati[0] : null);
+    if (veta) out.set(veta.id, druh);
+  }
+  return out;
+}
+
 /** Rozdělí plán na části obrazovek. */
 export function rozdel(p) {
-  const vety = p?.vety ?? [];
+  const zmenene = zmeneneVety(p?.vety ?? []);
+  // Nové / změněné věty dostanou `zmena` (štítek „Nové“ / „Změněno“ v Celém plánu).
+  const vety = (p?.vety ?? []).map((v) => (zmenene.has(v.id) ? { ...v, zmena: zmenene.get(v.id) } : v));
   const v = (o) => vety.filter((x) => x.oblast === o);
   const [souhrn, ...pokyny] = v('jidlo_piti');
   // Léky: oblast `leky` + premedikace v `priprava` (věta s `lek`), seskupené podle `od`.

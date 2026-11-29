@@ -1,5 +1,5 @@
 // Stránka pro sestru (/sestra). Bez přihlášení – vědomé zjednodušení (mimo zadání).
-//   #/              pacienti: Kód pro tablet, Odebrat tablet, Upravit, Archivovat
+//   #/              pacienti: Kód pro tablet, Upravit (tužka), Nový údaj; pod ⋮ Odebrat tablet, Historie, Archivovat
 //   #/archiv        archivovaní pacienti: Obnovit (vrátí se se všemi verzemi karty)
 //   #/novy          přidat pacienta (JSON karta → formulář) → pak kód pro tablet
 //   #/upravit/{id}  upravit pacienta (uloží novou verzi karty)
@@ -12,7 +12,7 @@
 //
 // Archivovaného pacienta jde přidat znovu (stejná karta): vznikne nový pacient s verzí 1
 // a archivovaný zůstane v archivu. Obnovit ho pak nejde, dokud je aktivní ten nový.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { archivovat, nacistKartu, obnovit, odebratTablet, otevrenaUpozorneni, plany, seznamPacientu, vyridit } from './api.js';
 import { kratce } from '../cas.js';
 import NovyPacient from './NovyPacient.jsx';
@@ -317,6 +317,77 @@ function Otaznik({ pacient, aktivni, polozky, onZmena }) {
   );
 }
 
+// --- další akce pod ⋮ ------------------------------------------------------------
+
+/** Méně častá akce u pacienta pod třemi tečkami: Odebrat tablet (šedé, když tablet není spárovaný),
+ *  Historie, Archivovat. Zavře se klepnutím mimo, Escapem nebo po výběru. */
+function DalsiAkce({ pacient, onOdebrat, onArchivovat }) {
+  const [open, setOpen] = useState(false);
+  const obal = useRef(null);
+  const tlacitko = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const mimo = (e) => !obal.current?.contains(e.target) && setOpen(false);
+    const klavesa = (e) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      tlacitko.current?.focus();
+    };
+    document.addEventListener('pointerdown', mimo);
+    document.addEventListener('keydown', klavesa);
+    return () => {
+      document.removeEventListener('pointerdown', mimo);
+      document.removeEventListener('keydown', klavesa);
+    };
+  }, [open]);
+
+  const vyber = (fn) => () => {
+    setOpen(false);
+    fn();
+  };
+
+  return (
+    <span className="s-menu-obal" ref={obal}>
+      <button
+        ref={tlacitko}
+        type="button"
+        className="s-btn s-btn-sm s-btn-ikonove"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Další akce: ${pacient.jmeno}`}
+        title="Další akce"
+        onClick={() => setOpen(!open)}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="3" r="1.6" />
+          <circle cx="8" cy="8" r="1.6" />
+          <circle cx="8" cy="13" r="1.6" />
+        </svg>
+      </button>
+      {open && (
+        <div className="s-menu" role="menu" aria-label={`Další akce: ${pacient.jmeno}`}>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!(pacient.sparovano > 0)}
+            title={pacient.sparovano > 0 ? undefined : 'Pacient nemá spárovaný tablet'}
+            onClick={vyber(onOdebrat)}
+          >
+            Odebrat tablet
+          </button>
+          <a role="menuitem" href={`#/historie/${pacient.id}`} onClick={() => setOpen(false)}>
+            Historie
+          </a>
+          <button type="button" role="menuitem" onClick={vyber(onArchivovat)}>
+            Archivovat
+          </button>
+        </div>
+      )}
+    </span>
+  );
+}
+
 // --- tabulka pacientů (aktivní i archiv) ----------------------------------------
 
 function Tabulka({ pacienti, archiv, akce, nerozumi = {}, onZmena }) {
@@ -444,23 +515,16 @@ function Pacienti({ zprava, odeslano }) {
               <a href={`#/kod/${p.id}`} className="s-btn s-btn-sm">
                 Kód pro tablet
               </a>
-              {p.sparovano > 0 && (
-                <button type="button" className="s-btn s-btn-sm" onClick={() => setOdebirany(p)}>
-                  Odebrat tablet
-                </button>
-              )}
-              <a href={`#/upravit/${p.id}`} className="s-btn s-btn-sm">
-                Upravit
-              </a>
               <a href={`#/udaj/${p.id}`} className="s-btn s-btn-sm">
                 Nový údaj
               </a>
-              <a href={`#/historie/${p.id}`} className="s-btn s-btn-sm">
-                Historie
+              <a href={`#/upravit/${p.id}`} className="s-btn s-btn-sm s-btn-ikonove" aria-label={`Upravit: ${p.jmeno}`} title="Upravit">
+                {/* tužka (Feather Icons, MIT) */}
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="s-ikona-tah">
+                  <path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z" />
+                </svg>
               </a>
-              <button type="button" className="s-btn s-btn-sm" onClick={() => setArchivovany(p)}>
-                Archivovat
-              </button>
+              <DalsiAkce pacient={p} onOdebrat={() => setOdebirany(p)} onArchivovat={() => setArchivovany(p)} />
             </>
           )}
         />

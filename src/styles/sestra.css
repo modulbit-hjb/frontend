@@ -162,6 +162,45 @@
 .s-akce { white-space: nowrap; text-align: right; }
 @media (min-width: 1241px) { .s-tabulka td:nth-child(2) { min-width: 200px; } }
 .s-akce .s-btn { margin-left: 6px; }
+/* Akce jen s ikonou: Upravit (tužka) a ⋮ další akce */
+.s-btn-ikonove { width: 36px; padding: 0; justify-content: center; }
+.s-btn-ikonove svg { width: 18px; height: 18px; fill: currentColor; }
+.s-btn-ikonove svg.s-ikona-tah { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Menu pod ⋮ */
+.s-menu-obal { position: relative; display: inline-block; vertical-align: middle; }
+.s-akce .s-btn { vertical-align: middle; }
+.s-akce .s-menu-obal { margin-left: 6px; }
+.s-menu-obal .s-btn { margin-left: 0; }
+.s-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 180px;
+  display: grid;
+  padding: 6px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgb(20 18 63 / 0.18);
+}
+.s-menu > * {
+  display: block;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.s-menu > :hover:not(:disabled), .s-menu > :focus-visible { background: var(--ink-50); }
+.s-menu > :disabled { color: var(--text-muted); opacity: 0.55; cursor: not-allowed; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Kód pro tablet */
@@ -651,7 +690,7 @@ button.s-ikona:focus-visible { outline: 3px solid var(--focus-ring); outline-off
   .s-tabulka td { display: block; padding: 0; border: 0; min-width: 0; }
   .s-tabulka td.s-pokoj { width: auto; }
   .s-tabulka td.s-akce { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-  .s-akce .s-btn { margin: 0; }
+  .s-akce .s-btn, .s-akce .s-menu-obal { margin: 0; }
   .s-radek-zle { background: var(--lacneni-bg); box-shadow: inset 6px 0 0 var(--lacneni-border); }
   .s-radek-zle td:first-child { box-shadow: none; }
 }
@@ -741,7 +780,7 @@ button.s-ikona:focus-visible { outline: 3px solid var(--focus-ring); outline-off
   .s-tabulka td.s-pokoj { grid-column: 1; grid-row: 1 / span 4; width: auto; }
   .s-tabulka .s-stred, .s-stred .s-znacky { text-align: left; justify-content: flex-start; }
   .s-tabulka td.s-akce { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; text-align: left; padding-top: 4px; }
-  .s-akce .s-btn { margin: 0; }
+  .s-akce .s-btn, .s-akce .s-menu-obal { margin: 0; }
   .s-radek-zle { background: var(--lacneni-bg); box-shadow: inset 6px 0 0 var(--lacneni-border); }
   .s-radek-zle td:first-child { box-shadow: none; }
   .s-nerozumi-panel { left: 0; transform: none; width: min(380px, calc(100vw - 48px)); }

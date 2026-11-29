@@ -52,7 +52,7 @@ function zaKolik(iso, ted) {
   if (!(min > 0) || min >= 48 * 60) return null;
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
+  return t(h ? (m ? 'dalsi.hmin' : 'dalsi.h') : 'dalsi.min', { h, m });
 }
 
 // Na první pohled: oblasti, které nemají vlastní blok na Domů (jídlo, dieta a léky ano).

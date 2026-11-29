@@ -65,6 +65,9 @@ export default {
   'domu.podnadpis': 'Tady je to nejdůležitější.',
   'domu.poslechnout': 'Poslechněte si svůj plán',
   'dalsi.za': 'Za {kolik}',
+  'dalsi.hmin': '{h} h {m} min',
+  'dalsi.h': '{h} h',
+  'dalsi.min': '{m} min',
   'prehled.nadpis': 'Na první pohled',
   'predOperaci.nadpis': 'Před operací',
 

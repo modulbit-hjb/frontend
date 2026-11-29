@@ -8,7 +8,6 @@
 //    věta po větě, se zvýrazněním čtené věty. Chrome na Linuxu ale často nemá žádný hlas.
 // 3. Když selže i to: `chyba` = id přehrávače, ten ukáže „Tento tablet neumí číst nahlas“.
 import { useSyncExternalStore } from 'react';
-import { localeOf } from './i18n/index.js';
 import { HLAS_VOLBY, nastav, nastaveni } from './nastaveni.js';
 import { rucne } from './automatika.js';
 
@@ -161,7 +160,8 @@ function rekni(i, cislo) {
   if (!polozka) return zastav(); // dočteno
   zmen({ index: i });
   const u = new SpeechSynthesisUtterance(polozka.text);
-  const locale = localeOf();
+  // Čtou se jen věty plánu z backendu a ty jsou vždy česky – i když je appka v jiném jazyce.
+  const locale = 'cs-CZ';
   u.lang = locale;
   const hlas = hlasPro(locale);
   if (hlas) u.voice = hlas;

@@ -1,10 +1,20 @@
 // Plán z backendu (GET /api/pacient/plan) → obrazovky tabletu. Podle ../backend/FRONTEND.md.
 // Tablet nic nedomýšlí: ukazuje `text` věty, barví podle `stav` a řadí podle `cas` / `od`.
 
+import { localeOf } from './i18n/index.js';
+
 const TZ = 'Europe/Prague';
 const fmtCas = new Intl.DateTimeFormat('cs-CZ', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
 const fmtDen = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
-const fmtDatum = new Intl.DateTimeFormat('cs-CZ', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'numeric' });
+// Den v týdnu v jazyce tabletu („pondělí“ / „Monday“ / „понеділок“).
+const fmtDatumy = {};
+const fmtDatum = {
+  format: (d) => {
+    const loc = localeOf();
+    fmtDatumy[loc] ??= new Intl.DateTimeFormat(loc, { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'numeric' });
+    return fmtDatumy[loc].format(d);
+  },
+};
 
 /** „7:30“ */
 export const cas = (iso) => (iso ? fmtCas.format(new Date(iso)) : null);

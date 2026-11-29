@@ -4,7 +4,7 @@
 // Použití:  import { t } from '../i18n/index.js';   <h2>{t('menu.leky')}</h2>
 //           t('hlavicka.pokoj', { cislo: 9 })  →  "pokoj 9"
 //
-// Zatím je přeložená jen čeština. Když text v jazyce chybí, použije se čeština.
+// Přeložená je čeština, angličtina a ukrajinština. Když text v jazyce chybí, použije se čeština.
 // Texty plánu se nepřekládají – přijdou z backendu (z karty pacienta).
 import { useSyncExternalStore } from 'react';
 import cs from './cs.js';
@@ -15,8 +15,8 @@ import csDite from './cs-dite.js';
 /** Nabízené jazyky. name = název v tom jazyce (aby ho každý poznal). hotovo = je přeložený. */
 export const LANGUAGES = [
   { key: 'cs', name: 'Čeština', locale: 'cs-CZ', hotovo: true },
-  { key: 'en', name: 'English', locale: 'en-GB', hotovo: false },
-  { key: 'uk', name: 'Українська', locale: 'uk-UA', hotovo: false },
+  { key: 'en', name: 'English', locale: 'en-GB', hotovo: true },
+  { key: 'uk', name: 'Українська', locale: 'uk-UA', hotovo: true },
 ];
 
 const DICTS = { cs, en, uk };

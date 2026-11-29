@@ -1,6 +1,7 @@
 // Celý plán v dětském režimu („Celý můj den“, src/App.jsx místo CelyPlan.jsx): stejná cesta dne jako
-// v Můj den, jen rozšířená (src/CestaDne.jsx `rozsirena`): u Polštíka co platí teď, pak věci s časem,
-// na konci co ještě nevíme; u každé zastávky celá věta a Rozumím / Nerozumím (hvězdička).
+// v Můj den, jen rozšířená (src/CestaDne.jsx `rozsirena`): u Polštíka co je teď (okno ±2 h), pak věci
+// s časem, na konci co ještě nevíme; u každé zastávky krátký název, celá věta po „Zobrazit více“
+// a Rozumím / Nerozumím (hvězdička). Pod cestou Výsledky a Co už máš za sebou (src/Ted.jsx).
 // Texty vět jsou od backendu (schválený dětský text).
 import { t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
@@ -9,6 +10,7 @@ import { Zmeny, nahlasPlanu, oblastiPlanu } from '../components.jsx';
 import Prehravac from '../Prehravac.jsx';
 import { PolstikRika } from '../Polstik.jsx';
 import CestaDne, { useCilCesty } from '../CestaDne.jsx';
+import { Probehlo, Vysledky } from '../Ted.jsx';
 
 const HVEZDA = 'M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z';
 
@@ -56,6 +58,10 @@ export default function CelyPlanDite() {
       <Zmeny zmeny={p.zmeny} klic={plan?.schvaleno_at ?? ''} />
 
       <CestaDne p={p} ted={ted} dite rozsirena jeNocTed={noc(ted)} />
+
+      <Vysledky p={p} ted={ted} />
+
+      <Probehlo p={p} ted={ted} />
     </>
   );
 }

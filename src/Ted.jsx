@@ -1,4 +1,5 @@
-// Seznamy na Celém plánu dospělého (src/pages/CelyPlan.jsx):
+// Seznamy na Celém plánu dospělého (src/pages/CelyPlan.jsx), Výsledky a Co už proběhlo i u dítěte
+// (src/pages/CelyPlanDite.jsx):
 //  - Teď: stav jídla (lačnění je bezpečnostní údaj, vždy nahoře) a všechno, co platí v okně ±2 h
 //    kolem „teď“ pacienta (src/plan.js TED_OKNO_MS, jeTed), kromě výsledků,
 //  - Výsledky: všechny výsledky, nejnovější nahoře, co ještě nevíme na konci,

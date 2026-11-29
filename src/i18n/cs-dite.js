@@ -48,6 +48,7 @@ export default {
   'plan.title': 'Celý můj den',
   'plan.subtitle': 'Všechno, co tě čeká, krok za krokem.',
   'plan.pokrok': 'Rozumíš {n} z {celkem}',
+  'plan.probehlo': 'Co už máš za sebou',
   'oblast.konzilia': 'Kdo za tebou přijde',
   'oblast.odbery': 'Odběry',
   'settings.subtitle': 'Uprav si tablet, jak ti to vyhovuje.',

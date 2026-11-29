@@ -1402,6 +1402,8 @@ html[data-dite] .hlavicka { border-bottom-color: transparent; }
 .hlavicka-polstik { width: 44px; margin-right: auto; margin-left: -4px; }
 
 .dite-nadpis { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); line-height: 1.15; color: var(--rano-800); }
+/* Výsledky a Co už máš za sebou (src/Ted.jsx) v dětském Celém plánu: nadpis jako ostatní dětské */
+html[data-dite] .ted-nadpis { color: var(--rano-800); }
 .dite-nadpis-maly { font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-body); }
 
 .dite-upozorneni .polstik-bublina { border-color: var(--pozor-border); background: var(--pozor-bg); color: var(--pozor-text); font-weight: 700; }

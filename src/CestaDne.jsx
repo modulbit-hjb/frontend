@@ -1,14 +1,15 @@
 // Cesta dne: klikatá cestička od „teď“ přes zastávky s časem (cas / od) až k cíli, mezi dny pruh
 // s měsícem. Použití:
 //   - dětské Můj den (src/pages/DomuDite.jsx): krátká, jen věci s časem, s Polštíkem,
-//   - Celý plán dospělého (src/pages/CelyPlan.jsx, bez Polštíka) i dítěte (src/pages/CelyPlanDite.jsx): `rozsirena` = všechny věty plánu na cestě
-//     (co platí teď u Polštíka, pak věci s časem, na konci co ještě nevíme), u každé celá věta
-//     a Rozumím / Nerozumím.
+//   - dětský Celý plán (src/pages/CelyPlanDite.jsx): `rozsirena` = u Polštíka co je teď (okno ±2 h,
+//     src/plan.js jeTed), pak věci s časem, na konci co ještě nevíme; u každé krátký název (celá
+//     věta po „Zobrazit více“) a Rozumím / Nerozumím. Výsledky a co už proběhlo tu nejsou, mají
+//     vlastní bloky pod cestou (src/Ted.jsx).
 // Ukazuje věty, jak přišly z backendu, jen je řadí podle času.
 import { useEffect } from 'react';
 import { t } from './i18n/index.js';
-import { cas, den, prvniVeta } from './plan.js';
-import { Ikona, IKONY_OBLASTI, cilKarty, nejiste, nevimeText } from './components.jsx';
+import { cas, den, jeTed, prvniVeta } from './plan.js';
+import { Ikona, IKONY_OBLASTI, Vice, cilKarty, nejiste, nevimeText } from './components.jsx';
 import Polstik from './Polstik.jsx';
 import Reakce from './Reakce.jsx';
 
@@ -60,8 +61,10 @@ function Zastavka({ v, strana, onZastavka }) {
   );
 }
 
-/** Rozšířená zastávka: ikona, kdy (čas / „Teď“ / „? Ještě nevíme“), oblast, celá věta, Rozumím / Nerozumím. */
+/** Rozšířená zastávka: ikona, kdy (čas / „Teď“ / „? Ještě nevíme“), oblast, krátký název (celá věta
+ *  po „Zobrazit více“), Rozumím / Nerozumím. */
 function VelkaZastavka({ v, strana, kdy }) {
+  const kratky = v.nazev ?? prvniVeta(v.text);
   return (
     <li className={`zastavka velka ${strana} ${ton(v)} ${v.reakce === 'rozumim' ? 'rozumi' : ''}`} id={v.id ? `veta-${v.id}` : undefined}>
       <div className="zastavka-karta">
@@ -86,7 +89,13 @@ function VelkaZastavka({ v, strana, kdy }) {
             </svg>
           )}
         </div>
-        <p className="zastavka-veta">{v.text}</p>
+        {kratky === v.text ? (
+          <p className="zastavka-veta">{v.text}</p>
+        ) : (
+          <Vice skryte nahled={<p className="zastavka-veta">{kratky}</p>}>
+            {v.text}
+          </Vice>
+        )}
         {v.id && <Reakce veta={v} />}
       </div>
     </li>
@@ -115,9 +124,15 @@ const Predel = ({ children, mesic = false, nevime = false }) => (
  */
 export default function CestaDne({ p, ted, dite = false, jeNocTed = false, rozsirena = false, onZastavka }) {
   const tedMs = Date.parse(ted ?? '') || Date.now();
-  const budouci = (rozsirena ? p.vse.filter((v) => kdyMs(v) > tedMs && !nejiste(v)).sort((a, b) => kdyMs(a) - kdyMs(b)) : zastavkyCesty(p, tedMs));
-  const tedPlati = rozsirena ? p.vse.filter((v) => !(kdyMs(v) > tedMs) && !nejiste(v)) : [];
-  const nevime = rozsirena ? p.vse.filter(nejiste) : [];
+  // Rozšířená: bez výsledků (vlastní blok); u Polštíka co je teď (±2 h), pak co přijde později.
+  const naCeste = p.vse.filter((v) => v.oblast !== 'vysledky');
+  const budouci = rozsirena
+    ? naCeste.filter((v) => kdyMs(v) > tedMs && !nejiste(v) && !jeTed(v, tedMs)).sort((a, b) => kdyMs(a) - kdyMs(b))
+    : zastavkyCesty(p, tedMs);
+  const tedPlati = rozsirena
+    ? naCeste.filter((v) => jeTed(v, tedMs)).sort((a, b) => (kdyMs(a) || 0) - (kdyMs(b) || 0))
+    : [];
+  const nevime = rozsirena ? naCeste.filter(nejiste) : [];
 
   let strana = 0;
   const dalsiStrana = () => (strana++ % 2 ? 'vpravo' : 'vlevo');
@@ -128,7 +143,7 @@ export default function CestaDne({ p, ted, dite = false, jeNocTed = false, rozsi
       <Zastavka key={v.id ?? v.text} v={v} strana={dalsiStrana()} onZastavka={onZastavka} />
     );
 
-  const polozky = tedPlati.map((v) => zastavka(v, { text: t('cesta.platiTed') }));
+  const polozky = tedPlati.map((v) => zastavka(v, { text: kdyMs(v) > tedMs ? cas(v.cas ?? v.od) : t('cesta.platiTed') }));
   let minulyDen = den(ted, ted);
   budouci.forEach((v) => {
     const iso = v.cas ?? v.od;

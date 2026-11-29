@@ -14,7 +14,8 @@ export const demoPlan = {
   sim_cas: demoJa.sim_cas,
   dalsi: 'op',
   vety: [
-    v('z1', 'zmena', null, 'Nově: Od 21:00 nový lék Zolpidem 10 mg (ústy): při potřebě na spaní, nejpozději ve 22:00.'),
+    // Jako z backendu: předpona + text věty plánu se stejnými zdroji (tablet z toho pozná štítek „Nové“ u l1).
+    v('z1', 'zmena', null, 'Nově: Nový lék Zolpidem 10 mg (ústy): při potřebě na spaní, nejpozději ve 22:00. Je na: spánek před operací.', { zdroje: ['O09'], nazev: 'Zolpidem 10 mg' }),
     v('j0', 'jidlo_piti', 'ano', 'Smíte jíst podle své diety: Racionální (běžná).', { kdy: '2026-11-23T13:00:00+01:00' }),
     v('j1', 'jidlo_piti', 'ne', 'Od půlnoci (v úterý 24. 11. od 0:00): Nejíst od půlnoci. Od 24:00 bez tuhé stravy. Tekutiny smí do 24. 11. do 5:00.', {
       od: '2026-11-24T00:00:00+01:00', nazev: 'Nejíst od půlnoci', duvod: 'Operace v celkové anestezii.',
@@ -34,7 +35,7 @@ export const demoPlan = {
       lek: { cesta: 'ústy', davkovani: 'jednorázově zítra v 6:30 s douškem vody', ucel: 'zklidnění před operací', duvod_stavu: null, novy: true }, vzato: false,
     }),
     v('l1', 'leky', 'ano', 'Nový lék Zolpidem 10 mg (ústy): při potřebě na spaní, nejpozději ve 22:00. Je na: spánek před operací.', {
-      do: '2026-11-23T22:00:00+01:00', kdy: '2026-11-23T21:00:00+01:00', nazev: 'Zolpidem 10 mg',
+      zdroje: ['O09'], do: '2026-11-23T22:00:00+01:00', kdy: '2026-11-23T21:00:00+01:00', nazev: 'Zolpidem 10 mg',
       lek: { cesta: 'ústy', davkovani: 'při potřebě na spaní, nejpozději ve 22:00', ucel: 'spánek před operací', duvod_stavu: null, novy: true }, vzato: false,
     }),
     v('l2', 'leky', 'ano', 'Lék Metoprolol 50 mg (ústy): 1 tableta ráno. Užívat i v den operace — ráno v 6:00 s douškem vody. Je na: krevní tlak a srdeční rytmus.', {

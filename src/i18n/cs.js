@@ -94,6 +94,11 @@ export default {
   'smi.ne': 'Nesmíte',
   'zmeny.nadpis': 'Co se změnilo',
   'zmeny.rozumim': 'Rozumím',
+  'zmeny.druh.nove': 'Nově',
+  'zmeny.druh.zmena': 'Změna',
+  'zmeny.druh.konec': 'Už neplatí',
+  'zmeny.stitek.nove': 'Nové',
+  'zmeny.stitek.zmena': 'Změněno',
 
   // Léky
   'lek.vezmete': 'Vezměte si',

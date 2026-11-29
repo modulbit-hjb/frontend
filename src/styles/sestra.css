@@ -927,3 +927,35 @@ details.s-dite > summary .s-dite-stitky { margin-top: 2px; }
   .s-prehled .s-radek-zle td { background: none; }
   .s-prehled .s-radek-zle td:first-child { box-shadow: none; }
 }
+
+/* Pacient volá sestru nebo něčemu nerozumí: oranžový řádek („Je mi špatně“ má červený a přednost) */
+.s-radek-nerozumi td { background: var(--pozor-bg); }
+.s-radek-nerozumi td:first-child { box-shadow: inset 6px 0 0 var(--pozor-border); }
+@media (max-width: 1240px) {
+  .s-radek-nerozumi { background: var(--pozor-bg); box-shadow: inset 6px 0 0 var(--pozor-border); }
+  .s-radek-nerozumi td { background: none; }
+  .s-radek-nerozumi td:first-child { box-shadow: none; }
+}
+.s-nerozumi-tlacitka { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+
+/* Náhled / plán pacienta: reakce pacienta a „Odkud to je“ pod větou */
+.s-nahled-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.s-nahled-meta:empty { display: none; }
+.s-zdroj-btn { font-size: 0.9rem; color: var(--text-muted); }
+.s-nahled-veta.rozumi { border-color: var(--ok-border); box-shadow: inset 4px 0 0 var(--ok-border); }
+.s-nahled-veta.nerozumi { border-color: var(--pozor-border); background: var(--pozor-bg); box-shadow: inset 4px 0 0 var(--pozor-border); }
+.s-zdroj { grid-column: 1 / -1; flex-basis: 100%; display: grid; gap: 8px; }
+.s-zdroj-udaj { display: grid; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--ink-50); color: var(--ink-900); font-size: 0.9rem; }
+.s-zdroj-id { font-family: var(--font-brand); }
+.s-zdroj-udaj dl { margin: 0; display: grid; gap: 2px; }
+.s-zdroj-udaj dl > div { display: grid; grid-template-columns: minmax(120px, 30%) 1fr; gap: 8px; }
+.s-zdroj-udaj dt { color: var(--ink-700); }
+.s-zdroj-udaj dd { margin: 0; overflow-wrap: anywhere; }
+.s-zdroj-nadpis { margin: 4px 0 0; font-weight: 700; }
+.s-zdroj-historie { margin: 0; padding-left: 1.2em; display: grid; gap: 2px; }
+.s-zdroj-udaj pre { margin: 4px 0 0; max-height: 240px; overflow: auto; font-size: 0.8rem; white-space: pre-wrap; }
+@media (max-width: 640px) { .s-zdroj-udaj dl > div { grid-template-columns: 1fr; gap: 0; } }
+/* Na tabletu jsou ikony u pravého okraje: panel zarovnat doprava, ať nevyjede mimo obrazovku */
+@media (min-width: 641px) and (max-width: 1240px) {
+  .s-nerozumi-panel { left: auto; right: 0; transform: none; }
+}

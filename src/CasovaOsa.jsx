@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from './i18n/index.js';
 import { cas, den, jeTed, prvniVeta } from './plan.js';
-import { Ikona, IKONY_OBLASTI, cilKarty, nejiste, nevimeText, useJednoOtevrene } from './components.jsx';
+import { Ikona, IKONY_OBLASTI, StitekZmeny, cilKarty, nejiste, nevimeText, useJednoOtevrene } from './components.jsx';
 import Reakce from './Reakce.jsx';
 
 const ms = (iso) => Date.parse(iso ?? '');
@@ -73,6 +73,7 @@ function Karta({ v, kdy, druh }) {
             <span className="osa-oblast">{t(`oblast.${v.oblast}`)}</span>
           </span>
         </div>
+        <StitekZmeny v={v} />
         <p className="osa-veta">{kratky}</p>
         {detail && (
           <button type="button" className="vice-btn" aria-expanded={open} onClick={prepni}>

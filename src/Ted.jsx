@@ -8,7 +8,7 @@
 // po „Zobrazit více“.
 import { t } from './i18n/index.js';
 import { cas, den, jeTed, nejiste, prvniVeta } from './plan.js';
-import { PruhJidla, Vice, Znacka, smi } from './components.jsx';
+import { PruhJidla, StitekZmeny, Vice, Znacka, smi } from './components.jsx';
 import Reakce from './Reakce.jsx';
 
 /** „Zítra 6:30“ / „6:30“ (dnes). */
@@ -41,6 +41,7 @@ function Radek({ v, ted, tedMs, probehlo = false }) {
         nahled={
           <p className="radek-hlava">
             <span className="radek-nazev">
+              <StitekZmeny v={v} />
               {v.oblast === 'dieta' ? `${t('oblast.dieta')}: ${kratky}` : kratky}
               {kdyText && <span className="ted-cas"> {kdyText}</span>}
             </span>

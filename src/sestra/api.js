@@ -61,6 +61,10 @@ export const seznamPacientu = ({ archiv = false } = {}) => api(`/pacienti${archi
  *  → { kod, plati_do } */
 export const vytvoritKod = (id) => api(`/pacienti/${id}/parovaci-kod`, { metoda: 'POST', telo: KDO() });
 
+/** Odebere tablet: zruší všechna přihlášení tabletu i nepoužité kódy. Tablet pak ukáže „Zadejte kód“.
+ *  → { zruseno_session } */
+export const odebratTablet = (id) => api(`/pacienti/${id}/parovani?kdo=${encodeURIComponent(kdo())}`, { metoda: 'DELETE' });
+
 /** Koncept a schválený plán pacienta → { koncept, schvaleny }, věty mají `zdroje` (id údajů v kartě). */
 export const plany = (id) => api(`/pacienti/${id}/plany`);
 

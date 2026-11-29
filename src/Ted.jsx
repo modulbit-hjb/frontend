@@ -1,7 +1,8 @@
-// Bloky nahoře na Celém plánu dospělého (src/pages/CelyPlan.jsx):
+// Seznamy na Celém plánu dospělého (src/pages/CelyPlan.jsx):
 //  - Teď: stav jídla (lačnění je bezpečnostní údaj, vždy nahoře) a všechno, co platí v okně ±2 h
 //    kolem „teď“ pacienta (src/plan.js TED_OKNO_MS, jeTed), kromě výsledků,
-//  - Výsledky: všechny výsledky, nejnovější nahoře, co ještě nevíme na konci.
+//  - Výsledky: všechny výsledky, nejnovější nahoře, co ještě nevíme na konci,
+//  - Co už proběhlo (dole pod osou): co skončilo dřív než okno Teď, nejnovější nahoře.
 // Každá věta je jeden řádek: značka, krátký název, šedě kdy; celý text a Rozumím / Nerozumím
 // po „Zobrazit více“.
 import { t } from './i18n/index.js';
@@ -15,14 +16,16 @@ function kdyKratce(iso, ted) {
   return `${d === 'dnes' ? '' : `${d === 'zitra' ? t('den.zitra') : d} `}${cas(iso)}`;
 }
 
-function Radek({ v, ted, tedMs }) {
+function Radek({ v, ted, tedMs, probehlo = false }) {
   const hotovo = v.vzato === true;
   const ano = hotovo ? true : smi(v.stav);
   const lek = v.oblast === 'leky' || v.lek;
   const kdy = v.cas ?? v.od;
-  // Šedě vedle názvu: u výsledku kdy je, jinak kdy to začne, jinak do kdy to platí.
+  // Šedě vedle názvu: u výsledku kdy je, u proběhlého kdy to bylo, jinak kdy to začne,
+  // jinak do kdy to platí.
   const kdyText =
     v.oblast === 'vysledky' ? v.kdy && kdyKratce(v.kdy, ted)
+    : probehlo ? (v.kdy ?? v.cas ?? v.do) && kdyKratce(v.kdy ?? v.cas ?? v.do, ted)
     : kdy && Date.parse(kdy) > tedMs ? kdyKratce(kdy, ted)
     : v.do ? t('cas.do', { cas: kdyKratce(v.do, ted).toLowerCase() })
     : null;
@@ -92,6 +95,31 @@ export function Vysledky({ p, ted }) {
       <ul className="ted-seznam">
         {vety.map((v) => (
           <Radek key={v.id ?? v.text} v={v} ted={ted} tedMs={tedMs} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * Co už proběhlo: věty, které nejsou teď (okno ±2 h), nezačnou později a víme o nich (bez výsledků,
+ * ty mají vlastní blok). Nejnovější nahoře. Bez nich se blok neukáže.
+ */
+export function Probehlo({ p, ted }) {
+  const tedMs = Date.parse(ted ?? '') || Date.now();
+  const kdy = (v) => Date.parse(v.kdy ?? v.cas ?? v.do ?? '') || 0;
+  const vety = p.vse
+    .filter((v) => v.oblast !== 'vysledky' && !nejiste(v) && !jeTed(v, tedMs) && !(Date.parse(v.cas ?? v.od ?? '') > tedMs))
+    .sort((a, b) => kdy(b) - kdy(a));
+  if (!vety.length) return null;
+  return (
+    <section className="ted probehlo" aria-labelledby="probehlo-nadpis">
+      <h2 id="probehlo-nadpis" className="ted-nadpis">
+        {t('plan.probehlo')}
+      </h2>
+      <ul className="ted-seznam">
+        {vety.map((v) => (
+          <Radek key={v.id ?? v.text} v={v} ted={ted} tedMs={tedMs} probehlo />
         ))}
       </ul>
     </section>

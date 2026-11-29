@@ -1,7 +1,7 @@
 // Časová osa (Celý plán dospělého, src/pages/CelyPlan.jsx): karty vět vedle sebe ve vodorovném pásu,
 // seřazené podle času. Jen dopředu: značka „Teď“, co přijde (cas / od, mezi dny se přidá den k času)
 // a na konci co ještě nevíme. Co platí teď (okno ±2 h, src/plan.js jeTed) a výsledky jsou ve vlastních
-// blocích nad osou (src/Ted.jsx); co už proběhlo, se na Celém plánu neukazuje.
+// blocích nad osou, co už proběhlo, v bloku pod ní (src/Ted.jsx).
 // Pás se sám nastaví na „Teď“ a znovu, když se posune čas pacienta; šipkami jde listovat ručně.
 // Každá karta: ikona oblasti, kdy, krátký název (celá věta po „Zobrazit více“ do boku) a Rozumím / Nerozumím.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';

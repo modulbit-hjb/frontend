@@ -1,12 +1,13 @@
 // Celý plán (dospělý): nahoře Teď (src/Ted.jsx: stav jídla, lačnění je bezpečnostní údaj, a všechno,
 // co platí v okně ±2 h) a Výsledky, přečtení celého plánu nahlas a co se změnilo; pod tím časová osa
-// (src/CasovaOsa.jsx): jen co přijde, karty vedle sebe podle času, šipkami jde listovat.
+// (src/CasovaOsa.jsx): jen co přijde, karty vedle sebe podle času, šipkami jde listovat. Dole
+// Co už proběhlo (src/Ted.jsx).
 // U každé věty „Rozumím“ / „Nerozumím“ (src/Reakce.jsx: jednodušší vysvětlení, po 3. pokusu sestra).
 import { t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
 import { cas, den, prvniVeta, rozdel } from '../plan.js';
 import { Zmeny, nahlasPlanu, oblastiPlanu } from '../components.jsx';
-import Ted, { Vysledky } from '../Ted.jsx';
+import Ted, { Probehlo, Vysledky } from '../Ted.jsx';
 import Prehravac from '../Prehravac.jsx';
 import CasovaOsa from '../CasovaOsa.jsx';
 
@@ -47,6 +48,8 @@ export default function CelyPlan() {
       <Zmeny zmeny={p.zmeny} klic={plan?.schvaleno_at ?? ''} />
 
       <CasovaOsa p={p} ted={ted} />
+
+      <Probehlo p={p} ted={ted} />
     </>
   );
 }

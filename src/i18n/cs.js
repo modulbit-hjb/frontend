@@ -140,6 +140,7 @@ export default {
   'plan.title': 'Celý plán',
   'plan.subtitle': 'Všechno, co vás čeká.',
   'plan.oblasti': 'Všechno po oblastech',
+  'plan.probehlo': 'Co už proběhlo',
   'cesta.nadpis': 'Váš den',
   'cesta.ted': 'Teď',
   'cesta.platiTed': 'Platí teď',

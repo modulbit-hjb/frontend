@@ -227,5 +227,11 @@ export default {
   'zamek.nepodarilo': 'Nepodařilo se ověřit. Zkuste to znovu.',
   'zamek.nejde': 'Nejde to? Zadejte kód od sestry',
   'zamek.zpet': 'Zpět',
+  'zamek.popisPin': 'Zadejte svůj PIN, 4 čísla.',
+  'zamek.spatnyPin': 'Špatný PIN. Zbývají ještě {n} pokusy.',
+  'zamek.spatnyPinPosledni': 'Špatný PIN. Zbývá poslední pokus, pak bude potřeba nový kód od sestry.',
+  'zamek.zablokovano': 'PIN byl pětkrát špatně, tablet se odhlásil. Požádejte sestru o nový kód.',
+  'zamek.pinem': 'Odemknout PINem',
+  'zamek.klicem': 'Odemknout obličejem nebo otiskem',
   'lang.pripravujeme': 'připravujeme',
 };

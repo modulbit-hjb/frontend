@@ -18,10 +18,11 @@ async function api(cesta, { metoda = 'GET', telo } = {}) {
   } catch {
     throw Object.assign(new Error('offline'), { status: 0 });
   }
-  if (r.status === 401) throw new Nesparovano();
   const data = await r.json().catch(() => ({}));
+  // zablokovano: 5× špatný PIN při odemykání, backend tablet odpároval
+  if (r.status === 401) throw Object.assign(new Nesparovano(), { zablokovano: data.error === 'too many wrong PINs' });
   if (r.status === 403 && data.error === 'passkey required') throw new BezKlice();
-  if (!r.ok) throw Object.assign(new Error(data.error || r.statusText), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(data.error || r.statusText), { status: r.status, data });
   return data;
 }
 
@@ -40,6 +41,16 @@ export const klicUloz = (klic) => api('/pacient/passkey', { metoda: 'POST', telo
 
 /** PIN místo klíče (4 číslice, backend uloží jen hash) → { pin: true }. 400 = neplatný PIN. */
 export const nastavPin = (pin) => api('/pacient/pin', { metoda: 'POST', telo: { pin } });
+
+/** Odemknutí zamčeného tabletu klíčem: volby pro navigator.credentials.get() → { publicKey: {...} }. */
+export const odemknoutVolby = () => api('/pacient/odemknout/volby', { metoda: 'POST' });
+
+/** Podpis klíčem (PublicKeyCredential.toJSON()) → { odemceno: true }. 400 = ověření neprošlo. */
+export const odemknoutKlic = (podpis) => api('/pacient/odemknout/klic', { metoda: 'POST', telo: podpis });
+
+/** Odemknutí PINem → { odemceno: true }. 400 se `data.zbyva` = špatný PIN,
+ *  Nesparovano se `zablokovano` = 5× špatně, tablet je odpárovaný. */
+export const odemknoutPin = (pin) => api('/pacient/odemknout/pin', { metoda: 'POST', telo: { pin } });
 
 /** Poslední schválený plán → { meni_se, upozorneni?, schvaleno_at, sim_cas, dalsi, vety: [...] } */
 export const plan = () => api('/pacient/plan');

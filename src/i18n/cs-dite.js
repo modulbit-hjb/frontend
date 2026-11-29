@@ -27,7 +27,6 @@ export default {
   'jidlo.zeptejteSe': 'Zeptej se',
   'smi.ano': 'Můžeš',
   'smi.ne': 'Nesmíš',
-  'zeptejteSe': 'Když si nejsi jistý nebo jistá, zeptej se sestry.',
   'lek.vezmete': 'Dostaneš',
   'lek.neberte': 'Teď ne',
   'lek.zeptejteSe': 'Zeptej se sestry',

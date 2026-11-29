@@ -2,7 +2,9 @@
 // ikony oblastí a oblasti plánu v pořadí (Domů i Celý plán).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from './i18n/index.js';
-import { OBLASTI } from './plan.js';
+import { OBLASTI, nejiste, prvniVeta } from './plan.js';
+
+export { nejiste };
 
 // „Co se změnilo“ po schválení nového plánu (Domů i Celý plán). Zmizí po „Rozumím“ až do
 // dalšího schválení; klíč je `schvaleno_at` plánu, takže odkliknutí platí na obou stránkách.
@@ -25,7 +27,7 @@ export function Zmeny({ zmeny, klic }) {
       <ul>
         {zmeny.map((z) => (
           <li key={z.id ?? z.text}>
-            <Vice>{z.text}</Vice>
+            <Kratce v={z} />
           </li>
         ))}
       </ul>
@@ -64,13 +66,28 @@ export function Menu({ nadpis, stav, children }) {
   );
 }
 
+// Rozbalené je vždy jen jedno („Zobrazit více“ i karta na časové ose): otevření zavře to,
+// které bylo otevřené předtím. → [open, prepni]
+let zavritOtevrene = null;
+export function useJednoOtevrene() {
+  const [open, setOpen] = useState(false);
+  const zavrit = useRef(() => setOpen(false)).current;
+  useEffect(() => () => zavritOtevrene === zavrit && (zavritOtevrene = null), [zavrit]);
+  const prepni = () => {
+    if (!open && zavritOtevrene !== zavrit) zavritOtevrene?.();
+    zavritOtevrene = open ? null : zavrit;
+    setOpen(!open);
+  };
+  return [open, prepni];
+}
+
 /**
  * Dlouhý text zkrácený, zbytek pod „Zobrazit více“.
  *  - výchozí: text se ořízne na `radku` řádků; tlačítko jen když se opravdu nevejde,
  *  - `skryte`: text (`children`) je celý schovaný, vidět je jen `nahled` (např. název věty).
  */
 export function Vice({ skryte = false, nahled = null, radku = 2, className = '', children }) {
-  const [open, setOpen] = useState(false);
+  const [open, prepni] = useJednoOtevrene();
   const [dlouhy, setDlouhy] = useState(skryte);
   const ref = useRef(null);
 
@@ -93,12 +110,23 @@ export function Vice({ skryte = false, nahled = null, radku = 2, className = '',
         </div>
       )}
       {dlouhy && (
-        <button type="button" className="vice-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className="vice-btn" aria-expanded={open} onClick={prepni}>
           {t(open ? 'vice.mene' : 'vice.vice')}
           <span className={`vice-sipka ${open ? 'nahoru' : ''}`} aria-hidden="true" />
         </button>
       )}
     </div>
+  );
+}
+
+/** Věta na kartě: jen název (nebo první věta), celý text až po „Zobrazit více“. */
+export function Kratce({ v, className = '' }) {
+  const kratky = v.nazev ?? prvniVeta(v.text);
+  if (kratky === v.text) return <p className={className}>{v.text}</p>;
+  return (
+    <Vice skryte nahled={<p className={className}>{kratky}</p>}>
+      {v.text}
+    </Vice>
   );
 }
 
@@ -184,10 +212,10 @@ const IKONA_PRUHU = {
   false: `${HRNEK}M3 3l18 18`, // přeškrtnutý hrnek
   null: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 17h.01',
 };
-export function PruhJidla({ ano, detail, velky = false }) {
+export function PruhJidla({ ano, detail }) {
   const trida = ano === true ? 'ano' : ano === false ? 'ne' : 'nevim';
   return (
-    <span className={`pruh-jidla ${trida} ${velky ? 'velky' : ''}`}>
+    <span className={`pruh-jidla ${trida}`}>
       <svg className="pruh-ikona" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d={IKONA_PRUHU[ano]} />
       </svg>
@@ -218,11 +246,6 @@ export const Ikona = ({ d, className }) => (
   </svg>
 );
 
-/**
- * Věc, kterou ještě nevíme: stav `nevime` od backendu, nebo věta, která sama říká, že čas
- * zatím nevíme („Ultrazvuk: objednáno. Přesný čas zatím nevíme.“).
- */
-export const nejiste = (v) => v.stav === 'nevime' || /\bnevíme\b/i.test(v.text ?? '');
 
 /** Popisek k otazníku: „Ještě nevíme“ (jestli bude), nebo „Čas ještě nevíme“ (bude, ale nevíme kdy). */
 export const nevimeText = (v) => t(v.stav === 'nevime' ? 'stitek.nevime' : 'stitek.casNevime');

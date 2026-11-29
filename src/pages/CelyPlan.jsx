@@ -1,11 +1,12 @@
-// Celý plán (dospělý): nahoře stav jídla (lačnění je bezpečnostní údaj, vždy vidět), přečtení celého
-// plánu nahlas a co se změnilo; pod tím časová osa (src/CasovaOsa.jsx): karty vět vedle sebe podle
-// času, pás se sám nastaví na „Teď“, šipkami jde listovat. U každé karty celá věta a „Rozumím“ /
-// „Nerozumím“ (src/Reakce.jsx: jednodušší vysvětlení, po 3. pokusu „Zavolat sestru“).
+// Celý plán (dospělý): nahoře Teď (src/Ted.jsx: stav jídla, lačnění je bezpečnostní údaj, a všechno,
+// co platí v okně ±2 h), přečtení celého plánu nahlas a co se změnilo; pod tím časová osa
+// (src/CasovaOsa.jsx): co proběhlo a co přijde, karty vedle sebe podle času, šipkami jde listovat.
+// U každé věty „Rozumím“ / „Nerozumím“ (src/Reakce.jsx: jednodušší vysvětlení, po 3. pokusu sestra).
 import { t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
 import { cas, den, prvniVeta, rozdel } from '../plan.js';
-import { PruhJidla, Zmeny, nahlasPlanu, oblastiPlanu, smi } from '../components.jsx';
+import { Zmeny, nahlasPlanu, oblastiPlanu } from '../components.jsx';
+import Ted from '../Ted.jsx';
 import Prehravac from '../Prehravac.jsx';
 import CasovaOsa from '../CasovaOsa.jsx';
 
@@ -37,7 +38,7 @@ export default function CelyPlan() {
         </p>
       )}
 
-      {p.jidlo.souhrn && <PruhJidla ano={smi(p.jidlo.souhrn.stav)} detail={detailJidla} />}
+      <Ted p={p} ted={ted} detailJidla={detailJidla} />
 
       {nahlas.length > 0 && <Prehravac id="plan" nazev={t('plan.title')} polozky={nahlas} upozornit />}
 

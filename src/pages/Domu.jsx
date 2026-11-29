@@ -1,12 +1,13 @@
-// Domů: pozdrav + poslechnout plán → (plán se mění) → co se změnilo → další vás čeká (za kolik,
-// + co potom) → plán stravy (velký, vždy otevřený) → na první pohled (dlaždice oblastí, klepnutí
-// otevře kartu v Celém plánu) → léky → potřebujete něco (zavolat sestru) → odkaz na celý plán.
+// Domů: pozdrav + poslechnout plán → (plán se mění) → další vás čeká (za kolik, + co potom) → plán
+// stravy (malý: teď smíte / nesmíte, pod tím jeden řádek na pokyn) → co se změnilo → na první
+// pohled (dlaždice oblastí, klepnutí otevře kartu v Celém plánu) → léky → potřebujete něco
+// (zavolat sestru) → odkaz na celý plán. Všechno, co platí teď, je pohromadě v Celém plánu (src/Ted.jsx).
 // „Je mi špatně“ plave nad navigací na všech stránkách (src/JeMiSpatne.jsx).
 // Všechno z GET /api/pacient/plan (src/tablet.jsx). Text vět je od backendu, schválený sestrou.
 import { jeDite, t } from '../i18n/index.js';
 import { useTablet } from '../tablet.jsx';
 import { cas, den, hodina, jeNoc, prvniVeta, rozdel } from '../plan.js';
-import { Ikona, IKONY_OBLASTI, Lek, Menu, PruhJidla, Vice, Zmeny, cilKarty, nahlasPlanu, nejiste, nevimeText, oblastiPlanu, smi } from '../components.jsx';
+import { Ikona, IKONY_OBLASTI, Kratce, Lek, Menu, PruhJidla, Vice, Zmeny, cilKarty, nahlasPlanu, nejiste, nevimeText, oblastiPlanu, smi } from '../components.jsx';
 import Prehravac from '../Prehravac.jsx';
 import ZavolatSestru from '../ZavolatSestru.jsx';
 import Polstik, { PolstikRika } from '../Polstik.jsx';
@@ -61,7 +62,6 @@ function Dlazdice({ o, vety, tedMs, ted }) {
   const pozdeji = jiste.filter((v) => kdy(v) > tedMs).sort((a, b) => kdy(a) - kdy(b));
   const hlavni = pozdeji[0] ?? jiste[0] ?? vety[0];
   const sede = !jiste.length;
-  const dalsich = vety.length - 1;
   return (
     <li>
       <a className={`dlazdice ${sede ? 'nejiste' : ''}`} href="#/plan" onClick={() => (cilKarty.o = o)}>
@@ -81,7 +81,6 @@ function Dlazdice({ o, vety, tedMs, ted }) {
             prvniVeta(hlavni.text)
           )}
         </span>
-        {dalsich > 0 && <span className="dlazdice-vic">{t('prehled.dalsi', { n: dalsich })}</span>}
       </a>
     </li>
   );
@@ -94,17 +93,21 @@ export default function Domu() {
   const souhrnSmi = smi(p.jidlo.souhrn?.stav);
   const tedMs = Date.parse(ted ?? '') || Date.now();
 
-  // „Potom“: další věci s časem po té, co je v „Další vás čeká“ (bez jídla a diety, ty jsou níž).
+  const kdyMs = (v) => Date.parse(v.cas ?? v.od ?? '');
+  const dalsi = p.dalsi;
+
+  // „Potom“: věci s časem až po „Další vás čeká“ (ať pod 7:30 nestojí 6:30), bez jídla a diety.
   // Jen stav `ano` (proběhne / vezměte si): u `ne` by samotný název („Ramipril 5 mg“) zněl
   // jako pokyn vzít si lék, který se ve skutečnosti pozastavuje.
-  const kdyMs = (v) => Date.parse(v.cas ?? v.od ?? '');
+  const potomOd = dalsi ? kdyMs(dalsi) : tedMs;
   const potom = p.vse
-    .filter((v) => v !== p.dalsi && v.stav === 'ano' && v.oblast !== 'jidlo_piti' && v.oblast !== 'dieta' && kdyMs(v) > tedMs)
+    .filter((v) => v !== dalsi && v.stav === 'ano' && v.oblast !== 'jidlo_piti' && v.oblast !== 'dieta' && kdyMs(v) > potomOd)
     .sort((a, b) => kdyMs(a) - kdyMs(b))
     .slice(0, 3);
 
   // Léky, které sestra odškrtává: kolik už je vzato (jen věty s `vzato !== null`).
-  const kOdskrtnuti = p.skupinyLeku.flatMap((s) => s.vety).filter((v) => v.vzato !== null && v.vzato !== undefined);
+  const { skupinyLeku } = p;
+  const kOdskrtnuti = skupinyLeku.flatMap((s) => s.vety).filter((v) => v.vzato !== null && v.vzato !== undefined);
   const vzatoLeku = kOdskrtnuti.filter((v) => v.vzato).length;
 
   // Oblasti plánu (stejné pořadí jako Celý plán) → přehrávač celého plánu a dlaždice.
@@ -113,11 +116,11 @@ export default function Domu() {
   // Příprava k operaci bez premedikace (ta je v Lécích).
   const dlazdice = oblasti
     .filter(({ o }) => !BEZ_DLAZDICE.has(o))
-    .map(({ o, vety }) => ({ o, vety: o === 'priprava' ? vety.filter((v) => !v.lek) : vety }))
+    .map(({ o, vety }) => ({ o, vety: vety.filter((v) => !(o === 'priprava' && v.lek)) }))
     .filter(({ vety }) => vety.length);
-  const za = p.dalsi && zaKolik(p.dalsi.cas ?? p.dalsi.od, ted);
+  const za = dalsi && zaKolik(dalsi.cas ?? dalsi.od, ted);
 
-  // Pod velkým „Teď smíte / nesmíte“ text souhrnu, jen když neříká totéž („Teď nesmíte jíst.“).
+  // Pod „Teď smíte / nesmíte“ text souhrnu, jen když neříká totéž („Teď nesmíte jíst.“).
   const souhrnText = p.jidlo.souhrn?.text;
   const detailJidla = souhrnText && !/^teď\b/i.test(souhrnText) ? souhrnText : null;
 
@@ -135,7 +138,6 @@ export default function Domu() {
       ) : (
         <div className="pozdrav">
           <h1 className="nadpis">{pozdrav(ted)}</h1>
-          <p className="podnadpis">{t('domu.podnadpis')}</p>
         </div>
       )}
 
@@ -154,28 +156,21 @@ export default function Domu() {
         </p>
       )}
 
-      <Zmeny zmeny={p.zmeny} klic={plan?.schvaleno_at ?? ''} />
-
       {/* Sekce je vždy: událost s potvrzeným časem, jinak nejbližší věc z plánu, jinak „nic“. */}
       <section className="dalsi" aria-labelledby="dalsi-label">
         <span className={`nebe ${jeNocTed ? 'mesic' : 'slunce'}`} aria-hidden="true" />
-        {dite && p.dalsi && <Polstik nalada="ukazuje" className="dalsi-polstik" />}
+        {dite && dalsi && <Polstik nalada="ukazuje" className="dalsi-polstik" />}
         <p id="dalsi-label" className="dalsi-label">
           {t('dalsi.label')}
         </p>
-        {p.dalsi ? (
+        {dalsi ? (
           <>
             <p className="dalsi-cas">
-              {cas(p.dalsi.cas ?? p.dalsi.od)}
-              <span>{denText(p.dalsi.cas ?? p.dalsi.od, ted)}</span>
+              {cas(dalsi.cas ?? dalsi.od)}
+              <span>{denText(dalsi.cas ?? dalsi.od, ted)}</span>
             </p>
             {za && <p className="dalsi-za">{t('dalsi.za', { kolik: za })}</p>}
-            <p className="dalsi-co">{p.dalsi.nazev ?? p.dalsi.text}</p>
-            {p.dalsi.nazev && (
-              <Vice className="dalsi-popis">
-                {p.dalsi.text}
-              </Vice>
-            )}
+            <Kratce v={dalsi} className="dalsi-co" />
           </>
         ) : (
           <p className="dalsi-co">{t(p.meniSe ? 'dalsi.meniSe' : 'dalsi.nic')}</p>
@@ -195,42 +190,35 @@ export default function Domu() {
         )}
       </section>
 
-      {/* Plán stravy: vždy otevřený a velký. Lačnění je bezpečnostní údaj, nesmí být schované. */}
+      {/* Plán stravy: malý. „Teď smíte / nesmíte“ (lačnění je bezpečnostní údaj, nesmí být schované),
+          pod tím jeden řádek na pokyn, celý text po „Zobrazit více“. */}
       <section className="strava" aria-labelledby="strava-nadpis">
         <h2 id="strava-nadpis" className="strava-nadpis">
           {t('menu.strava')}
         </h2>
-        {p.jidlo.souhrn && <PruhJidla ano={souhrnSmi} detail={detailJidla} velky />}
-        {p.jidlo.pokyny.length > 0 && (
+        {p.jidlo.souhrn && <PruhJidla ano={souhrnSmi} detail={detailJidla} />}
+        {(p.jidlo.pokyny.length > 0 || p.strava.length > 0) && (
           <ul className="seznam">
             {p.jidlo.pokyny.map((v) => (
-              // Bez značky a bez „Teď … Nesmíte“ (to říká pruh nahoře). Čas jen u pokynu, který začne později.
               <li key={v.id ?? v.text} className={`polozka bez-znacky ${smi(v.stav) === true ? 'ano' : smi(v.stav) === false ? 'ne' : 'nevim'}`}>
-                <div className="polozka-text">
-                  {/* Pokyn, který začne později: jen „Od 0:00 · Zítra · Nejíst od půlnoci“, celý text po rozbalení.
-                      Co platí teď, je vidět celé (lačnění je bezpečnostní údaj). */}
-                  {v.od && Date.parse(v.od) > tedMs ? (
-                    <Vice skryte nahled={<p className="radek-nazev">{odKdy(v.od, ted)}{v.nazev ? ` · ${v.nazev}` : ''}</p>}>
-                      {v.text}
-                    </Vice>
-                  ) : (
-                    <Vice>{v.text}</Vice>
-                  )}
-                </div>
+                {/* Pokyn, který začne později: „Od 0:00 · Zítra · Nejíst od půlnoci“; co platí už teď, jen název. */}
+                <Vice skryte nahled={<p className="radek-nazev">{v.od && Date.parse(v.od) > tedMs ? `${odKdy(v.od, ted)} · ` : ''}{v.nazev ?? prvniVeta(v.text)}</p>}>
+                  {v.text}
+                </Vice>
+              </li>
+            ))}
+            {p.strava.map((v) => (
+              <li key={v.id ?? v.text} className="polozka bez-znacky">
+                <Vice skryte nahled={<p className="radek-nazev">{t('oblast.dieta')}{v.od ? ` · ${odKdy(v.od, ted)}` : ''}{v.nazev ? ` · ${v.nazev}` : ''}</p>}>
+                  {v.text}
+                </Vice>
               </li>
             ))}
           </ul>
         )}
-        {/* Dieta pod lačněním: vidět je jen „Dieta“, text až po „Zobrazit více“. */}
-        {p.strava.map((v) => (
-          <div key={v.id ?? v.text} className="dieta">
-            <Vice skryte nahled={<p className="radek-nazev">{t('oblast.dieta')}{v.od ? ` · ${odKdy(v.od, ted)}` : ''}</p>}>
-              {v.text}
-            </Vice>
-          </div>
-        ))}
-        <p className="pozn">{t('zeptejteSe')}</p>
       </section>
+
+      <Zmeny zmeny={p.zmeny} klic={plan?.schvaleno_at ?? ''} />
 
       {dlazdice.length > 0 && (
         <section className="prehled" aria-labelledby="prehled-nadpis">
@@ -250,9 +238,9 @@ export default function Domu() {
           nadpis={t('menu.leky')}
           stav={kOdskrtnuti.length > 0 && <span className="menu-pocet">{t('leky.vzato', { n: vzatoLeku, celkem: kOdskrtnuti.length })}</span>}
         >
-          {p.skupinyLeku.length ? (
+          {skupinyLeku.length ? (
             <ol className="osa">
-              {p.skupinyLeku.map((s) => (
+              {skupinyLeku.map((s) => (
                 <li key={s.od ?? 'ted'} className={`osa-bod ${s.od ? '' : 'ted'}`}>
                   <p className="osa-cas">
                     {s.od ? cas(s.od) : t('cas.ted')} {s.od && <span>{denText(s.od, ted)}</span>}

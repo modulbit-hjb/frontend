@@ -67,7 +67,6 @@ export default {
   'domu.poslechnout': 'Poslechněte si svůj plán',
   'dalsi.za': 'Za {kolik}',
   'prehled.nadpis': 'Na první pohled',
-  'prehled.dalsi': 'a ještě {n} v plánu',
 
   // Potřebujete něco? (nespěchavé zavolání sestry na Domů)
   'sestra.nadpis': 'Potřebujete něco?',
@@ -85,6 +84,7 @@ export default {
   'den.zitra': 'Zítra',
   'cas.ted': 'Teď',
   'cas.od': 'Od {cas}',
+  'cas.do': 'do {cas}',
   'menu.strava': 'Plán stravy',
   'menu.leky': 'Léky',
   'jidlo.smite': 'Teď smíte',
@@ -92,7 +92,6 @@ export default {
   'jidlo.zeptejteSe': 'Zeptejte se',
   'smi.ano': 'Smíte',
   'smi.ne': 'Nesmíte',
-  'zeptejteSe': 'Když si nejste jistí, zeptejte se sestry.',
   'zmeny.nadpis': 'Co se změnilo',
   'zmeny.rozumim': 'Rozumím',
 

@@ -145,23 +145,36 @@ html[data-font='xlarge'] .app {
 .potom-cas { font-family: var(--font-brand); font-weight: 800; color: var(--rano-700); white-space: nowrap; }
 .potom-co { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
 
-/* Plán stravy na Domů: vlastní velká karta, vždy otevřená */
-.strava {
+/* Teď na Domů: stav jídla a všechno, co platí v okně ±2 h (src/plan.js TED_OKNO_MS) */
+.ted {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  padding: 24px;
+  gap: 14px;
+  padding: 20px 24px 22px;
   background: var(--surface);
   border: 1px solid var(--krem-200);
   border-radius: var(--radius);
   box-shadow: 0 1px 2px rgb(20 18 63 / 0.04), 0 6px 20px -12px rgb(20 18 63 / 0.18);
 }
-.strava-nadpis { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); letter-spacing: -0.01em; line-height: 1.15; }
+.ted-nadpis { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-h2); letter-spacing: -0.01em; line-height: 1.15; }
+.ted .pruh-jidla { margin-top: 0; }
+.ted-seznam { list-style: none; margin: 0; padding: 0; display: grid; }
+.ted-radek { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--krem-200); }
+.ted-radek:first-child { border-top: 0; padding-top: 2px; }
+.ted-radek .znacka { margin-top: 11px; } /* na střed prvního řádku (44px, výška tlačítka) */
+/* Řádky v Teď, Co se změnilo a Plánu stravy: „Zobrazit více“ vpravo na stejném řádku, text pod tím */
+:is(.ted-radek, .zmeny li, .strava .polozka) .vice { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+:is(.ted-radek, .zmeny li, .strava .polozka) .vice > :first-child { grid-column: 1; grid-row: 1; }
+:is(.ted-radek, .zmeny li, .strava .polozka) .vice-btn { grid-column: 2; grid-row: 1; margin: -8px -8px -8px 0; white-space: nowrap; font-size: var(--fs-small); }
+:is(.ted-radek, .zmeny li, .strava .polozka) .vice-text { grid-column: 1 / -1; grid-row: 2; font-weight: 400; }
+.ted-cas { margin-left: 6px; color: var(--text-muted); font-weight: 400; white-space: nowrap; }
+.ted-radek.hotovo .radek-nazev { opacity: 0.55; text-decoration: line-through; text-decoration-thickness: 2px; }
+
+/* Plán stravy na Domů: malý, jen co přijde později, jeden řádek na pokyn */
+.strava { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.strava-nadpis { margin: 0; font-family: var(--font-brand); font-weight: 700; font-size: var(--fs-lead); line-height: 1.2; }
+.strava .polozka { padding: 10px 14px; }
 .strava .pruh-jidla { margin-top: 0; }
-.pruh-jidla.velky { padding: 18px 20px; gap: 18px; }
-.pruh-jidla.velky .pruh-ikona { width: 68px; height: 68px; padding: 15px; }
-.pruh-jidla.velky .pruh-hlavni { font-size: var(--fs-h1); }
-.strava .dieta { display: grid; gap: 2px; }
 
 /* Počet vzatých léků v hlavičce menu (jen slovo, bez barvy) */
 .menu-pocet { color: var(--text-muted); font-size: var(--fs-small); font-weight: 700; }
@@ -276,8 +289,6 @@ html[data-font='xlarge'] .app {
 .znacka.ne circle { fill: var(--lacneni-border); }
 .znacka path { fill: none; stroke: var(--white); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Plán stravy: dieta nahoře, pod čarou jídlo */
-.dieta { display: grid; gap: 2px; padding-bottom: 16px; border-bottom: 1px solid var(--krem-200); }
 
 /* Jídlo / pití: velký stav teď + časy */
 .skupina { display: grid; gap: 10px; }
@@ -699,7 +710,7 @@ html[data-kontrast='vysoky'] .den { box-shadow: none; }
   border-radius: var(--radius-sm);
 }
 .zmeny h2 { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); color: var(--rano-700); }
-.zmeny ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+.zmeny ul { justify-self: stretch; margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 
 /* Celý plán: věta bez kolonky typu */
 
@@ -1033,13 +1044,10 @@ button.rozumim-vsemu:hover { background: var(--ok-border); color: var(--white); 
   .pruh-ikona { width: 44px; height: 44px; padding: 9px; }
   .pruh-hlavni { font-size: 1.625rem; }
   .pozdrav .nadpis { font-size: 2rem; }
-  .strava { padding: 16px; gap: 12px; }
-  .strava-nadpis { font-size: 1.625rem; }
-  .pruh-jidla.velky { padding: 14px 16px; gap: 14px; }
-  .pruh-jidla.velky .pruh-ikona { width: 44px; height: 44px; padding: 9px; }
+  .ted { padding: 16px; gap: 12px; }
+  .ted-nadpis { font-size: 1.625rem; }
   .potom-seznam { gap: 10px; }
   .potom-seznam li { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .pruh-jidla.velky .pruh-hlavni { font-size: 2rem; }
   .na-plan { padding: 14px 16px; }
   .rozumim-vsemu { font-size: var(--fs-body); padding: 0 16px; }
 
@@ -1215,7 +1223,7 @@ html[data-kontrast='vysoky'] .prehravac-btn { border-width: 3px; }
   grid-column: 1 / -1;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   overflow: hidden;
   line-height: 1.35;
   color: var(--text-muted);
@@ -1223,7 +1231,6 @@ html[data-kontrast='vysoky'] .prehravac-btn { border-width: 3px; }
 }
 .dlazdice-co strong { color: var(--text); }
 .dlazdice-co .bod-otaznik { width: 22px; height: 22px; vertical-align: 2px; font-size: 0.9rem; }
-.dlazdice-vic { grid-column: 1 / -1; color: var(--primary); font-size: var(--fs-small); font-weight: 700; }
 /* Oblast, kde zatím nic nevíme: šedá a čárkovaná (význam nese „? Ještě nevíme“) */
 .dlazdice.nejiste { background: var(--ink-50); border: 1.5px dashed var(--ink-200); box-shadow: none; }
 .dlazdice.nejiste .dlazdice-ikona { background: var(--ink-200); color: var(--ink-700); }
@@ -1603,6 +1610,7 @@ html[data-dite] .hlavicka { border-bottom-color: transparent; }
   margin: 0 -16px;
   padding: 4px 16px 16px;
   display: flex;
+  /* všechny karty stejně vysoké; rozbalení jde do boku (.osa-detail), výšku nemění */
   align-items: stretch;
   gap: 14px;
   overflow-x: auto;
@@ -1614,17 +1622,50 @@ html[data-dite] .hlavicka { border-bottom-color: transparent; }
 .osa-pas:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
 .osa-pas > li { scroll-snap-align: start; }
 .osa-karta {
-  flex: 0 0 min(84%, 320px);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  /* šířka zavřené karty bez paddingu (2 × 18px) a rámečku (2 × 2px) */
+  --hlavni: calc(min(84vw, 320px) - 40px);
+  --detail: min(70vw, 300px);
+  flex: none;
+  display: grid;
+  grid-template-columns: var(--hlavni) 0px;
+  column-gap: 0;
   padding: 16px 18px;
+  transition: grid-template-columns 320ms cubic-bezier(0.22, 1, 0.36, 1), column-gap 320ms cubic-bezier(0.22, 1, 0.36, 1);
   background: var(--surface);
   border: 2px solid var(--border);
   border-radius: var(--radius);
   box-shadow: 0 1px 2px rgb(20 18 63 / 0.04), 0 8px 22px -14px rgb(20 18 63 / 0.25);
 }
+.osa-karta.otevrena { grid-template-columns: var(--hlavni) var(--detail); column-gap: 18px; }
+.osa-karta-hlavni { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .osa-karta .reakce { margin-top: auto; }
+/* Celý text vedle karty: nepřidává výšku (absolutně v buňce, při dlouhém textu se posouvá uvnitř) */
+.osa-detail { position: relative; overflow: hidden; opacity: 0; transition: opacity 200ms ease; }
+.osa-karta.otevrena .osa-detail { opacity: 1; transition-delay: 120ms; }
+.osa-detail-text {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--detail);
+  margin: 0;
+  padding-left: 18px;
+  border-left: 1.5px solid var(--krem-200);
+  overflow-y: auto;
+  line-height: 1.45;
+}
+/* Šipka „Zobrazit více“ u karty míří do boku (na telefonu dolů, viz níž) */
+.vice-sipka.do-boku { transform: rotate(-45deg); }
+.vice-sipka.do-boku.zpet { transform: rotate(135deg); }
+/* Telefon (pás užší, než se vejde karta + text vedle sebe): celý text se otevře dolů */
+@media (max-width: 640px) {
+  .osa-karta,
+  .osa-karta.otevrena { grid-template-columns: var(--hlavni); column-gap: 0; transition: grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1), row-gap 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .osa-karta { grid-template-rows: auto 0fr; row-gap: 0; }
+  .osa-karta.otevrena { grid-template-rows: auto 1fr; row-gap: 12px; }
+  .osa-detail { min-height: 0; }
+  .osa-detail-text { position: static; width: auto; padding: 12px 0 0; border-left: 0; border-top: 1.5px solid var(--krem-200); overflow: visible; }
+  .vice-sipka.do-boku { transform: translateY(-2px) rotate(45deg); }
+  .vice-sipka.do-boku.zpet { transform: translateY(2px) rotate(-135deg); }
+}
 .osa-karta .reakce-tlacitka { max-width: none; }
 .osa-karta.bylo { background: var(--ink-50); }
 .osa-karta.ne { border-color: var(--lacneni-border); }
@@ -1638,7 +1679,6 @@ html[data-dite] .hlavicka { border-bottom-color: transparent; }
 .osa-hlava-text { display: grid; min-width: 0; }
 .osa-kdy { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-lead); line-height: 1.15; color: var(--rano-700); }
 .osa-kdy-ikona { width: 20px; height: 20px; flex: none; }
-.osa-kdy.ted { color: var(--ok-text); font-size: var(--fs-body); }
 .osa-kdy.bylo { color: var(--text-muted); font-size: var(--fs-body); }
 .osa-kdy.nevime { color: var(--nejiste-text); font-size: var(--fs-body); }
 .osa-karta.ne .osa-kdy.bude { color: var(--lacneni-text); }

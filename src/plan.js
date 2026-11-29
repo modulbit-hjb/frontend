@@ -40,7 +40,31 @@ export function jeNoc(iso) {
   return h >= 20 || h < 6;
 }
 
-const podleOd = (a, b) => (a.od ?? '').localeCompare(b.od ?? ''); // bez `od` (platí teď) první
+/** „Teď“ = všechno, co je aktuální v okně ±2 hodiny kolem „teď“ pacienta. Jediné místo s touto hranicí. */
+export const TED_OKNO_MS = 2 * 60 * 60 * 1000;
+
+// Oblasti událostí: bez `cas` (a bez `od`/`do`) je jejich okamžik `kdy` (kdy se staly). Ostatní
+// jsou ordinace, které platí v rozsahu `od`–`do` (chybějící konec = bez omezení).
+const UDALOSTI = new Set(['operace', 'priprava', 'konzilia', 'odbery', 'ct_uzv', 'vysledky']);
+
+/**
+ * Věc, kterou ještě nevíme: stav `nevime` od backendu, nebo věta, která sama říká, že čas
+ * zatím nevíme („Ultrazvuk: objednáno. Přesný čas zatím nevíme.“).
+ */
+export const nejiste = (v) => v.stav === 'nevime' || /\bnevíme\b/i.test(v.text ?? '');
+
+/** Patří věta do „teď“ (okno ±TED_OKNO_MS kolem tedMs)? Věty, u kterých čas nevíme, ne. */
+export function jeTed(v, tedMs) {
+  if (nejiste(v)) return false;
+  const ms = (iso) => Date.parse(iso ?? '');
+  const od = tedMs - TED_OKNO_MS;
+  const doo = tedMs + TED_OKNO_MS;
+  const bod = v.cas ?? (UDALOSTI.has(v.oblast) && !v.od && !v.do ? v.kdy : null);
+  if (bod) return ms(bod) >= od && ms(bod) <= doo;
+  return !(ms(v.od) > doo) && !(ms(v.do) < od);
+}
+
+const podleOd = (a, b) =>(a.od ?? '').localeCompare(b.od ?? ''); // bez `od` (platí teď) první
 
 /** Oblasti plánu v pevném pořadí (backend je posílá v tomhle pořadí). */
 export const OBLASTI = ['jidlo_piti', 'dieta', 'mobilita', 'operace', 'priprava', 'konzilia', 'odbery', 'ct_uzv', 'leky', 'vysledky'];

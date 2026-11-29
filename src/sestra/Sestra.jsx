@@ -1,5 +1,5 @@
 // Stránka pro sestru (/sestra). Bez přihlášení – vědomé zjednodušení (mimo zadání).
-//   #/              pacienti: Kód pro tablet, Upravit, Archivovat
+//   #/              pacienti: Kód pro tablet, Odebrat tablet, Upravit, Archivovat
 //   #/archiv        archivovaní pacienti: Obnovit (vrátí se se všemi verzemi karty)
 //   #/novy          přidat pacienta (JSON karta → formulář) → pak kód pro tablet
 //   #/upravit/{id}  upravit pacienta (uloží novou verzi karty)
@@ -13,7 +13,7 @@
 // Archivovaného pacienta jde přidat znovu (stejná karta): vznikne nový pacient s verzí 1
 // a archivovaný zůstane v archivu. Obnovit ho pak nejde, dokud je aktivní ten nový.
 import { useCallback, useEffect, useState } from 'react';
-import { archivovat, nacistKartu, obnovit, otevrenaUpozorneni, plany, seznamPacientu, vyridit } from './api.js';
+import { archivovat, nacistKartu, obnovit, odebratTablet, otevrenaUpozorneni, plany, seznamPacientu, vyridit } from './api.js';
 import { kratce } from '../cas.js';
 import NovyPacient from './NovyPacient.jsx';
 import KodTabletu from './KodTabletu.jsx';
@@ -105,6 +105,36 @@ function PotvrditArchivaci({ pacient, onAno, onNe }) {
             }}
           >
             {busy ? <><Hodiny /> Archivuji…</> : 'Archivovat'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- potvrzení odebrání tabletu --------------------------------------------------
+
+function PotvrditOdebrani({ pacient, onAno, onNe }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="s-dialog-pozadi" onClick={onNe}>
+      <div className="s-dialog" role="alertdialog" aria-modal="true" aria-labelledby="odebrat-nadpis" onClick={(e) => e.stopPropagation()}>
+        <h2 id="odebrat-nadpis">Odebrat tablet pacientovi {pacient.jmeno}?</h2>
+        <p>Tablet se odhlásí a bude potřeba ho spárovat znovu novým kódem.</p>
+        <div className="s-dialog-akce">
+          <button type="button" className="s-btn" onClick={onNe} autoFocus>
+            Zrušit
+          </button>
+          <button
+            type="button"
+            className="s-btn s-btn-primary"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await onAno();
+            }}
+          >
+            {busy ? <><Hodiny /> Odebírám…</> : 'Odebrat tablet'}
           </button>
         </div>
       </div>
@@ -365,6 +395,7 @@ function Tabulka({ pacienti, archiv, akce, nerozumi = {}, onZmena }) {
 function Pacienti({ zprava, odeslano }) {
   const { pacienti, nerozumi, chyba, nacti } = usePacienti(false);
   const [archivovany, setArchivovany] = useState(null);
+  const [odebirany, setOdebirany] = useState(null); // pacient, kterému se odebírá tablet
   const [hlaska, setHlaska] = useState(null);
 
   return (
@@ -413,6 +444,11 @@ function Pacienti({ zprava, odeslano }) {
               <a href={`#/kod/${p.id}`} className="s-btn s-btn-sm">
                 Kód pro tablet
               </a>
+              {p.sparovano > 0 && (
+                <button type="button" className="s-btn s-btn-sm" onClick={() => setOdebirany(p)}>
+                  Odebrat tablet
+                </button>
+              )}
               <a href={`#/upravit/${p.id}`} className="s-btn s-btn-sm">
                 Upravit
               </a>
@@ -443,6 +479,23 @@ function Pacienti({ zprava, odeslano }) {
             }
             setArchivovany(null);
             nacti();
+          }}
+        />
+      )}
+
+      {odebirany && (
+        <PotvrditOdebrani
+          pacient={odebirany}
+          onNe={() => setOdebirany(null)}
+          onAno={async () => {
+            try {
+              await odebratTablet(odebirany.id);
+              setHlaska({ text: `Tablet pacienta ${odebirany.jmeno} je odebraný.` });
+            } catch (e) {
+              setHlaska({ chyba: true, text: `Tablet pacienta ${odebirany.jmeno} se nepodařilo odebrat: ${e.message}` });
+            }
+            setOdebirany(null);
+            nacti(); // zmizí „tablet spárovaný“ i tlačítko
           }}
         />
       )}

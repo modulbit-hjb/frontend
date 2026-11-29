@@ -74,7 +74,7 @@ export default function App() {
     return (
       <TabletProvider value={parovani}>
         <div className="zamceno">
-          <Zamceno onSparovano={parovani.sparovano} />
+          <Zamceno klic={zamek.klic} pin={zamek.pin} onSparovano={parovani.sparovano} onZablokovano={parovani.zablokovano} />
           <JeMiSpatne />
         </div>
       </TabletProvider>

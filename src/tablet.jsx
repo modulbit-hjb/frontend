@@ -7,6 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { BezKlice, Nesparovano, ja as apiJa, plan as apiPlan, sparuj } from './api.js';
 import { pouzijVychozi } from './automatika.js';
+import { nastavZamek, zrusZamek } from './zamek.js';
 import { demoDite, demoJa, demoPlan, demoPlanDite } from './demo.js';
 import { t } from './i18n/index.js';
 
@@ -16,7 +17,7 @@ export const TabletProvider = TabletContext.Provider;
 
 /**
  * → { stav: 'nacitam' | 'nesparovano' | 'bez-klice' | 'sparovano' | 'chyba',
- *     demo, ja, plan, chybaKodu, vyrizeno, vyrizeni, sparovano(data), obnov(), setPlan }
+ *     demo, ja, plan, chybaKodu, vyrizeno, vyrizeni, sparovano(data), zablokovano(pinem), obnov(), setPlan }
  * `vyrizeno` se zvýší, když sestra upozornění přijme („Jdu tam“) nebo vyřídí (nebo ho pacient odvolá),
  * `vyrizeni` = data té poslední události ({upozorneni_id, typ, odvolano} nebo {upozorneni_id, typ, prijato: true}).
  */
@@ -40,6 +41,7 @@ export function useTabletStav() {
       if (ted !== posledni.current) return; // mezitím přišlo novější načtení
       pouzijVychozi(j); // písmo, kontrast, hlas podle karty (#43)
       setJa(j);
+      nastavZamek(j); // s klíčem nebo PINem se appka po otevření zamkne (src/zamek.js)
       // Bez přístupového klíče (nebo PINu místo něj) se pacient na plán nedostane, ani s platnou cookie (#46).
       // Starší backend pole `passkey` nemá → pustit dál jako dřív.
       if (j.passkey === false && !j.pin) {
@@ -53,8 +55,10 @@ export function useTabletStav() {
       setStav('sparovano');
     } catch (e) {
       if (ted !== posledni.current) return;
-      if (e instanceof Nesparovano) setStav('nesparovano');
-      else if (e instanceof BezKlice) setStav('bez-klice');
+      if (e instanceof Nesparovano) {
+        zrusZamek();
+        setStav('nesparovano');
+      } else if (e instanceof BezKlice) setStav('bez-klice');
       else setStav((s) => (s === 'sparovano' ? s : 'chyba'));
     }
   }, [demo]);
@@ -110,6 +114,13 @@ export function useTabletStav() {
     };
   }, [demo, stav, obnov]);
 
+  // Zamčený tablet mezitím přestal být spárovaný: 5× špatný PIN (pinem) nebo ho sestra odebrala.
+  const zablokovano = (pinem) => {
+    zrusZamek();
+    setChybaKodu(pinem ? t('zamek.zablokovano') : null);
+    setStav('nesparovano');
+  };
+
   const sparovano = (data) => {
     pouzijVychozi(data);
     setJa(data);
@@ -117,5 +128,5 @@ export function useTabletStav() {
     obnov();
   };
 
-  return { stav, demo, ja, plan, setPlan, chybaKodu, vyrizeno, vyrizeni, sparovano, obnov };
+  return { stav, demo, ja, plan, setPlan, chybaKodu, vyrizeno, vyrizeni, sparovano, zablokovano, obnov };
 }

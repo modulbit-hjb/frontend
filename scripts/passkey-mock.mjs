@@ -79,6 +79,38 @@ http.createServer(async (req, res) => {
   }
 
   if (!STARSI && !s.passkey && !s.pin) return json(res, 403, { error: 'passkey required' });
+
+  // Odemknutí zamčeného tabletu (src/Zamek.jsx). Podpis klíče mock neověřuje, jen výzvu.
+  if (p === '/api/pacient/odemknout/volby' && req.method === 'POST') {
+    if (!s.klice.length) return json(res, 409, { error: 'this tablet has no passkey' });
+    s.challenge = b64u(crypto.randomBytes(32));
+    return json(res, 200, {
+      publicKey: {
+        challenge: s.challenge, rpId: req.headers.host.split(':')[0], timeout: 60000, userVerification: 'required',
+        allowCredentials: s.klice.map((id) => ({ type: 'public-key', id })),
+      },
+    });
+  }
+  if (p === '/api/pacient/odemknout/klic' && req.method === 'POST') {
+    const cd = JSON.parse(Buffer.from((await telo(req)).response.clientDataJSON, 'base64url'));
+    const ok = cd.type === 'webauthn.get' && cd.challenge === s.challenge;
+    s.challenge = null;
+    return ok ? json(res, 200, { odemceno: true }) : json(res, 400, { error: 'verification failed' });
+  }
+  if (p === '/api/pacient/odemknout/pin' && req.method === 'POST') {
+    if (!s.pin) return json(res, 409, { error: 'this tablet has no PIN' });
+    const { pin } = await telo(req);
+    s.chyby = (s.chyby ?? 0) + 1;
+    if (b64u(crypto.scryptSync(String(pin), Buffer.from(s.pin.sul, 'base64url'), 32)) === s.pin.hash) {
+      s.chyby = 0;
+      return json(res, 200, { odemceno: true });
+    }
+    if (s.chyby >= 5) {
+      sessions.forEach((v, k) => v === s && sessions.delete(k));
+      return json(res, 401, { error: 'too many wrong PINs' });
+    }
+    return json(res, 400, { error: 'wrong pin', zbyva: 5 - s.chyby });
+  }
   if (p === '/api/pacient/plan') return json(res, 200, demoPlan);
   if (p === '/api/pacient/upozorneni') return json(res, 200, { upozorneni: [] });
   if (p === '/api/pacient/udalosti') {

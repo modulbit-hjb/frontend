@@ -397,11 +397,52 @@ function DalsiAkce({ pacient, onOdebrat, onArchivovat }) {
   );
 }
 
+// --- akce u pacienta: na širokém okně text, na telefonu jen ikona (text zůstává pro čtečku) ---
+
+// Ikony: Feather Icons (MIT), pilulka Lucide (ISC)
+const IKONY_AKCI = {
+  odeslat: (
+    <>
+      <path d="M22 2 11 13" />
+      <path d="M22 2 15 22 11 13 2 9z" />
+    </>
+  ),
+  leky: (
+    <>
+      <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
+      <path d="m8.5 8.5 7 7" />
+    </>
+  ),
+  tablet: (
+    <>
+      <rect x="4" y="2" width="16" height="20" rx="2" />
+      <path d="M12 18h.01" />
+    </>
+  ),
+  udaj: (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6M12 18v-6M9 15h6" />
+    </>
+  ),
+};
+
+function AkceOdkaz({ href, text, ikona, primary }) {
+  return (
+    <a href={href} className={`s-btn s-btn-sm s-akce-btn${primary ? ' s-btn-primary' : ''}`} title={text}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="s-akce-ikona">
+        {IKONY_AKCI[ikona]}
+      </svg>
+      <span className="s-akce-text">{text}</span>
+    </a>
+  );
+}
+
 // --- tabulka pacientů (aktivní i archiv) ----------------------------------------
 
 function Tabulka({ pacienti, archiv, akce, nerozumi = {}, onZmena }) {
   return (
-    <table className="s-tabulka">
+    <table className={archiv ? 's-tabulka' : 's-tabulka s-tabulka-ikony'}>
       <thead>
         <tr>
           <th>Pokoj</th>
@@ -521,22 +562,12 @@ function Pacienti({ zprava, odeslano }) {
           akce={(p) => (
             <>
               {p.stav_planu === 'ceka_na_schvaleni' && (
-                <a href={`#/nahled/${p.id}`} className="s-btn s-btn-sm s-btn-primary">
-                  Náhled a odeslání
-                </a>
+                <AkceOdkaz href={`#/nahled/${p.id}`} text="Náhled a odeslání" ikona="odeslat" primary />
               )}
-              {p.stav_planu === 'schvaleno' && (
-                <a href={`#/leky/${p.id}`} className="s-btn s-btn-sm">
-                  Léky
-                </a>
-              )}
-              <a href={`#/kod/${p.id}`} className="s-btn s-btn-sm">
-                Kód pro tablet
-              </a>
-              <a href={`#/udaj/${p.id}`} className="s-btn s-btn-sm">
-                Nový údaj
-              </a>
-              <a href={`#/upravit/${p.id}`} className="s-btn s-btn-sm s-btn-ikonove" aria-label={`Upravit: ${p.jmeno}`} title="Upravit">
+              {p.stav_planu === 'schvaleno' && <AkceOdkaz href={`#/leky/${p.id}`} text="Léky" ikona="leky" />}
+              <AkceOdkaz href={`#/kod/${p.id}`} text="Kód pro tablet" ikona="tablet" />
+              <AkceOdkaz href={`#/udaj/${p.id}`} text="Nový údaj" ikona="udaj" />
+              <a href={`#/upravit/${p.id}`} className="s-btn s-btn-sm s-btn-ikonove s-akce-upravit" aria-label={`Upravit: ${p.jmeno}`} title="Upravit">
                 {/* tužka (Feather Icons, MIT) */}
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="s-ikona-tah">
                   <path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z" />

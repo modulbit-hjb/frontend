@@ -166,6 +166,8 @@
 .s-btn-ikonove { width: 36px; padding: 0; justify-content: center; }
 .s-btn-ikonove svg { width: 18px; height: 18px; fill: currentColor; }
 .s-btn-ikonove svg.s-ikona-tah { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Ikony akcí (Léky, Kód pro tablet, …) se ukážou jen na telefonu, místo textu */
+.s-akce-ikona { display: none; width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Menu pod ⋮ */
 .s-menu-obal { position: relative; display: inline-block; vertical-align: middle; }
 .s-akce .s-btn { vertical-align: middle; }
@@ -781,6 +783,23 @@ button.s-ikona:focus-visible { outline: 3px solid var(--focus-ring); outline-off
   .s-tabulka .s-stred, .s-stred .s-znacky { text-align: left; justify-content: flex-start; }
   .s-tabulka td.s-akce { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; text-align: left; padding-top: 4px; }
   .s-akce .s-btn, .s-akce .s-menu-obal { margin: 0; }
+  /* Aktivní pacienti: tlačítka jen jako ikony ve sloupci vpravo v kartě (2 vedle sebe), text zůstává pro čtečku */
+  .s-tabulka-ikony tr { grid-template-columns: 2.4em minmax(0, 1fr) auto; }
+  .s-tabulka-ikony td.s-akce {
+    grid-column: 3;
+    grid-row: 1 / span 4;
+    display: grid;
+    grid-template-columns: repeat(2, 44px);
+    grid-auto-rows: 44px;
+    align-content: start;
+    gap: 8px;
+    padding-top: 0;
+  }
+  .s-tabulka-ikony .s-akce .s-btn { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  /* Upravit je nejčastější: dole přes oba sloupce */
+  .s-tabulka-ikony .s-akce .s-akce-upravit { order: 1; grid-column: 1 / -1; width: auto; }
+  .s-tabulka-ikony .s-akce-ikona { display: block; }
+  .s-tabulka-ikony .s-akce-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .s-radek-zle { background: var(--lacneni-bg); box-shadow: inset 6px 0 0 var(--lacneni-border); }
   .s-radek-zle td:first-child { box-shadow: none; }
   .s-nerozumi-panel { left: 0; transform: none; width: min(380px, calc(100vw - 48px)); }

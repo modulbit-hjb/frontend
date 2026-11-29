@@ -1,11 +1,12 @@
 // Ručně psané listy (OCR), viz ../backend/API.md „Ručně psané listy (OCR)“.
-//   NahratRukopis   „Přidat pacienta“: vyfotit / vybrat fotky listů → backend je přečte → návrh karty do formuláře
+//   NahratRukopis   „Přidat pacienta“: vyfotit kamerou ve stránce (Kamera.jsx) / vybrat fotky listů → backend je přečte → návrh karty do formuláře
 //   KontrolaRukopisu  nad formulářem: co z přečtení zkontrolovat, s odkazy na položky
 //   PapirPolozky    v položce formuláře: jak je řádek napsaný na papíře + fotka listu
 // Návrh se neukládá sám: sestra ho projde ve formuláři a uloží jako každou jinou kartu.
 import { useEffect, useRef, useState } from 'react';
 import { fotoRukopisu, poslatRukopis, stavRukopisu } from './api.js';
 import { Hodiny } from './Nacitani.jsx';
+import { Kamera } from './Kamera.jsx';
 
 const MAX_STRANA = 2000;
 
@@ -37,6 +38,8 @@ async function pripravit(soubor) {
 export function NahratRukopis({ onHotovo, busy }) {
   const [stav, setStav] = useState(null); // { text } | { chyba }
   const [bezi, setBezi] = useState(false);
+  const [kamera, setKamera] = useState(false);
+  const [fotky, setFotky] = useState([]); // [{ soubor, url }] vyfocené, ještě neposlané
   const input = useRef(null);
   const zruseno = useRef(false);
   // Při odchodu ze stránky přestat čekat. (StrictMode efekt spustí dvakrát, proto i nastavit zpět.)
@@ -46,15 +49,28 @@ export function NahratRukopis({ onHotovo, busy }) {
       zruseno.current = true;
     };
   }, []);
+  // Náhledy uvolnit při odchodu ze stránky.
+  const urls = useRef([]);
+  urls.current = fotky.map((f) => f.url);
+  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+
+  function pridat(soubor) {
+    setFotky((f) => [...f, { soubor, url: URL.createObjectURL(soubor) }]);
+  }
+  function odebrat(i) {
+    URL.revokeObjectURL(fotky[i].url);
+    setFotky((f) => f.filter((_, j) => j !== i));
+  }
 
   async function cist(soubory) {
     if (!soubory.length) return;
+    setKamera(false);
     setBezi(true);
     setStav({ text: 'Připravuji fotky…' });
     try {
-      const fotky = await Promise.all(soubory.map(pripravit));
+      const pripravene = await Promise.all(soubory.map(pripravit));
       setStav({ text: 'Nahrávám fotky…' });
-      let u = await poslatRukopis(fotky);
+      let u = await poslatRukopis(pripravene);
       // Čtení trvá zhruba půl minuty až minutu.
       while (!zruseno.current && (u.stav === 'cte' || u.stav === 'prevadi')) {
         setStav({ text: u.stav === 'cte' ? `Čtu listy… ${u.precteno} z ${u.listu}` : 'Skládám kartu z přečtených listů…' });
@@ -64,6 +80,7 @@ export function NahratRukopis({ onHotovo, busy }) {
       if (zruseno.current) return;
       if (u.stav === 'chyba') throw new Error(`Listy se nepodařilo přečíst: ${u.chyba}`);
       setStav(null);
+      setFotky([]);
       onHotovo({ karta: u.karta, id: u.id, chyby: u.chyby ?? [], varovani: u.varovani ?? [], cena: u.cena_usd });
     } catch (e) {
       setStav({
@@ -79,17 +96,24 @@ export function NahratRukopis({ onHotovo, busy }) {
     }
   }
 
+  const n = fotky.length;
+  const poslat = (
+    <button type="button" className="s-btn s-btn-primary" onClick={() => cist(fotky.map((f) => f.soubor))} disabled={bezi || busy}>
+      {bezi ? <><Hodiny /> Čtu…</> : `Přečíst ${n} ${n === 1 ? 'list' : n < 5 ? 'listy' : 'listů'}`}
+    </button>
+  );
+
   return (
     <section
-      className="s-nahrat"
+      className="s-nahrat s-rukopis"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
-        if (!bezi) cist([...e.dataTransfer.files]);
+        if (!bezi) cist([...fotky.map((f) => f.soubor), ...e.dataTransfer.files]);
       }}
     >
       <div className="s-nahrat-text">
-        <strong>Nebo vyfoťte ručně psané listy</strong>
+        <strong>Vyfoťte ručně psané listy</strong>
         <p className="s-pozn">Ordinace a dekurz, jeden list na fotku. Karta se z nich předvyplní a před uložením ji zkontrolujete.</p>
         {stav?.text && (
           <p className="s-rukopis-stav" role="status">
@@ -102,11 +126,54 @@ export function NahratRukopis({ onHotovo, busy }) {
           </p>
         )}
       </div>
-      <div className="s-nahrat-akce">
-        <button type="button" className="s-btn s-btn-primary" onClick={() => input.current.click()} disabled={bezi || busy}>
-          {bezi ? <><Hodiny /> Čtu…</> : 'Vybrat fotky listů'}
-        </button>
-      </div>
+      {!kamera && (
+        <div className="s-nahrat-akce">
+          {n > 0 && poslat}
+          <button
+            type="button"
+            className={n ? 's-btn' : 's-btn s-btn-primary'}
+            onClick={() => {
+              setStav(null);
+              setKamera(true);
+            }}
+            disabled={bezi || busy}
+          >
+            {n ? 'Vyfotit další' : 'Vyfotit listy'}
+          </button>
+          <button type="button" className="s-btn" onClick={() => input.current.click()} disabled={bezi || busy}>
+            Vybrat fotky
+          </button>
+        </div>
+      )}
+
+      {kamera && (
+        <Kamera
+          onFoto={pridat}
+          onChyba={() => {
+            setKamera(false);
+            setStav({ chyba: 'Kameru se nepodařilo zapnout. Povolte ji v prohlížeči, nebo vyberte hotové fotky.' });
+          }}
+        >
+          {n > 0 && poslat}
+          <button type="button" className="s-btn" onClick={() => setKamera(false)}>
+            {n ? 'Hotovo' : 'Zavřít'}
+          </button>
+        </Kamera>
+      )}
+
+      {n > 0 && (
+        <ul className="s-rukopis-fotky" aria-label="Vyfocené listy">
+          {fotky.map((f, i) => (
+            <li key={f.url}>
+              <img src={f.url} alt={`List ${i + 1}`} />
+              <button type="button" className="s-btn s-btn-sm" onClick={() => odebrat(i)} disabled={bezi} aria-label={`Smazat list ${i + 1}`}>
+                Smazat
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <input
         ref={input}
         type="file"
@@ -114,7 +181,7 @@ export function NahratRukopis({ onHotovo, busy }) {
         multiple
         hidden
         onChange={(e) => {
-          cist([...e.target.files]);
+          cist([...fotky.map((f) => f.soubor), ...e.target.files]);
           e.target.value = '';
         }}
       />

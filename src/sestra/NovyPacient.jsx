@@ -616,7 +616,10 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
 
       {zFhir && <VarovaniFhir varovani={zFhir.varovani} />}
 
-      {/* 1) Vybrat pacienta z nemocničního systému (jen když backend běží s IRIS), nebo nahrát JSON kartu */}
+      {/* 1) Vyfotit ručně psané listy – úplně nahoře, ať je focení hned po ruce */}
+      {!upravit && !karta && <NahratRukopis onHotovo={prevzitRukopis} busy={ukladam} />}
+
+      {/* 2) Vybrat pacienta z nemocničního systému (jen když backend běží s IRIS), nebo nahrát JSON kartu */}
       {!upravit && !karta && <VyberZNis onVybrano={vybratZNis} busy={ukladam} />}
 
       {/* Při úpravě se karta nenahrává – je načtená z backendu. */}
@@ -673,8 +676,6 @@ export default function NovyPacient({ upravit = null, simCas = null, pacientId =
           />
         </section>
       )}
-
-      {!upravit && !karta && <NahratRukopis onHotovo={prevzitRukopis} busy={ukladam} />}
 
       {zRukopisu && karta &&<KontrolaRukopisu prevod={karta.prevod} chyby={zRukopisu.chyby} cena={zRukopisu.cena} />}
 

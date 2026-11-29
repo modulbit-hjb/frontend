@@ -978,3 +978,15 @@ details.s-dite > summary .s-dite-stitky { margin-top: 2px; }
 @media (min-width: 641px) and (max-width: 1240px) {
   .s-nerozumi-panel { left: auto; right: 0; transform: none; }
 }
+
+/* Focení ručně psaných listů kamerou ve stránce (Kamera.jsx v Rukopis.jsx) */
+.s-kamera { position: relative; flex: 1 1 100%; overflow: hidden; border-radius: var(--radius-sm); background: var(--ink-900); }
+/* List A4 na výšku; nejvýš tolik, aby byla vidět i tlačítka pod nadpisem stránky */
+.s-kamera-video { display: block; width: 100%; aspect-ratio: 3 / 4; max-height: calc(100dvh - 250px); min-height: 280px; object-fit: cover; }
+.s-kamera-dole { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 10px; padding: 32px 12px 12px; background: linear-gradient(to top, rgb(20 18 63 / 0.7), rgb(20 18 63 / 0)); }
+.s-kamera-hint { margin: 0; padding: 6px 14px; border-radius: 999px; background: rgb(20 18 63 / 0.6); color: var(--white); font-weight: 700; text-align: center; }
+.s-kamera-hint.ok { background: var(--ok-border); }
+.s-kamera-akce { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.s-rukopis-fotky { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.s-rukopis-fotky li { display: grid; gap: 6px; justify-items: center; }
+.s-rukopis-fotky img { width: 96px; height: 128px; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius-sm); }

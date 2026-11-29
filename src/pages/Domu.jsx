@@ -1,7 +1,8 @@
 // Domů: další vás čeká (vždy úplně první: za kolik, + co potom) → (plán se mění) → plán stravy (malý:
 // teď smíte / nesmíte, pod tím jeden řádek na pokyn) → co se změnilo → poslechnout plán → před operací
 // (věty Přípravy k operaci) → na první pohled (dlaždice oblastí, klepnutí otevře kartu v Celém plánu) →
-// léky → potřebujete něco (zavolat sestru) → odkaz na celý plán. Pozdrav je jen pro čtečku obrazovky (h1).
+// léky → zeptejte se (otázka vlastními slovy, odpověď = věty schváleného plánu, src/ZeptatSe.jsx) →
+// potřebujete něco (zavolat sestru) → odkaz na celý plán. Pozdrav je jen pro čtečku obrazovky (h1).
 // Všechno, co platí teď, je pohromadě v Celém plánu (src/Ted.jsx).
 // „Je mi špatně“ plave nad navigací na všech stránkách (src/JeMiSpatne.jsx).
 // Všechno z GET /api/pacient/plan (src/tablet.jsx). Text vět je od backendu, schválený sestrou.
@@ -11,6 +12,7 @@ import { cas, den, hodina, jeNoc, prvniVeta, rozdel } from '../plan.js';
 import { Ikona, IKONY_OBLASTI, Kratce, Lek, Menu, PruhJidla, Vice, Zmeny, Znacka, cilKarty, nahlasPlanu, nejiste, nevimeText, oblastiPlanu, smi } from '../components.jsx';
 import Prehravac from '../Prehravac.jsx';
 import ZavolatSestru from '../ZavolatSestru.jsx';
+import ZeptatSe from '../ZeptatSe.jsx';
 import Polstik, { PolstikRika } from '../Polstik.jsx';
 
 /** „Dnes“ / „Zítra“ / „Úterý 24. 11.“ */
@@ -298,6 +300,8 @@ export default function Domu() {
           )}
         </Menu>
       </div>
+
+      <ZeptatSe />
 
       <ZavolatSestru />
     </>

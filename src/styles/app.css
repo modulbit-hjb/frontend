@@ -1321,6 +1321,7 @@ html[data-kontrast='vysoky'] :is(.dlazdice, .potrebujete) { border-width: 2px; b
 .zeptat-cip:hover { border-color: var(--rano-700); }
 .zeptat-cip:focus-visible, .zeptat-nahlas:focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 2px; }
 .zeptat-cip:disabled { opacity: 0.7; cursor: progress; }
+.zeptat-vysledek { scroll-margin-bottom: 180px; }
 .zeptat-vysledek:empty { display: none; }
 .zeptat-odpoved {
   display: grid;

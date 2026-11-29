@@ -1,7 +1,7 @@
 // „Zeptejte se“ na Domů: pacient napíše otázku vlastními slovy a dostane věty ze svého schváleného plánu
 // (POST /api/pacient/otazka, IRIS Vector Search). Nikdy nový text: buď věty, které schválila sestra,
 // nebo „zeptejte se sestry“, nebo odkaz na „Je mi špatně“. Bez IRIS (ja.otazky false) a v demu se neukáže.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from './i18n/index.js';
 import { useTablet } from './tablet.jsx';
 import { zeptejSe } from './api.js';
@@ -19,6 +19,14 @@ export default function ZeptatSe() {
   const [odpoved, setOdpoved] = useState(null); // { odpoved, vety, dotaz }
   const [busy, setBusy] = useState(false);
   const [chyba, setChyba] = useState(false);
+  const vysledek = useRef(null);
+
+  // Nová odpověď může skončit pod plovoucím „Je mi špatně“: posunout ji do zorného pole.
+  useEffect(() => {
+    if (!odpoved && !chyba) return;
+    const plynule = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => vysledek.current?.scrollIntoView({ block: 'nearest', behavior: plynule ? 'smooth' : 'auto' }));
+  }, [odpoved, chyba]);
 
   if (demo || !ja?.otazky) return null;
 
@@ -27,6 +35,8 @@ export default function ZeptatSe() {
     if (!q || busy) return;
     setDotaz(q);
     setChyba(false);
+    setOdpoved(null); // stará odpověď nesmí zůstat vidět u nové otázky
+    if (h.kdo === 'otazka') zastav();
     setBusy(true);
     try {
       setOdpoved({ ...(await zeptejSe(q)), dotaz: q });
@@ -88,7 +98,7 @@ export default function ZeptatSe() {
         ))}
       </div>
 
-      <div className="zeptat-vysledek" aria-live="polite">
+      <div className="zeptat-vysledek" aria-live="polite" ref={vysledek}>
         {chyba && (
           <p className="parovani-chyba" role="alert">
             {t('zeptat.chyba')}

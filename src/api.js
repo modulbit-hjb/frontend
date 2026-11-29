@@ -52,6 +52,10 @@ export const upozorni = (typ, vetaId) => api('/pacient/upozorneni', { metoda: 'P
  *  409 = plán se mezitím změnil (načíst znovu). */
 export const reaguj = (vetaId, typ) => api(`/pacient/vety/${vetaId}/reakce`, { metoda: 'POST', telo: { typ } });
 
+/** „Zeptejte se“: otázka vlastními slovy → { odpoved: 'veta' | 'spatne' | 'nevim', vety: [věty plánu] }.
+ *  Věty jsou ze schváleného plánu (IRIS Vector Search), nic nového. 503 = bez IRIS (ja.otazky false). */
+export const zeptejSe = (dotaz) => api('/pacient/otazka', { metoda: 'POST', telo: { dotaz } });
+
 /** Otevřená upozornění pacienta (po obnovení stránky dál ukázat „Sestra o vás ví“). */
 export const mojeUpozorneni = () => api('/pacient/upozorneni').then((d) => d.upozorneni ?? []);
 

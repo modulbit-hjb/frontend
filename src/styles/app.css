@@ -1285,6 +1285,73 @@ html[data-kontrast='vysoky'] .prehravac-btn { border-width: 3px; }
 .potrebujete-pozn { grid-column: 1 / -1; }
 html[data-kontrast='vysoky'] :is(.dlazdice, .potrebujete) { border-width: 2px; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .dlazdice, .potrebujete-btn.zavolat { transition: none; } }
+/* „Zeptejte se“ (src/ZeptatSe.jsx): stejná karta jako „Potřebujete něco?“, ikona a nadpis na řádku, zbytek pod nimi */
+.zeptat > * { grid-column: 1 / -1; }
+.zeptat > .potrebujete-ikona { grid-column: 1; }
+.zeptat > .potrebujete-nadpis { grid-column: 2; align-self: center; }
+.zeptat-popis { margin: 0; }
+.zeptat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.zeptat-pole {
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 0 18px;
+  border: 2px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+}
+.zeptat-pole::placeholder { color: var(--text-muted); }
+.zeptat-pole:focus { outline: none; border-color: var(--rano-700); box-shadow: 0 0 0 4px var(--focus-ring); }
+.zeptat-btn { grid-column: auto; }
+.zeptat-rychle { display: flex; flex-wrap: wrap; gap: 10px; }
+.zeptat-cip {
+  min-height: 52px;
+  padding: 0 18px;
+  border: 2px solid var(--rano-100);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--rano-800);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  cursor: pointer;
+}
+.zeptat-cip:hover { border-color: var(--rano-700); }
+.zeptat-cip:focus-visible, .zeptat-nahlas:focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 2px; }
+.zeptat-cip:disabled { opacity: 0.7; cursor: progress; }
+.zeptat-vysledek:empty { display: none; }
+.zeptat-odpoved {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border-left: 6px solid var(--rano-700);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.zeptat-odpoved > * { margin: 0; }
+.zeptat-spatne { border-left-color: var(--lacneni-border); }
+.zeptat-vety { display: grid; gap: 10px; padding: 0; list-style: none; }
+.zeptat-veta { margin: 0; font-size: var(--fs-body); font-weight: 600; line-height: 1.4; }
+.zeptat-veta.cte { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.zeptat-nahlas {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 20px;
+  border: 2px solid var(--rano-700);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--rano-800);
+  font-family: var(--font-brand);
+  font-weight: 800;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+@media (max-width: 520px) { .zeptat-form { grid-template-columns: 1fr; } }
 /* Karta otevřená z dlaždice na Domů: dojede se k ní s mezerou nahoře */
 .den { scroll-margin-top: 24px; }
 

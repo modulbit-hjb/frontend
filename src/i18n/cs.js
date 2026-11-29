@@ -63,10 +63,10 @@ export default {
   'pozdrav.vecer': 'Dobrý večer',
   'pozdrav.noc': 'Dobrou noc',
   'domu.podnadpis': 'Tady je to nejdůležitější.',
-  'domu.celyPlan': 'Projít celý plán',
   'domu.poslechnout': 'Poslechněte si svůj plán',
   'dalsi.za': 'Za {kolik}',
   'prehled.nadpis': 'Na první pohled',
+  'predOperaci.nadpis': 'Před operací',
 
   // Potřebujete něco? (nespěchavé zavolání sestry na Domů)
   'sestra.nadpis': 'Potřebujete něco?',

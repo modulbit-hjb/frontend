@@ -1734,3 +1734,16 @@ html[data-dite] .ted-nadpis { color: var(--rano-800); }
 .osa-ted-stitek { padding: 2px 12px; border-radius: 999px; background: var(--rano-700); color: var(--white); font-family: var(--font-brand); font-weight: 800; font-size: var(--fs-small); }
 .osa-ted-cas { padding: 0 6px; background: var(--bg); font-family: var(--font-brand); font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .osa-pas { scroll-behavior: auto; } }
+
+/* Jen pro čtečku obrazovky (pozdrav na Domů) */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Domů: Před operací (věty Přípravy k operaci jako jeden seznam) */
+.pred-operaci { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.pred-operaci-nadpis { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--font-brand); font-weight: 700; font-size: var(--fs-lead); line-height: 1.2; }
+.pred-operaci-ikona { width: 28px; height: 28px; flex: none; }
+.pred-operaci .polozka { padding: 10px 14px; align-items: center; }
+.pred-operaci .vice { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+.pred-operaci .vice > :first-child { grid-column: 1; grid-row: 1; }
+.pred-operaci .vice-btn { grid-column: 2; grid-row: 1; margin: -8px -8px -8px 0; white-space: nowrap; font-size: var(--fs-small); }
+.pred-operaci .vice-text { grid-column: 1 / -1; grid-row: 2; font-weight: 400; }
